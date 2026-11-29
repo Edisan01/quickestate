@@ -188,7 +188,7 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 </div>
 
 <div class="leg"><b>Gehsteigniveau ±0,00</b> Bezugshöhe, alle Höhen werden ab hier gemessen · <b>FOK</b> Fußbodenoberkante (Höhe des fertigen Bodens über dem Gehsteig) · <b>OK</b> Oberkante · <b>GH</b> Gebäudehöhe · <b>KG</b> Keller · <b>EG</b> Erdgeschoß · <b>OG</b> Obergeschoß (Stock) · <b>DG</b> Dachgeschoß · <b>Raumhöhe</b> Boden bis Decke im Raum · <b>Decke</b> Stärke der Geschoßdecke · <b>G</b> Gärtnerisch auszugestaltende Fläche (Garten) · <b>Gründach</b> Erdschicht über der Garage, darauf der Garten</div>
-</details><details class="sec"><summary><span><span class="num">4a</span>Nutzfläche über EG</span><span class="v">1 165,41 m²</span></summary><table>
+</details><details class="sec"><summary><span><span class="num">4a</span>Nutzfläche über EG</span><span class="v">1 165,41 m²</span></summary><p class="note" style="margin:6px 0 8px">Zuerst eintragen: <b>Ø Wohnungsgröße</b> <input class="s" id="weg" value="80" style="width:60px"> m² · daraus ergibt sich die Zahl der Wohnungen je Geschoß.</p><table id="t4a">
 <tr><th>a)</th><th>brutto m2</th><th>Faktor</th><th></th><th>Erker</th><th>Balkone</th><th>m2</th><th>m2/WE</th><th>WE</th></tr>
 <tr><td>2.DG</td><td>206,60</td><td>65%</td><td>134,29</td><td></td><td>–</td><td>134,29</td><td>67,15</td><td>2</td></tr>
 <tr><td>1.DG</td><td>206,60</td><td>74%</td><td>152,88</td><td></td><td>10,79</td><td>163,67</td><td>81,84</td><td>2</td></tr>
@@ -197,7 +197,7 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <tr><td>3.Stock</td><td>206,60</td><td>76%</td><td>157,02</td><td>5,68</td><td>10,79</td><td>173,49</td><td>86,75</td><td>2</td></tr>
 <tr><td>2.Stock</td><td>206,60</td><td>76%</td><td>157,02</td><td>5,68</td><td>10,79</td><td>173,49</td><td>86,75</td><td>2</td></tr>
 <tr><td>1.Stock</td><td>206,60</td><td>76%</td><td>157,02</td><td>5,68</td><td>10,79</td><td>173,49</td><td>86,75</td><td>2</td></tr>
-<tr class="sum"><td></td><td></td><td></td><td>1.072,27</td><td></td><td></td><td>1.165,41</td><td></td><td>14 Wohnungen</td></tr>
+<tr class="sum"><td></td><td></td><td></td><td>1.072,27</td><td></td><td></td><td>1.165,41</td><td></td><td id="we_o">14 Wohnungen</td></tr>
 </table>
 <table style="margin-top:14px">
 <tr><th>a1)</th><th>Fassade</th><th>Prozent</th><th>Breite</th><th>Tiefe</th><th>Fläche</th><th>Faktor</th><th></th></tr>
@@ -214,20 +214,22 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <tr><td>Kinderwagen</td><td></td><td>−10,00</td></tr>
 <tr class="sum"><td>Rest Wohnen netto</td><td></td><td>96,88</td></tr>
 <tr><td style="padding-top:18px">Wohnnutzfläche gesamt (a + b)</td><td></td><td style="padding-top:18px">1.262,29</td></tr>
-<tr><td>Stellplätze Pflicht (je volle 100 m²)</td><td></td><td>12</td></tr>
-<tr><td>Fahrradplätze Pflicht (2 × 15 WE)</td><td>3 Lastenrad</td><td>30</td></tr>
-</table></details><details class="sec"><summary><span><span class="num">4c</span>Garage · Stellplätze · Fahrräder</span><span class="v">6 Stellplätze</span></summary><table><tr><th>c) Garage</th><th></th><th>m2</th></tr>
+<tr><td>Erforderliche Stellplätze Wohnungen (je volle 100 m²)</td><td></td><td>12</td></tr>
+<tr><td>Erforderliche Stellplätze Büro</td><td></td><td>0</td></tr>
+<tr class="sum"><td>Erforderliche Stellplätze Summe</td><td></td><td>12</td></tr>
+<tr><td id="fp_t">Fahrradplätze Pflicht (2 × 15 WE)</td><td id="fp_l">3 Lastenrad</td><td id="fp_n">30</td></tr>
+</table></details><details class="sec"><summary><span><span class="num">4c</span>Garage · Stellplätze · Fahrräder</span><span class="v" id="sp_v">6 Stellplätze</span></summary><table><tr><th>c) Garage</th><th></th><th>m2</th></tr>
 <tr><td>Trakt 206,60 + Hof 131,60</td><td></td><td>338,20</td></tr>
 <tr><td>Außenwände 73,82 lfm</td><td>× 0,50</td><td>−36,91</td></tr>
 <tr><td>Stützen</td><td></td><td>−5,00</td></tr>
 <tr><td>Aufzug KFZ</td><td></td><td>−20,00</td></tr>
 <tr><td>Stiegenhaus</td><td></td><td>−25,00</td></tr>
 <tr><td>Haustechnik</td><td></td><td>−15,00</td></tr>
-<tr><td>Fahrräder 27 × 2,40 + Lastenrad 3 × 4,00</td><td>§119a (3) BO</td><td>−76,80</td></tr>
+<tr><td id="fr_t">Fahrräder 27 × 2,40 + Lastenrad 3 × 4,00</td><td>§119a (3) BO</td><td id="fr_m">−76,80</td></tr>
 <tr><td>Einlagerungsräume</td><td>nicht mehr nötig</td><td>0,00</td></tr>
-<tr class="sum"><td>Garage netto</td><td></td><td>159,49</td></tr>
-<tr><td>÷ 25 m2 je Stellplatz</td><td>6,38</td><td>6</td></tr>
-<tr><td>Pflicht 12 − möglich 6 = Ablöse</td><td></td><td>6</td></tr>
+<tr class="sum"><td>Garage netto</td><td></td><td id="ga_n">159,49</td></tr>
+<tr><td>÷ 25 m2 je Stellplatz</td><td id="ga_q">6,38</td><td id="ga_s">6</td></tr>
+<tr><td id="ab_t">Laut Baurechner nur 6 Stellplätze möglich, 6 müssen abgelöst werden (Pflicht 12)</td><td></td><td id="ab_n">6</td></tr>
 </table></details><details class="sec"><summary><span><span class="num">5</span>Zeitplan</span><span class="v" data-v="mo1" data-s=" Monate"></span></summary>
 <div class="card">
 <div class="zp" id="zp"></div>
@@ -238,12 +240,12 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <tr><td>Liegenschaft (Kaufpreis)</td><td></td><td><input id="kp" value="0"></td><td>0</td><td id="kp_b"></td></tr>
 <tr><td>Kaufvertrag / Gegenleistung</td><td></td><td><input id="kv" value="0"></td><td id="kv_u"></td><td id="kv_b"></td></tr>
 <tr class="sum"><td>Kaufpreis inkl. Gegenleistung</td><td></td><td id="s1_n"></td><td id="s1_u"></td><td id="s1_b"></td></tr>
-<tr><td>Makler</td><td>3,00%</td><td id="mk_n"></td><td id="mk_u"></td><td id="mk_b"></td></tr>
+<tr><td>Makler <select id="mks" style="font:inherit;background:#fff3b0;border:1px solid #c9a400"><option value="">bitte wählen</option><option value="1">mit Makler</option><option value="0">ohne Makler</option></select> <span id="mk_h" style="color:#b00;font-size:.85em">vorläufig mit Makler gerechnet</span></td><td id="mk_p">3,00%</td><td id="mk_n"></td><td id="mk_u"></td><td id="mk_b"></td></tr>
 <tr><td>Grunderwerbsteuer (GrESt)</td><td>3,50%</td><td id="ge_n"></td><td>0</td><td id="ge_b"></td></tr>
 <tr><td>Grundbuch-Eintragung</td><td>1,10%</td><td id="gb_n"></td><td>0</td><td id="gb_b"></td></tr>
-<tr><td>Notar &amp; Treuhand</td><td>1,00%</td><td id="no_n"></td><td id="no_u"></td><td id="no_b"></td></tr>
+<tr><td>Notar &amp; Kaufvertrag</td><td>1,25%</td><td id="no_n"></td><td id="no_u"></td><td id="no_b"></td></tr>
 <tr class="sum big"><td>Summe Ankauf</td><td id="s_p"></td><td id="s_n"></td><td id="s_u"></td><td id="s_b"></td></tr>
-<tr><td>b) Eigenmittel Kauf</td><td id="ek_p"></td><td colspan="2"></td><td><input id="ek" value="0"></td></tr>
+<tr><td>b) Eigenmittel Kauf</td><td><input class="s" id="ekp" value="" placeholder="%" style="width:56px"> %</td><td colspan="2" id="ek_p" style="text-align:right"></td><td><input id="ek" value="0"></td></tr>
 <tr class="sum"><td>Kredit 1 (Grundstück)</td><td></td><td colspan="2"></td><td id="k1"></td></tr>
 </table></details><details class="sec"><summary><span><span class="num">6c</span>Kredit 1 – Grundstück</span><span class="v" data-v="k1" data-s=" €"></span></summary>
 <table>
@@ -259,7 +261,7 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <div class="leg">Gelb = selbst eintragen. Alles andere ist fix hinterlegt und rechnet automatisch mit.<br>Laufzeit Kredit 1 = Ankauf bis Einnahmen (Zeitplan). Kredit 2 (Baukosten, Faktor 0,5) siehe 7g.</div></details><details class="sec"><summary><span><span class="num">7</span>Herstellungskosten</span><span class="v" data-v="se_n" data-s=" €"></span></summary>
 <table id="t7">
 <tr><th></th><th>m2 bzw. m3</th><th>€/m2</th><th>netto</th><th>Ust</th><th>brutto</th></tr>
-<tr><td>Abbruch Bestand (m3)</td><td><input class="s" id="abm3" value="0"></td><td>25</td><td id="r_ab_n"></td><td id="r_ab_u"></td><td id="r_ab_b"></td></tr>
+<tr><td>Abbruch Bestand: <input class="s" id="abm2" value="0" style="width:56px"> m² × <input class="s" id="abh" value="0" style="width:44px"> m Höhe</td><td id="abm3">0</td><td><input class="s" id="abp" value="25" style="width:44px"></td><td id="r_ab_n"></td><td id="r_ab_u"></td><td id="r_ab_b"></td></tr>
 <tr><td>Auto-Lift</td><td></td><td></td><td id="r_al_n"></td><td id="r_al_u"></td><td id="r_al_b"></td></tr>
 <tr><td>Baukosten oberirdisch (Wohnnutzfläche a+b)</td><td>1 262,29</td><td><input class="s" id="bko" value="3000"></td><td id="r_bo_n"></td><td id="r_bo_u"></td><td id="r_bo_b"></td></tr>
 <tr><td>Baukosten Garage (netto)</td><td>159,49</td><td id="bku_t"></td><td id="r_bg_n"></td><td id="r_bg_u"></td><td id="r_bg_b"></td></tr>
@@ -269,7 +271,7 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <tr><td>Bauträger-Kosten</td><td>5,00%</td><td></td><td id="r_bt_n"></td><td id="r_bt_u"></td><td id="r_bt_b"></td></tr>
 <tr><td>c) Baunebenkosten (Architekt, ÖBA, Statik, Versicherung …)</td><td>17,00%</td><td></td><td id="r_bn_n"></td><td id="r_bn_u"></td><td id="r_bn_b"></td></tr>
 <tr><td>Vermarktung</td><td>3,00%</td><td></td><td id="r_vm_n"></td><td id="r_vm_u"></td><td id="r_vm_b"></td></tr>
-<tr><td>d) Ablöse Stellplätze (Pflicht 12 − möglich 6)</td><td>6</td><td>16 200</td><td id="r_as_n"></td><td>0</td><td id="r_as_b"></td></tr>
+<tr><td id="as_t">d) Ablöse Stellplätze (Pflicht 12 − möglich 6)</td><td id="as_k">6</td><td>16 200</td><td id="r_as_n"></td><td>0</td><td id="r_as_b"></td></tr>
 <tr class="sum big"><td>e) Summe Errichtungskosten</td><td></td><td></td><td id="se_n"></td><td id="se_u"></td><td id="se_b"></td></tr>
 <tr><td>f) Eigenmittel Bau</td><td>20,00%</td><td></td><td id="ekb"></td><td></td><td></td></tr>
 </table></details><details class="sec"><summary><span><span class="num">7g</span>Kredit 2 – Baukosten</span><span class="v" data-v="b2" data-s=" €"></span></summary>
@@ -295,8 +297,8 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <tr><th></th><th>m2 / Stk</th><th>€/m2</th><th>pro Monat</th><th>pro Jahr</th></tr>
 <tbody id="ert"></tbody>
 <tr class="sum"><td>Miete pro Jahr</td><td colspan="3"></td><td id="mj"></td></tr>
-<tr><td>Mietausfall</td><td>3%</td><td colspan="2"></td><td id="ma"></td></tr>
-<tr><td>Reparatur-Rücklage (WEG)</td><td>1 262,29</td><td>0,90</td><td>× 12</td><td id="rr"></td></tr>
+<tr><td>Mietausfall (konservativ)</td><td>10%</td><td colspan="2"></td><td id="ma"></td></tr>
+<tr><td>Reparatur-Rücklage (§ 31 WEG, ab 1.1.2026)</td><td>1 262,29</td><td>1,12</td><td>× 12</td><td id="rr"></td></tr>
 <tr class="sum big"><td>nachhaltige Miete pro Jahr</td><td colspan="3"></td><td id="nm"></td></tr>
 <tr class="big"><td>Rendite auf GIK inkl. Gewinn</td><td colspan="3"></td><td id="ren"></td></tr>
 </table></details><details class="sec"><summary><span><span class="num">8b</span>Verkaufen</span><span class="v" id="vk_sum"></span></summary>
@@ -323,7 +325,7 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <tr><td>Tilgung</td><td><input class="s" id="tj" value="20"> Jahre</td><td id="h_ti"></td></tr>
 <tr class="sum"><td>Kreditaufwand pro Jahr</td><td></td><td id="h_ka"></td></tr>
 <tr><td>Abschreibung pro Jahr (auf Errichtung)</td><td>1,50%</td><td id="h_af"></td></tr>
-<tr><td>Mietgewinn (Miete − Abschreibung)</td><td></td><td id="h_mg"></td></tr>
+<tr><td>Mietgewinn (Miete − Zinsen − Abschreibung)</td><td></td><td id="h_mg"></td></tr>
 <tr><td>KöSt</td><td>25%</td><td id="h_ks"></td></tr>
 <tr><td>Miete nach KöSt</td><td></td><td id="h_mk"></td></tr>
 <tr class="sum big"><td>Deckungsrate Kredit</td><td></td><td id="h_dr"></td></tr>
@@ -331,10 +333,10 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <div class="card" style="font-size:14px;line-height:1.7">
 <p id="zus" style="margin:0 0 10px"></p>
 <p style="margin:0 0 10px"><b>Steuerliche Komponente:</b> Wenn man die 10 % Ust von den Mieten abführt, braucht man die 20 % Ust beim Bauen nicht zu zahlen (Vorsteuerabzug). Daher ist alles netto gerechnet.</p>
-<p style="margin:0"><b>Baubeschreibung:</b> Wohnhausanlage mit 15 Wohnungen (14 in 1.–5. Stock und Dachgeschoß, 1 Gartenwohnung im Erdgeschoß) sowie 6 Garagenplätzen, die über einen KFZ-Aufzug erschlossen werden. 30 Fahrradplätze (davon 3 für Lastenräder). Erker straßenseitig, Balkone hofseitig, 2 Dachgeschoße unter 45°-Dach, Garten auf begrüntem Garagendach.</p>
+<p style="margin:0"><b>Baubeschreibung:</b> Wohnhausanlage mit <span id="bb_we">15</span> Wohnungen (<span id="bb_wo">14</span> in 1.–5. Stock und Dachgeschoß, 1 Gartenwohnung im Erdgeschoß) sowie <span id="bb_sp">6</span> Garagenplätzen, die über einen KFZ-Aufzug erschlossen werden. <span id="bb_fr">30</span> Fahrradplätze (davon <span id="bb_lr">3</span> für Lastenräder). Erker straßenseitig, Balkone hofseitig, 2 Dachgeschoße unter 45°-Dach, Garten auf begrüntem Garagendach.</p>
 </div></details>
 <div class="liste"><h2>Ergebnis auf einen Blick</h2><div class="g">
-<div>Nutzfläche<b>1 262,29 m²</b></div><div>Wohnungen<b>15</b></div><div>Stellplätze möglich / Pflicht<b>6 / 12</b></div><div>Fahrradplätze<b>30</b></div>
+<div>Nutzfläche<b>1 262,29 m²</b></div><div>Wohnungen<b id="L_we">15</b></div><div>Stellplätze möglich / Pflicht<b id="L_sp">6 / 12</b></div><div>Fahrradplätze<b id="L_fr">30</b></div>
 <div>Kaufpreis inkl. Nebenkosten<b id="L_an">–</b></div><div>Gesamte Baukosten<b id="L_bk">–</b></div><div>Kredit Ankauf<b id="L_k1">–</b></div><div>Kredit Baukosten<b id="L_k2">–</b></div>
 <div>Eigenmittel gesamt<b id="L_ek">–</b></div><div>GIK + Gewinn<b id="L_gik">–</b></div><div>Kosten je m² Nutzfläche<b id="L_m2">–</b></div><div>Projektdauer<b id="L_mo">–</b></div>
 <div>Miete netto von–bis<b id="L_mi">–</b></div><div>Miete pro Jahr (nachhaltig)<b id="L_nm">–</b></div><div class="rot">Rendite<b id="L_ren">–</b></div><div>Deckungsrate Kredit<b id="L_dr">–</b></div>
@@ -349,9 +351,9 @@ function residual(){if(_busy)return;_busy=true;const k=document.getElementById('
 
 const VK=[8500,8300,8100,7900,7700,7500,7300,7500];
 
-function verkauf(){if(!document.getElementById('vk0')){document.getElementById('vkRows').innerHTML=ER.slice(0,-1).map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1].toLocaleString('de-AT',{minimumFractionDigits:2})}</td><td><input class="s" id="vk${i}" value="${VK[i]}" style="width:80px"></td><td id="vb${i}"></td></tr>`).join('')+`<tr><td>Stellplätze</td><td>6</td><td><input class="s" id="vkp" value="35000" style="width:80px"></td><td id="vbp"></td></tr>`;
+function verkauf(){if(!document.getElementById('vk0')){document.getElementById('vkRows').innerHTML=ER.slice(0,-1).map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1].toLocaleString('de-AT',{minimumFractionDigits:2})}</td><td><input class="s" id="vk${i}" value="${VK[i]}" style="width:80px"></td><td id="vb${i}"></td></tr>`).join('')+`<tr><td>Stellplätze</td><td id="vkp_n">6</td><td><input class="s" id="vkp" value="35000" style="width:80px"></td><td id="vbp"></td></tr>`;
 document.querySelectorAll('#vkRows input,#ivr').forEach(x=>x.addEventListener('input',calc));}const T=i=>Number(document.getElementById(i).textContent.replace(/\s/g,'').replace('−','-'))||0,S=(i,v)=>{document.getElementById(i).textContent=v},pr=v=>(v*100).toFixed(2).replace('.',',')+' %';
- let er=0,m2=0;ER.slice(0,-1).forEach((r,i)=>{const v=r[1]*num('vk'+i);er+=v;m2+=r[1];S('vb'+i,e(v))});const pk=6*num('vkp');er+=pk;S('vbp',e(pk));
+ let er=0,m2=0;ER.slice(0,-1).forEach((r,i)=>{const v=r[1]*num('vk'+i);er+=v;m2+=r[1];S('vb'+i,e(v))});const pk=(window._sp??6)*num('vkp');er+=pk;S('vbp',e(pk));
  const gb=T('s_b')+T('se_b')+T('sf1')+T('sf2'),gw=er-gb,ek=num('ek')+T('ekb'),j=(num('m_plan')+num('m_bew')+num('m_bau')+num('m_fert'))/12||1;
  S('vk_er',e(er));S('vk_avg','Ø '+e((er-pk)/m2)+' €/m²');S('vk_gik',e(gb));S('vk_gw',e(gw));S('vk_r1',pr(gw/gb));S('vk_r1j',pr(gw/gb/j));S('vk_r2',ek?pr(gw/ek):'–');S('vk_r2j',ek?pr(gw/ek/j):'–');
  S('vk_sum','Gewinn '+e(gw)+' €');const nm=T('nm'),gn=T('gik');[0.025,0.0275,0.03,num('ivr')/100].forEach((r,i)=>{const kp=r?nm/r:0;S('iv'+i,e(kp));S('ig'+i,e(kp-gn))});
@@ -394,14 +396,27 @@ function zeitplan(){
 const ER=[['2.DG',134.29,20],['1.DG',152.88,19.5],['5.Stock',162.70,19],['4.Stock',162.70,18.5],['3.Stock',162.70,18],['2.Stock',162.70,17.5],['1.Stock',162.70,17],['EG (Garten)',96.88,17.5],['KG Stellplätze',6,80]];
 document.getElementById('ert').innerHTML=ER.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1].toLocaleString('de-AT',{minimumFractionDigits:r[0].startsWith('KG')?0:2})}</td><td><input class="s" id="mi${i}" value="${String(r[2]).replace('.',',')}"></td><td id="mm${i}"></td><td id="my${i}"></td></tr>`).join('');
 function row(k,n,u){set('r_'+k+'_n',e(n));if($('r_'+k+'_u'))set('r_'+k+'_u',e(u));set('r_'+k+'_b',e(n+u));return [n,u]}
+function maske(){
+ const g=num('weg')||80,tr=[...$('t4a').rows].slice(1,8);let wo=0;
+ tr.forEach(t=>{const m=parseFloat(t.cells[6].textContent.replace(/\./g,'').replace(',','.'));const n=Math.max(1,Math.round(m/g));wo+=n;t.cells[7].textContent=(m/n).toFixed(2).replace('.',',');t.cells[8].textContent=n});
+ const we=wo+1,fr=2*we,lr=Math.floor(fr/10),fa=(fr-lr)*2.4+lr*4,gn=338.20-36.91-5-20-25-15-fa,sp=Math.floor(gn/25),pf=12,abl=Math.max(pf-sp,0),d=v=>v.toFixed(2).replace('.',',');
+ set('we_o',wo+' Wohnungen');set('fp_t',`Fahrradplätze Pflicht (2 × ${we} WE)`);set('fp_l',lr+' Lastenrad');set('fp_n',fr);
+ set('fr_t',`Fahrräder ${fr-lr} × 2,40 + Lastenrad ${lr} × 4,00`);set('fr_m','−'+d(fa));set('ga_n',d(gn));set('ga_q',d(gn/25));set('ga_s',sp);set('sp_v',sp+' Stellplätze');
+ set('ab_t',abl?`Laut Baurechner nur ${sp} Stellplätze möglich, ${abl} müssen abgelöst werden (Pflicht ${pf})`:`Laut Baurechner ${sp} Stellplätze möglich, Pflicht ${pf} erfüllt`);set('ab_n',abl);
+ set('as_t',`d) Ablöse Stellplätze (Pflicht ${pf} − möglich ${sp})`);set('as_k',abl);
+ set('L_we',we);set('L_sp',sp+' / '+pf);set('L_fr',fr);['bb_we','bb_wo','bb_sp','bb_fr','bb_lr'].forEach((i,k)=>set(i,[we,wo,sp,fr,lr][k]));
+ ER[ER.length-1][1]=sp;const kr=$('ert').rows[ER.length-1];if(kr)kr.cells[1].textContent=sp;if($('vkp_n'))set('vkp_n',sp);window._sp=sp;
+ return {G:gn,abl,we,sp};
+}
 function calc2(an_n,f1,mo,k1v){
  const bko=num('bko'),bku=bko/2;set('bku_t',e(bku));
- const W=1262.29,G=159.49;
- const rs=[row('ab',num('abm3')*25,num('abm3')*25*0.2),row('al',100000,20000),row('bo',W*bko,W*bko*0.2),row('bg',G*bku,G*bku*0.2)];
+ const W=1262.29,M=maske(),G=M.G;
+ const m3=num('abm2')*num('abh'),abp=num('abp');set('abm3',e(m3));
+ const rs=[row('ab',m3*abp,m3*abp*0.2),row('al',100000,20000),row('bo',W*bko,W*bko*0.2),row('bg',G*bku,G*bku*0.2)];
  let an=rs.reduce((a,r)=>a+r[0],0),au=rs.reduce((a,r)=>a+r[1],0);set('sa_n',e(an));set('sa_u',e(au));set('sa_b',e(an+au));
  const gd=row('gd',131.60*200,131.60*200*0.2);const bn=an+gd[0],bu=au+gd[1];set('sb_n',e(bn));set('sb_u',e(bu));set('sb_b',e(bn+bu));
  const x=[row('bt',bn*0.05,bn*0.01),row('bn',bn*0.17,bn*0.034),row('vm',bn*0.03,bn*0.006)];
- const as=6*16200;set('r_as_n',e(as));set('r_as_b',e(as));
+ const as=M.abl*16200;set('r_as_n',e(as));set('r_as_b',e(as));
  const en=bn+x.reduce((a,r)=>a+r[0],0)+as,eu=bu+x.reduce((a,r)=>a+r[1],0);set('se_n',e(en));set('se_u',e(eu));set('se_b',e(en+eu));
  const ekb=en*0.2;set('ekb',e(ekb));
  const j2=num('j2in'),m2=Math.round(j2*12),k2=en-ekb,z2=num('z2')/100;
@@ -409,9 +424,9 @@ function calc2(an_n,f1,mo,k1v){
  const zi=k2*z2*j2*0.5,pf=k2*1.3*0.012,be=k2*0.01,sf2=zi+pf+be;set('zi2',e(zi));set('pf2',e(pf));set('be2',e(be));set('sf2',e(sf2));
  const gik=an_n+f1+en+sf2,gw=en*0.065;set('g_an',e(an_n));set('g_f1',e(f1));set('g_er',e(en));set('g_f2',e(sf2));set('gik',e(gik));set('gew',e(gw));set('gikg',e(gik+gw));
  let mj=0;ER.forEach((r,i)=>{const mm=r[1]*num('mi'+i);mj+=mm*12;set('mm'+i,mm.toFixed(2).replace('.',','));set('my'+i,e(mm*12))});
- const ma=mj*0.03,rr=W*0.9*12,nm=mj-ma-rr;set('mj',e(mj));set('ma','−'+e(ma));set('rr','−'+e(rr));set('nm',e(nm));
+ const ma=mj*0.10,rr=W*1.12*12,nm=mj-ma-rr;set('mj',e(mj));set('ma','−'+e(ma));set('rr','−'+e(rr));set('nm',e(nm));
  set('ren',(gik+gw)?(nm/(gik+gw)*100).toFixed(2).replace('.',',')+'%':'–');
- const rk=k1v+k2,zj=rk*z2,ti=rk/(num('tj')||1),ka=zj+ti,af=en*0.015,mg=nm-af,ks=Math.max(mg,0)*0.25,mk=nm-ks,dr=ka?mk/ka*100:0;
+ const rk=k1v+k2,zj=rk*z2,ti=rk/(num('tj')||1),ka=zj+ti,af=en*0.015,mg=nm-zj-af,ks=Math.max(mg,0)*0.25,mk=nm-ks,dr=ka?mk/ka*100:0;
  set('h_m',e(nm));set('h_rk',e(rk));set('h_zi',e(zj));set('h_ti',e(ti));set('h_ka',e(ka));set('h_af',e(af));set('h_mg',e(mg));set('h_ks',e(ks));set('h_mk',e(mk));set('h_dr',ka?dr.toFixed(2).replace('.',',')+'%':'–');
  const ren=(gik+gw)?nm/(gik+gw)*100:0; window._ren=ren/100;
  set('zus',num('kp')>0?`Bei einem Kaufpreis von ${e(num('kp'))} € ergibt sich eine Rendite von ${ren.toFixed(2).replace('.',',')} % auf GIK inkl. Gewinn. Die Miete nach KöSt deckt ${dr.toFixed(0)} % des Kreditaufwands (Zinsen + Tilgung ${num('tj')} Jahre).`:'Kaufpreis eintragen (6a) – dann steht hier die Rendite und ob die Miete den Kredit trägt. Ohne Grundstück: Rendite '+ren.toFixed(2).replace('.',',')+' %.');
@@ -423,19 +438,21 @@ function calc(){
  const kp=num('kp'),kv=num('kv'),kvu=kv*0.2;
  const s1n=kp+kv,s1u=kvu,s1b=s1n+s1u;
  set('kp_b',e(kp));set('kv_u',e(kvu));set('kv_b',e(kv+kvu));set('s1_n',e(s1n));set('s1_u',e(s1u));set('s1_b',e(s1b));
- const mk=s1b*0.03,ge=s1b*0.035,gb=s1b*0.011,no=s1b*0.01;
+ const mw=$('mks').value,mq=mw==='0'?0:0.03;$('mk_h').style.display=mw===''?'':'none';set('mk_p',mq?'3,00%':'0,00%');
+ const mk=s1b*mq,ge=s1b*0.035,gb=s1b*0.011,no=s1b*0.0125;
  set('mk_n',e(mk));set('mk_u',e(mk*0.2));set('mk_b',e(mk*1.2));set('ge_n',e(ge));set('ge_b',e(ge));set('gb_n',e(gb));set('gb_b',e(gb));
  set('no_n',e(no));set('no_u',e(no*0.2));set('no_b',e(no*1.2));
  const sn=s1n+mk+ge+gb+no,su=s1u+mk*0.2+no*0.2,sb=sn+su;
- set('s_p','8,60%');set('s_n',e(sn));set('s_u',e(su));set('s_b',e(sb));
- const ek=num('ek');set('ek_p',sb?p(ek/sb*100):'–');
+ set('s_p',p((mq+0.035+0.011+0.0125)*100));set('s_n',e(sn));set('s_u',e(su));set('s_b',e(sb));
+ if(document.activeElement===$('ekp')){$('ek').value=Math.round(sb*num('ekp')/100)}
+ const ek=num('ek');set('ek_p',sb?p(ek/sb*100)+' = '+e(ek)+' €':'–');if(document.activeElement!==$('ekp'))$('ekp').value=sb&&ek?(ek/sb*100).toFixed(1).replace('.',','):'';
  const k1=Math.max(sb-ek,0);set('k1',e(k1));
  const z=num('z1')/100,j=mo/12;set('j1',j.toFixed(2).replace('.',','));set('b1',e(k1));set('mo1',mo);
  const zi=k1*z*j,pf=k1*1.3*0.012,be=k1*0.01,sf=zi+pf+be;
  set('zi1',e(zi));set('pf1',e(pf));set('be1',e(be));set('sf1',e(sf));set('ges1',e(sb+sf));
  calc2(sn,sf,mo,k1);
 }
-document.querySelectorAll('input:not(#kpTop):not(#bkoTop):not(#zTop)').forEach(i=>i.addEventListener('input',calc));
+document.querySelectorAll('input:not(#kpTop):not(#bkoTop):not(#zTop)').forEach(i=>i.addEventListener('input',calc));$('mks').addEventListener('change',calc);
 [['bkoTop',['bko']],['zTop',['z1','z2']]].forEach(([t,ids])=>{const x=document.getElementById(t);x.addEventListener('input',()=>{ids.forEach(i=>{document.getElementById(i).value=x.value});calc()});ids.forEach(i=>document.getElementById(i).addEventListener('input',ev=>{if(i===ids[0])x.value=ev.target.value}))});
 document.getElementById('kpTop').addEventListener('input',ev=>{const k=document.getElementById('kp');k.value=ev.target.value.replace(/\s/g,'');calc()});calc();
 </script>
