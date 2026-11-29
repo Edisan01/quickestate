@@ -1,0 +1,30 @@
+/* Eingang des Rechners aus einem paket.json (rechner_eingabe + Teile) und der Teil-Klasse der Zuordnung (trakt, g, g_bb1, ht_…).
+   Nur allgemeine Felder, keine adressbezogenen Werte. */
+const W = x => x && typeof x === 'object' && 'wert' in x ? x.wert : x, RZ = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }, KLEIN = 10;
+export function ausPaket(p, klass, zus = {}, BKMAX = {}) {   // BKMAX = Höchstmaße aus GB-06 (vom Aufrufer), nur zum Erkennen einer Planhöhe
+  const re = p.rechner_eingabe, gs = p.grundstueck, E = { bauplatz: W(re.bauplatz_m2), abtretung: W(re.abtretung_m2) || 0, lage: re.lage, zone: W(re.stellplatz_zone) || null, umfang: W(gs.umfang_m), rampeMax: Math.max(W(gs.breite_m) || 0, W(gs.laenge_m) || 0),
+    schutzzone: W(re.schutzzone) === 'ja', wohnzone: W(re.wohnzone) === 'ja', bausperre: !['keine', null, undefined].includes(W(re.bausperre)), fluegel: [], hof: { g: 0, gBB: 0, hoftrakt: [] }, dach: {}, p754Eingeschraenkt: !!(re.typ && re.typ.p75_4_eingeschraenkt), ...zus };
+  const fr = Object.fromEntries((re.fronten || []).map(f => [W(f.strasse), { laenge: W(f.laenge_m), sb: W(f.strassenbreite_m) }])), tr = [], GG = [], pz = [];
+  re.teile.forEach((t, i) => { const k = klass[i], pt = p.teile[i] || {}, m2 = W(t.flaeche_m2) || 0, bk = RZ[W(t.bauklasse)] || null, h = W(t.hoehe_m), txt = pt.text_plan || '';
+    const basis = { bk, planhoehe: h != null && bk && h !== BKMAX[bk] ? h : null, gv: /GV/.test(txt), schutzzone: W(t.schutzzone) === 'ja', egOhneWohnung: !!(t.erdgeschoss_keine_wohnung || t.erdgeschoss_strassenseitig), bauweise: W(t.bauweise) || null, vorbau: 'erlaubt' };
+    if (k === 'trakt' || k === 'trakt_umgedeutet') { if (!bk || ['G', null, undefined].includes(W(t.widmung))) return; tr.push({ t, pt, basis, m2 }); (pt.fluegel || []).forEach(f => { const z = f.planzahl_m; if (z && z.ampel === 'gruen' && z.wert) pz.push(z.wert); }); }
+    else if (k && k.startsWith('ht_')) { const beb = t.bebaubar_max_m2 != null ? t.bebaubar_max_m2 : m2, b = W(pt.breite_m) || Math.sqrt(m2), l = W(pt.laenge_m) || Math.sqrt(m2), s = Math.sqrt(beb / (b * l || 1));
+      E.hof.hoftrakt.push({ bk: bk || 1, gv: basis.gv, prozent: ['keine', null, undefined].includes(W(t.prozent)) ? null : W(t.prozent), flaeche: beb });
+      if (beb > 0) E.fluegel.push({ ...basis, name: t.name, hof: true, frei: true, front: b * s, tiefe: l * s, bk: bk || 1 }); }
+    else if (k === 'g') { E.hof.g += m2; GG.push(pt); } else if (k === 'g_bb1') { E.hof.gBB += m2; GG.push(pt); } else if (k === 'hof_unklar') E.hof.unklar = true; });
+  E.eckModell = null; E.trakte = tr.length; E.trakt = tr.reduce((a, x) => a + x.m2, 0);
+  const fl0 = tr.length === 1 ? (tr[0].pt.fluegel || []).filter(f => !f.stirnseite) : [], zwei = re.lage === 'Ecke' && fl0.length === 2 && W(fl0[0].strasse) !== W(fl0[1].strasse) && fl0.every(f => W(f.front_m) && (W(f.planzahl_m) || W(f.tiefe_leser_m)));
+  const aus75 = (f, q) => { if (!q) return f; if (q.gilt === false) f.abs4a = true; else { f.sb = q.strassenbreite_m || null; const g = RZ[q.bk_rechnung]; if (g && g !== f.bk) f.bkGegenueber = g; if (q.einschraenkung === false && q.gh_max == null) f.abs4a = true; } return f; };
+  E.eckModell = re.lage !== 'Ecke' ? 'keine Ecke' : zwei ? 'L (2 Flügel)' : 'Flügel laut Paket'; if (zwei) fl0.forEach(f => E.fluegel.push(aus75({ ...tr[0].basis, name: W(f.strasse), front: W(f.front_m), tiefe: W(f.planzahl_m) || W(f.tiefe_leser_m), hofseite: W(f.hofseite_m) }, f.p75_4)));
+  else tr.forEach(({ t, pt, basis, m2 }) => { const L = (t.fluegel || []).filter(f => f.grundflaeche_m2 > 0);
+    if (!L.length) { const T = W((t.trakttiefe_m || [])[0]) || Math.sqrt(m2); E.fluegel.push({ ...basis, name: t.name, front: m2 / T, tiefe: T, sb: null }); return; }
+    L.forEach(f => { const T = f.trakttiefe_m || Math.sqrt(f.grundflaeche_m2), q = (pt.fluegel || []).find(x => W(x.strasse) === f.strasse);
+      E.fluegel.push(aus75({ ...basis, name: f.name.replace(/^.*· /, ''), front: f.grundflaeche_m2 / T, tiefe: T, ghFix: f.max_gebaeudehoehe_m, eckAbschnitt: f.art === 'eck', hofseite: f.art === 'fluegel' && q ? W(q.hofseite_m) : null }, f.art === 'fluegel' && q ? q.p75_4 : null)); }); });
+  const dq = tr.flatMap(x => x.t.fluegel || []).find(f => f.dach_m != null);
+  if (dq) E.dach = { wert: dq.dach_m, quelle: dq.dach_quelle, flachdach: /Flachdach/.test(dq.dachform || '') };
+  if (GG.length) { const mitte = re.lage === 'Mitte', d1 = mitte ? Math.max(...GG.map(g => W(g.laenge_m) || 0)) : Math.max(...GG.map(g => Math.min(W(g.laenge_m) || 99, W(g.breite_m) || 99)));
+    const d2 = mitte && pz.length ? Math.round((W(gs.laenge_m) - Math.max(...pz)) * 100) / 100 : null, v = [d1, d2].filter(x => x != null), alle = v.every(x => x < 5), eins = v.some(x => x < 5);
+    E.hof.tiefe = eins && !alle ? (d2 != null ? d2 : d1) : Math.max(...v); if (mitte) E.hof.hintereGrenze = Math.round(Math.min(...v) * 100) / 100; }
+  return E;
+}
+export const klassen = z => z.teile.map(s => (s.match(/→ (\w+) \(/) || [])[1]);

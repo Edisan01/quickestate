@@ -1,0 +1,702 @@
+{
+ "titel": "QuickEstate Gesetzbuch – geltendes Recht für den Rechner",
+ "stand": "2026-11-29 (v2, Novellen-Prüfer) · v3 E0 Eduard 29.11. 21:15 (RA-GB1/3/4, Regel-Zuordnungen)",
+ "regel": "A17",
+ "eintraege": [
+  {
+   "id": "GB-01",
+   "schritt": "K3 Zonen",
+   "gesetz": "BO § 8 Bausperre",
+   "kern": "Im Bausperrgebiet nur eingeschränkt bauen; Bausperre löst auch Abbruch-Prüfung aus (§ 60 Abs. 1 lit. d)",
+   "werte": {
+    "wirkung": "Stopp/rot"
+   },
+   "fundstelle": "BO § 8; Abbruch-Auslöser § 60(1) lit. d idF LGBl. 37/2023 Z 41",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R106",
+    "G23"
+   ],
+   "reihenfolge": 1
+  },
+  {
+   "id": "GB-02",
+   "schritt": "K3 Zonen",
+   "gesetz": "BO § 7 Schutzzone · § 60(1) lit. d · § 62a(5a)",
+   "kern": "Schutzzone: Abbruch bewilligungspflichtig; außerhalb + Bau vor 1945 oder Bausperre: Bestätigung MA 19 nötig",
+   "werte": {
+    "baujahr_grenze": 1945
+   },
+   "fundstelle": "BO § 7, § 60(1) d, § 62a(5a); Bausperre LGBl. 37/2023 Z 41",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R106"
+   ],
+   "reihenfolge": 2
+  },
+  {
+   "id": "GB-03",
+   "schritt": "K3 Zonen",
+   "gesetz": "BO § 7a Wohnzone",
+   "kern": "Wohnungen nicht auflassen; 80 % nur Ausnahme-Schwelle bei Umwidmung (§ 60(1) c), keine Neubau-Regel; Kurzzeitvermietung max. 90 Tage (§ 119(2a), § 7g) → keine Kurzzeit-Verwertung im Ertrag",
+   "werte": {
+    "kurzzeit_tage_max": 90
+   },
+   "fundstelle": "BO § 7a(5), § 7g, § 119(2a), § 120 idF LGBl. 40/2026",
+   "stand": "in Kraft 10.11.2026",
+   "regeln": [
+    "R99"
+   ],
+   "reihenfolge": 3
+  },
+  {
+   "id": "GB-28",
+   "schritt": "K3 Widmung",
+   "gesetz": "BO § 6 Abs. 6a Geförderter Wohnbau (GF)",
+   "kern": "Widmung „GF“: mehr als die Hälfte der Brutto-Grundfläche (oder Anteil laut Plan) muss angemessene Grundkosten einhalten → Grundwert gedeckelt",
+   "werte": {
+    "anteil_min": 0.5,
+    "grundkosten_eur_m2_bgf": 188,
+    "grundkosten_beleg": "offen (MA 21-Angabe, Verordnung nicht gefunden)"
+   },
+   "fundstelle": "BO § 6(6a) idF LGBl. 37/2023",
+   "stand": "in Kraft 14.12.2023",
+   "regeln": [
+    "R70"
+   ],
+   "reihenfolge": 4
+  },
+  {
+   "id": "GB-04",
+   "schritt": "K8 Flächen",
+   "gesetz": "BO § 17 Abtretung",
+   "kern": "Grund vor der Baulinie wird im Baufall abgetreten (bis max. 20 m)",
+   "werte": {
+    "max_m": 20
+   },
+   "fundstelle": "BO § 17",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R65",
+    "R35"
+   ],
+   "reihenfolge": 5
+  },
+  {
+   "id": "GB-05",
+   "schritt": "K12.1 Bauweise",
+   "gesetz": "BO § 76 Bauweise g / o, § 79 Abstände",
+   "kern": "g: von Grenze zu Grenze, Baulinie bis Baufluchtlinie; o/gk: BK I offen max. 350 m² bebaut (vorher 470), BK II 700 m²; Abstände 6/6/12/14/16/20 m je BK",
+   "werte": {
+    "bk1_max_m2": 350,
+    "bk2_max_m2": 700,
+    "abstand_m": {
+     "I": 6,
+     "II": 6,
+     "III": 12,
+     "IV": 14,
+     "V": 16,
+     "VI": 20
+    }
+   },
+   "fundstelle": "BO § 76(10), § 79(3) idF LGBl. 70/2021 (Inkrafttreten zu belegen)",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "G16",
+    "G17"
+   ],
+   "reihenfolge": 6
+  },
+  {
+   "id": "GB-06",
+   "schritt": "K12.2 Höhe",
+   "gesetz": "BO § 75 Abs. 2, 3 Bauklassen",
+   "kern": "BK I 2,5–9 · II 2,5–12 · III 9–16 · IV 12–21 · V 16–26 · VI ≥ 21 m (Grenzmaße im Plan); Maximum ansetzen",
+   "werte": {
+    "I": [
+     2.5,
+     9
+    ],
+    "II": [
+     2.5,
+     12
+    ],
+    "III": [
+     9,
+     16
+    ],
+    "IV": [
+     12,
+     21
+    ],
+    "V": [
+     16,
+     26
+    ],
+    "VI_min": 21
+   },
+   "fundstelle": "BO § 75(2),(3)",
+   "stand": "jusline 26.10.2026",
+   "regeln": [
+    "R101",
+    "R143"
+   ],
+   "reihenfolge": 7
+  },
+  {
+   "id": "GB-07",
+   "schritt": "K12.2 Höhe",
+   "gesetz": "Bebauungsplan Höhe (§ 5 Abs. 4)",
+   "kern": "Höhenangabe im Plan (z. B. 18,5 m) geht vor dem Bauklassen-Rahmen; engere Bestimmung gilt immer (A16)",
+   "werte": {},
+   "fundstelle": "BO § 5(4), A16",
+   "stand": "—",
+   "regeln": [
+    "R2",
+    "A16"
+   ],
+   "reihenfolge": 8
+  },
+  {
+   "id": "GB-08",
+   "schritt": "K12.2 Höhe",
+   "gesetz": "BO § 75 Abs. 4, 4a, 4b",
+   "kern": "An der Baulinie: Höhe ≤ Fluchtlinienabstand + Zuschlag; ungleich → Mittel; gegenüber andere BK → niedrigere; 4a: gegenüber keine Bebauung → entfällt; 4b: zurückgesetzt → Abstand zur Fluchtlinie gegenüber",
+   "werte": {
+    "zuschlag": {
+     "I": 2,
+     "II": 2,
+     "III": 3,
+     "IV_bis15": 3,
+     "IV_ueber15": 4,
+     "V": "x2",
+     "VI": "x2"
+    }
+   },
+   "fundstelle": "BO § 75(4),(4a),(4b)",
+   "stand": "jusline 26.10.2026",
+   "regeln": [
+    "R143"
+   ],
+   "reihenfolge": 9
+  },
+  {
+   "id": "GB-09",
+   "schritt": "K12.2 Höhe",
+   "gesetz": "BO § 75 Abs. 5 ECK-REGEL",
+   "kern": "Unterschiedliche Höhen der Hauptfronten NACH ABS. 4 → größere Höhe auch an der anderen Hauptfront, max. 15 m; nicht bei verschiedener BK/Planhöhe",
+   "werte": {
+    "max_m": 15
+   },
+   "fundstelle": "BO § 75(5)",
+   "stand": "jusline 26.10.2026",
+   "regeln": [
+    "R157",
+    "R102"
+   ],
+   "reihenfolge": 10
+  },
+  {
+   "id": "GB-10",
+   "schritt": "K12.2 Höhe",
+   "gesetz": "BO § 75 Abs. 6 Schutzzone",
+   "kern": "In der Schutzzone gilt die Plan-/BK-Höhe; Abs. 4 (und damit Abs. 5) entfällt",
+   "werte": {},
+   "fundstelle": "BO § 75(6)",
+   "stand": "jusline 26.10.2026",
+   "regeln": [
+    "R143",
+    "R157"
+   ],
+   "reihenfolge": 11
+  },
+  {
+   "id": "GB-11",
+   "schritt": "K12.3 Dach",
+   "gesetz": "BO § 81 Abs. 1–4",
+   "kern": "Gebäudehöhe bis Schnittlinie Außenwand/Dach; Dachumriss 45° ab GH, höchstens 7,5 m (Plan meist 4,5 m); Überschreitung GH ≤ 1,50 m mit Flächenausgleich; Abs. 6a neu (LGBl. 25/2026)",
+   "werte": {
+    "winkel": 45,
+    "dach_max_m": 7.5,
+    "gh_ueberschreitung_m": 1.5
+   },
+   "fundstelle": "BO § 81(1)–(4) idF LGBl. 70/2021; Abs. 6a LGBl. 25/2026",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R113",
+    "R117",
+    "R118"
+   ],
+   "reihenfolge": 12
+  },
+  {
+   "id": "GB-12",
+   "schritt": "K12.3 Dach",
+   "gesetz": "BO § 81 Abs. 5, 6",
+   "kern": "Staffelung hinter der Baulinie bis Bauklassen-Umriss zulässig (Abs. 5); raumbildende Dachaufbauten ≤ ⅓ Fassade (Abs. 6)",
+   "werte": {
+    "dachaufbau_anteil": 0.3333
+   },
+   "fundstelle": "BO § 81(5),(6)",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R118",
+    "R165"
+   ],
+   "reihenfolge": 13,
+   "aenderung": "RA-12 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-23",
+   "schritt": "K12.4 Flächen",
+   "gesetz": "BO § 119 Abs. 2 Mindestgröße",
+   "kern": "Wohnung mindestens 30 m² Nutzfläche",
+   "werte": {
+    "min_m2": 30
+   },
+   "fundstelle": "BO § 119(2) idF LGBl. 37/2023",
+   "stand": "in Kraft 14.12.2023",
+   "regeln": [
+    "R139"
+   ],
+   "reihenfolge": 14,
+   "aenderung": "RA-53 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-14",
+   "schritt": "K12.5 Vorbauten",
+   "gesetz": "BO §§ 83, 84 Vorbauten",
+   "kern": "Erker ≤ ⅓ Front, Ausladung ≤ 1,50 m (Straße bei § 75(4)/(5) ≤ 1,00 m); Balkone ≤ ½ Front × 2,50 m, über gärtnerisch auszugestaltender Fläche ≤ ⅔; 3 m zur Nachbargrenze; Loggien kein Vorbau",
+   "werte": {
+    "erker_anteil": 0.3333,
+    "erker_m": 1.5,
+    "erker_strasse_754_m": 1.0,
+    "balkon_anteil": 0.5,
+    "balkon_anteil_G": 0.6667,
+    "balkon_m": 2.5,
+    "abstand_nachbar_m": 3
+   },
+   "fundstelle": "BO § 83(2) f, § 84(2)",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R148"
+   ],
+   "reihenfolge": 15
+  },
+  {
+   "id": "GB-31",
+   "schritt": "K12.5 Vorbauten",
+   "gesetz": "BO § 80 Abs. 2 bebaute Fläche",
+   "kern": "Balkone/Loggien ohne 2,10 m Durchgangshöhe darunter zählen zur bebauten Fläche",
+   "werte": {
+    "durchgangshoehe_m": 2.1
+   },
+   "fundstelle": "BO § 80(2) idF LGBl. 37/2023 Z 84",
+   "stand": "in Kraft 14.12.2023",
+   "regeln": [
+    "R148"
+   ],
+   "reihenfolge": 16
+  },
+  {
+   "id": "GB-32",
+   "schritt": "K12.5 Vorbauten",
+   "gesetz": "BO § 83 Abs. 5 Straßenbäume",
+   "kern": "Vorbauten an der Straße mit Abstand zu öffentlichen Bäumen",
+   "werte": {
+    "stamm_m": 4.5,
+    "krone_m": 1.5,
+    "bis_hoehe_m": 20
+   },
+   "fundstelle": "BO § 83(5) idF LGBl. 37/2023 Z 89",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R148"
+   ],
+   "reihenfolge": 17,
+   "aenderung": "RA-GB1 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-15",
+   "schritt": "K12.6 EG",
+   "gesetz": "BO § 6 Abs. 10 Geschäftsviertel",
+   "kern": "In GV: Wohnungen erst ab Fußboden ≥ 3,5 m über Gelände/Verkehrsfläche → EG Geschäft",
+   "werte": {
+    "fussboden_m": 3.5
+   },
+   "fundstelle": "BO § 6(10)",
+   "stand": "RIS 29.11.2026 · Novelle 40/2026 offen",
+   "regeln": [
+    "R71",
+    "R119"
+   ],
+   "reihenfolge": 18
+  },
+  {
+   "id": "GB-13",
+   "schritt": "K12.7 Garage",
+   "gesetz": "BO § 76 Abs. 10a unversiegelt",
+   "kern": "15 % der Bauplatzfläche über 500 m² ober- UND unterirdisch frei und unversiegelt; entfällt unter 5 m²; zusätzlich zu Plan-BB; auf BB/G-Fläche nur anrechenbar, wo diese ober- UND unterirdisch frei und unversiegelt ist",
+   "werte": {
+    "anteil": 0.15,
+    "schwelle_m2": 500,
+    "min_m2": 5
+   },
+   "fundstelle": "BO § 76(10a) idF LGBl. 37/2023, in Kraft 13.03.2024",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R144"
+   ],
+   "reihenfolge": 19,
+   "aenderung": "RA-GB4 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-24",
+   "schritt": "K12.7 Garage",
+   "gesetz": "OIB-RL 4:2023 Pkt. 2.10.3 Rampe",
+   "kern": "Rampenneigung ≤ 15 % offen / ≤ 18 % überdeckt; Anlauf-Wortlaut offen",
+   "werte": {
+    "offen": 0.15,
+    "ueberdeckt": 0.18
+   },
+   "fundstelle": "OIB-RL 4, Ausgabe 2023, 2.10.3",
+   "stand": "OIB-RL 4:2023 in Wien seit 23.02.2024",
+   "regeln": [
+    "R153",
+    "R185"
+   ],
+   "reihenfolge": 20,
+   "aenderung": "E6 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-29",
+   "schritt": "K12.7 Garage",
+   "gesetz": "BO § 79 Abs. 6 Hof G unversiegelt",
+   "kern": "Gärtnerisch auszugestaltende Fläche zu ⅔ unversiegelt und begrünt; Tiefgarage ohne ≥ 0,80 m Erdüberdeckung gilt als versiegelt",
+   "werte": {
+    "anteil_unversiegelt": 0.6667,
+    "erdueberdeckung_m": 0.8
+   },
+   "fundstelle": "BO § 79(6) idF LGBl. 37/2023 Z 80",
+   "stand": "Inkrafttreten laut Prüfer 15.07.2026 – zu bestätigen",
+   "regeln": [
+    "R133",
+    "R159",
+    "R179"
+   ],
+   "reihenfolge": 21,
+   "aenderung": "E1 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-30",
+   "schritt": "K12.7 Garage",
+   "gesetz": "BO § 76 Abs. 10b",
+   "kern": "40 %-Regel laut Novelle 2023 (Wortlaut im Bericht Novellen-Prüfer)",
+   "werte": {
+    "anteil": 0.4
+   },
+   "fundstelle": "BO § 76(10b) idF LGBl. 37/2023",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R144"
+   ],
+   "reihenfolge": 22
+  },
+  {
+   "id": "GB-40",
+   "schritt": "K12.7 Garage",
+   "gesetz": "BO § 119 Abs. 4 Einlagerungsräume",
+   "kern": "Einlagerungsräume: entfallen (LGBl. 69/2018 Art. I Z 120, 22.12.2018) → 0 m²",
+   "werte": {
+    "einlagerung_m2": 0
+   },
+   "fundstelle": "LGBl. 69/2018 Art. I Z 120",
+   "stand": "entfallen seit 22.12.2018",
+   "regeln": [
+    "R133"
+   ],
+   "reihenfolge": 23,
+   "aenderung": "RA-GB3 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-16",
+   "schritt": "K12.7 Stellplätze",
+   "gesetz": "BO § 87 Abs. 15 Wohnnutzfläche",
+   "kern": "Loggien, Balkone, Terrassen zählen nicht zur Wohnnutzfläche",
+   "werte": {},
+   "fundstelle": "BO § 87(15)",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R145",
+    "R187"
+   ],
+   "reihenfolge": 24,
+   "aenderung": "E8 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-17",
+   "schritt": "K12.7 Stellplätze",
+   "gesetz": "WGarG § 50 Abs. 1, 3",
+   "kern": "1 Pflichtstellplatz je 100 m² Wohnnutzfläche, nur volle Verhältniszahl (abrunden); Geschäft/Büro 1 je 100 m² Aufenthaltsraum (Z 5)",
+   "werte": {
+    "m2_je_platz_wohnen": 100,
+    "m2_je_platz_geschaeft": 100,
+    "runden": "ab"
+   },
+   "fundstelle": "WGarG 2008 § 50(1),(3)",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R145"
+   ],
+   "reihenfolge": 25
+  },
+  {
+   "id": "GB-18",
+   "schritt": "K12.7 Stellplätze",
+   "gesetz": "WGarG § 50a Zonen · § 48(2) Regulativ",
+   "kern": "Pflicht nach Stellplatz-Zone (Zone 1 = 70 %, laut R134 Zonen 70/80/100 %); gemischt § 50a(4); Stellplatzregulativ im PD geht vor",
+   "werte": {
+    "zone_1": 0.7,
+    "zone_2": 0.8,
+    "zone_3": 1.0
+   },
+   "fundstelle": "WGarG § 50a idF LGBl. 37/2023 Art. III; § 48(2)",
+   "stand": "in Kraft 14.12.2023",
+   "regeln": [
+    "R134"
+   ],
+   "reihenfolge": 26
+  },
+  {
+   "id": "GB-19",
+   "schritt": "K12.7 Stellplätze",
+   "gesetz": "WGarG § 54 Ausgleichsabgabe · § 52(3)",
+   "kern": "16.320 € je fehlendem, gesetzlich gefordertem Stellplatz; Abgabe statt Platz zulässig, wenn Platz teurer",
+   "werte": {
+    "eur_je_platz": 16320,
+    "hoechstsatz_gesetz": 25000
+   },
+   "fundstelle": "WGarG § 54; VO LGBl. 50/2023 § 1 (vorher 12.000); § 52(3)",
+   "stand": "in Kraft 22.12.2023",
+   "regeln": [
+    "R146"
+   ],
+   "reihenfolge": 27
+  },
+  {
+   "id": "GB-33",
+   "schritt": "K12.7 Stellplätze",
+   "gesetz": "WGarG § 50b Reduktion",
+   "kern": "Pflichtstellplätze um max. 10 % reduzierbar: 4 zusätzliche Ladepunkte = −1 Platz, 1 Car-Sharing-Platz = −5",
+   "werte": {
+    "max_reduktion": 0.1,
+    "ladepunkte_je_platz": 4,
+    "carsharing_ersetzt": 5
+   },
+   "fundstelle": "WGarG § 50b idF LGBl. 37/2023 Art. III Z 18",
+   "stand": "in Kraft 14.12.2023",
+   "regeln": [
+    "R134",
+    "R186"
+   ],
+   "reihenfolge": 28,
+   "aenderung": "E7 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-34",
+   "schritt": "K12.7 Stellplätze",
+   "gesetz": "WGarG § 6 Abs. 3b E-Laden",
+   "kern": "Garage mit mehr als 3 Plätzen: 50 % Vorverkabelung, mind. 1 Ladepunkt",
+   "werte": {
+    "ab_plaetzen": 4,
+    "vorverkabelung": 0.5,
+    "ladepunkte_min": 1
+   },
+   "fundstelle": "WGarG § 6(3b) idF LGBl. 25/2026 Art. III Z 6",
+   "stand": "in Kraft 15.07.2026",
+   "regeln": [
+    "R171"
+   ],
+   "reihenfolge": 29,
+   "aenderung": "RA-53 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-20",
+   "schritt": "K12.8 Pflichten",
+   "gesetz": "BO § 119a Abs. 3 Fahrrad",
+   "kern": "2 Fahrradabstellplätze je Wohnung; mind. jeder 10. für Lastenrad",
+   "werte": {
+    "je_wohnung": 2,
+    "lastenrad_jeder": 10
+   },
+   "fundstelle": "BO § 119a(3) idF LGBl. 25/2026 Art. I Z 14 (vorher 1 je 30 m² WNF)",
+   "stand": "in Kraft 15.07.2026",
+   "regeln": [
+    "R160"
+   ],
+   "reihenfolge": 30
+  },
+  {
+   "id": "GB-21",
+   "schritt": "K12.8 Pflichten",
+   "gesetz": "BO § 119a Abs. 4 Spielplatz · SpielplatzVO § 1",
+   "kern": "> 15 Wohnungen: Kleinkinderspielplatz ≥ 30 m²; > 50: zusätzlich Kinder-/Jugendspielplatz ≥ 500 m² (oder Spielraum ≥ 50 m²)",
+   "werte": {
+    "ab_we_klein": 16,
+    "klein_m2": 30,
+    "ab_we_jugend": 51,
+    "jugend_m2": 500
+   },
+   "fundstelle": "BO § 119a(4); Spielplatzverordnung § 1 Abs. 1–3 (LGBl. 35/2009)",
+   "stand": "RIS 29.11.2026",
+   "regeln": [
+    "R147"
+   ],
+   "reihenfolge": 31
+  },
+  {
+   "id": "GB-22",
+   "schritt": "K12.8 Pflichten",
+   "gesetz": "BO § 111 Aufzug",
+   "kern": "Personenaufzug bei mehr als 2 Hauptgeschoßen",
+   "werte": {
+    "ab_hauptgeschosse": 3
+   },
+   "fundstelle": "BO § 111 idF LGBl. 61/2020",
+   "stand": "in Kraft 14.10.2020",
+   "regeln": [
+    "R149"
+   ],
+   "reihenfolge": 32
+  },
+  {
+   "id": "GB-35",
+   "schritt": "K12.9 Kosten",
+   "gesetz": "BO § 118e Abs. 3 Z 2 Photovoltaik",
+   "kern": "PV-Pflicht: kWp = konditionierte BGF ÷ (150 × charakteristische Länge), mind. 1 kWp",
+   "werte": {
+    "divisor": 150,
+    "min_kwp": 1
+   },
+   "fundstelle": "BO § 118e idF LGBl. 25/2026",
+   "stand": "in Kraft 15.07.2026 (Wohnbau seit 14.12.2023)",
+   "regeln": [
+    "R171",
+    "R180"
+   ],
+   "reihenfolge": 33,
+   "aenderung": "E1/RA-53 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-36",
+   "schritt": "K12.9 Kosten",
+   "gesetz": "BO § 118b Heizung",
+   "kern": "Wärme erneuerbar oder Fernwärme; Bauantrag ab 01.01.2030 Nullemission",
+   "werte": {
+    "nullemission_ab": "2030-01-01"
+   },
+   "fundstelle": "BO § 118b idF LGBl. 25/2026",
+   "stand": "in Kraft 15.07.2026",
+   "regeln": [
+    "R171"
+   ],
+   "reihenfolge": 34,
+   "aenderung": "RA-53 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-37",
+   "schritt": "K12.9 Kosten",
+   "gesetz": "BO § 99 Abs. 1 Regenwasser",
+   "kern": "Niederschlagswasser versickern oder nutzen (Kostenposition)",
+   "werte": {},
+   "fundstelle": "BO § 99(1) idF LGBl. 37/2023 Z 96",
+   "stand": "in Kraft 14.12.2023",
+   "regeln": [
+    "R171"
+   ],
+   "reihenfolge": 35,
+   "aenderung": "RA-53 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-38",
+   "schritt": "K12.9 Kosten",
+   "gesetz": "BO § 79 Abs. 7 · Baumschutzgesetz § 9(3)",
+   "kern": "1 Baum je angefangene 200 m² gärtnerisch auszugestaltender Fläche; Ersatzbaum-Abgabe 5.000 € je Baum",
+   "werte": {
+    "m2_je_baum": 200,
+    "ersatzabgabe_eur": 5000
+   },
+   "fundstelle": "BO § 79(7) idF LGBl. 37/2023 Z 82; Wr. Baumschutzgesetz § 9(3) idF LGBl. 19/2024",
+   "stand": "2023/2024",
+   "regeln": [
+    "R88",
+    "R171",
+    "R181"
+   ],
+   "reihenfolge": 36,
+   "aenderung": "E1/RA-53 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-39",
+   "schritt": "K12.9 Kosten",
+   "gesetz": "BO §§ 51, 52 Anliegerbeitrag",
+   "kern": "nur bei erstmaligem Anbau an neue Straße",
+   "werte": {},
+   "fundstelle": "BO §§ 51, 52 idF LGBl. 3/2026",
+   "stand": "in Kraft 25.02.2026 · Betrag offen",
+   "regeln": [
+    "R171"
+   ],
+   "reihenfolge": 37,
+   "aenderung": "RA-53 (E0 Eduard 29.11. 21:15)"
+  },
+  {
+   "id": "GB-25",
+   "schritt": "K12.10 Ankauf",
+   "gesetz": "GrEStG · GGG",
+   "kern": "Grunderwerbsteuer 3,5 %; Grundbuch-Eintragung 1,1 %",
+   "werte": {
+    "grest": 0.035,
+    "eintragung": 0.011
+   },
+   "fundstelle": "GrEStG § 7, GGG TP 9",
+   "stand": "Kurs + R138",
+   "regeln": [
+    "R138"
+   ],
+   "reihenfolge": 38
+  },
+  {
+   "id": "GB-26",
+   "schritt": "K12.12 Ertrag",
+   "gesetz": "WEG § 31 Abs. 5 Rücklage",
+   "kern": "Mindestrücklage 1,12 €/m²/Monat ab 1.1.2026 (VPI alle 2 Jahre, 1.1.2028 prüfen)",
+   "werte": {
+    "eur_m2_monat": 1.12
+   },
+   "fundstelle": "WEG § 31(5)",
+   "stand": "WKO 2026",
+   "regeln": [
+    "R137"
+   ],
+   "reihenfolge": 39
+  },
+  {
+   "id": "GB-27",
+   "schritt": "K12.12 Ertrag",
+   "gesetz": "UStG Verwertung",
+   "kern": "Verkauf Endkunde unecht steuerfrei; Verkauf an Investor mit Option 20 %; Miete Wohnen 10 %, Geschäft/Garage 20 % – Wortlaut noch zu belegen",
+   "werte": {
+    "wohnen_miete": 0.1,
+    "geschaeft_garage": 0.2,
+    "option": 0.2
+   },
+   "fundstelle": "UStG § 6(1) Z 9 a, § 6(2), § 10",
+   "stand": "OFFEN Wortlaut",
+   "regeln": [
+    "R158"
+   ],
+   "reihenfolge": 40
+  }
+ ]
+}

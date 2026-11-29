@@ -185,6 +185,8 @@
       "muster": "Richtig rechnen, nichts verschönern: Mietgewinn = Miete − Zinsen − AfA; Mietausfall 10 %; Rücklage nach geltendem WEG-Wert; Notar 1,25 %. Kurswerte nur übernehmen, wenn sie stimmen.",
       "beleg": "Kurs L50 S.6 ohne Zinsabzug: Mietgewinn 76.061 statt 4.826",
       "quelle": "Eduard 29.11.2026"
-    }
-  ]
+    },
+  {"id": "rechner_kursmodus_zuerst", "bereich": "Rechnung", "muster": "Neuer Rechenkern wird zuerst mit Kurs-Parametern gegen die Kurszahlen geprüft (exakt), erst dann mit geltendem Recht; jede Abweichung braucht eine GB-/R-Nummer.", "beleg": "maske.js v4: Kurs-Modus 120 von 120 Werten, L50 GIK 3.729.679", "quelle": "Auftrag RECHNER-GESETZBUCH 29.11.2026 (M24)"},
+  {"id": "ecke_einmal_beim_hoeheren_fluegel", "bereich": "Rechnung", "muster": "Ecke = zwei Flügel aneinander, das Eckquadrat zählt einmal beim höheren Flügel; § 75(5) bringt nur (15 m − Tiefe des höheren Flügels) × Tiefe und nur, wenn der Höhenunterschied aus § 75(4) kommt.", "beleg": "Cäsargasse 22 × 13 + 5 × 13 = 351, Mehrfläche 2 × 13 = 26; Alliiertenstraße 12 gegen eck_calc ± 1 %", "quelle": "R126, R157, GB-09"}
+ ]
 }

@@ -1047,7 +1047,7 @@ function start() {
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
     const st = g._st; if (!st || !st.kl) { box.innerHTML = '<p class="g-cx">Rechnung: keine Bauland-Widmung gefunden – hier wird nicht gerechnet.</p>'; return; }
-    if (!['W', 'WGV', 'GB', 'GBGV'].includes(st.kl) || !BKH[st.bk]) { box.innerHTML = '<p class="g-cx">Rechnung nach Typ L50 nur für Wohn- und gemischtes Baugebiet mit Bauklasse I–V. Hier: ' + (KLN[st.kl] || st.kl) + ' ' + (ROEM[st.bk] || '') + ' – keine Rechnung.</p>'; return; }
+    if (!['W', 'WGV', 'GB', 'GBGV'].includes(st.kl) || !BKH[st.bk]) { box.innerHTML = '<p class="g-cx">Rechnung nur für Wohn- und gemischtes Baugebiet mit Bauklasse I–V. Hier: ' + (KLN[st.kl] || st.kl) + ' ' + (ROEM[st.bk] || '') + ' – keine Rechnung.</p>'; return; }
     box.textContent = 'Rechnung wird erstellt – der Planleser liest Straßenbreite und Trakttiefe …';
     const p0 = proben(g)[0], pdUrl = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [p0[0] - 0.0005, p0[1] - 0.0002, p0[0] + 0.0005, p0[1] + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
     // BB-Schritt (Eduard 29.11.): Plandokument bekannt + bei uns erfasst → BB abrufen; sonst rot „nicht geprüft“
@@ -1060,25 +1060,28 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=3'), bbP]));
-    lauf.then(([R, Mk, BB]) => { if (M.sel !== g || !document.body.contains(box)) return;
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=4').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP]));
+    lauf.then(([R, MD, BB]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
+      if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
       const abtr = R && R.abtr && R.abtr.flaeche ? R.abtr.flaeche : 0, front = R && R.front ? R.front.laenge || 0 : 0;
-      const H = ['Widmung ' + (KLN[st.kl] || st.kl) + ' ' + ROEM[st.bk] + ' aus Stadt-Daten, Plan nicht geprüft', 'Hof als G (unterbaubar) angenommen', 'Geschoße nach Typ L50 (2 Dachgeschoße, 45°)'];
+      const H = ['Widmung ' + (KLN[st.kl] || st.kl) + ' ' + ROEM[st.bk] + ' aus Stadt-Daten, Plan nicht geprüft', 'Hof als G (unterbaubar) angenommen', 'Dachwert des Plandokuments nicht gelesen → ohne Dachgeschoß gerechnet (R113)'];
       if (R && R.fehler) H.push('Planleser: ' + R.fehler);
       if (!(R && R.strasse && R.strasse.breite)) H.push('Straßenbreite nicht gelesen → § 75(4) nicht geprüft');
-      if (R && R.ecke && R.ecke.length) H.push('Eckgrundstück – Typ L50 rechnet nur eine Straßenfront');
+      if (R && R.ecke && R.ecke.length) H.push('Eckgrundstück – hier nur eine Straßenfront gerechnet, Eck-Regel § 75(5) nicht geprüft');
       if (st.n > 2) H.push(st.n + ' Widmungen im Grundstück – nur Straßentrakt + ein Hof gerechnet');
       if (/GV/.test(st.kl)) H.push('Geschäftsviertel: EG als Geschäft gerechnet');
       if (u.schutz) H.push('Schutzzone: Abbruch und Erker mit MA 19 klären');
-      if (u.spZone && u.spZone.some(x => x.zone < 3)) H.push('Stellplatz-Zone ' + u.spZone.map(x => x.zone).join('/') + ': gerechnet mit 100 % Pflicht');
+      const spz = u.spZone && u.spZone.length ? u.spZone.slice().sort((a, b) => b.anteil - a.anteil) : null; if (spz && spz.length > 1) H.push('Stellplatz-Zonen ' + spz.map(x => x.zone).join('/') + ' gemischt – gerechnet mit der Zone des größten Anteils (§ 50a Abs. 4 offen)');
+      const bezM = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], tiefeM = R.tiefe && R.tiefe.tiefe || 0;
+      if (!tiefeM) { box.innerHTML = '<p class="g-cx">Rechnung: Trakttiefe im Plan nicht gelesen – wird geprüft, keine Rechnung.</p>'; return; }
       if (BB.status === 'ok') { const B1 = BB.liste.filter(b => b.anteil > 0), off = BB.liste.some(b => b.anteil == null), nE = B1.filter(b => !Mk.bbWirkt(b) && (b.wk || []).some(w => w.feld !== 'nur_hinweis'));
         if (nE.length) H.unshift('<b class="rot">' + nE.map(b => b.nr).join(', ') + ' betrifft das Grundstück – Wirkung nicht eingerechnet, prüfen.</b>');
         if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
       if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
-      Mk.zeige(box, { grund: Math.max(g.fl - abtr, 0), front, tiefe: R.tiefe && R.tiefe.tiefe || 0, tiefeQ: !!(R.tiefe && R.tiefe.tiefe), bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl) }, H);
+      Mk.zeige(box, Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), H, MD.D);
       requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch('kataster/kg.json').then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite

@@ -1,0 +1,217 @@
+{
+ "quelle": "Angebotsmieten Immobilienplattformen (Stichprobe je 5)",
+ "abgerufen": "2026-11-29",
+ "hinweis": "Angebotspreise, keine Abschlussmieten",
+ "methodik": "Quelle ausschließlich willhaben.at, Kategorie Garagen/Einstellplätze je Bezirk (Listenansicht, abgerufen 29.11.2026). Erste 5 passende Einzel-PKW-Mietangebote je Bezirk; ausgeschlossen: Kauf, Motorrad, Pakete/mehrere Plätze, Kombi mit Lager, Außenstellplätze, Preis 'Keine Angabe', Dubletten. Listenpreis = Feld 'Miete'; in 3 Stichproben-Detailseiten war das 'Gesamtmiete brutto' (inkl. USt). Nicht geprüfte Angebote als 'unklar' markiert und wie brutto behandelt; netto = brutto/1,2.",
+ "auszug": "Kennzahlen je Bezirk ohne Einzelangebote; Volldatei außerhalb des Repos (markt/stellplatz_miete_bezirke.json)",
+ "regel": "R161",
+ "bezirke": {
+  "1": {
+   "schnitt_brutto": 281.03,
+   "schnitt_netto": 234.19,
+   "median_netto": 212.5,
+   "min_netto": 186.81,
+   "max_netto": 291.67,
+   "anzahl": 5,
+   "vermerk": "4 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "2": {
+   "schnitt_brutto": 146,
+   "schnitt_netto": 121.67,
+   "median_netto": 125.0,
+   "min_netto": 83.33,
+   "max_netto": 150.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "3": {
+   "schnitt_brutto": 139.4,
+   "schnitt_netto": 116.17,
+   "median_netto": 108.33,
+   "min_netto": 82.5,
+   "max_netto": 166.67,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "4": {
+   "schnitt_brutto": 167.19,
+   "schnitt_netto": 139.33,
+   "median_netto": 133.33,
+   "min_netto": 103.48,
+   "max_netto": 208.33,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "5": {
+   "schnitt_brutto": 143.8,
+   "schnitt_netto": 119.83,
+   "median_netto": 120.0,
+   "min_netto": 100.0,
+   "max_netto": 154.17,
+   "anzahl": 5,
+   "vermerk": "4 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "6": {
+   "schnitt_brutto": 183.6,
+   "schnitt_netto": 153.0,
+   "median_netto": 150.0,
+   "min_netto": 100.0,
+   "max_netto": 225.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "7": {
+   "schnitt_brutto": 166.96,
+   "schnitt_netto": 139.13,
+   "median_netto": 150.0,
+   "min_netto": 100.67,
+   "max_netto": 158.33,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "8": {
+   "schnitt_brutto": 162.61,
+   "schnitt_netto": 135.51,
+   "median_netto": 138.89,
+   "min_netto": 96.67,
+   "max_netto": 200.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "9": {
+   "schnitt_brutto": 183.3,
+   "schnitt_netto": 152.75,
+   "median_netto": 150.0,
+   "min_netto": 130.41,
+   "max_netto": 186.67,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "10": {
+   "schnitt_brutto": 104.4,
+   "schnitt_netto": 87.0,
+   "median_netto": 83.33,
+   "min_netto": 74.17,
+   "max_netto": 100.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "11": {
+   "schnitt_brutto": 139.36,
+   "schnitt_netto": 116.13,
+   "median_netto": 125.0,
+   "min_netto": 85.83,
+   "max_netto": 139.83,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "12": {
+   "schnitt_brutto": 133.04,
+   "schnitt_netto": 110.87,
+   "median_netto": 110.06,
+   "min_netto": 100.0,
+   "max_netto": 125.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "13": {
+   "schnitt_brutto": 143.73,
+   "schnitt_netto": 119.78,
+   "median_netto": 116.67,
+   "min_netto": 97.23,
+   "max_netto": 150.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "14": {
+   "schnitt_brutto": 103.48,
+   "schnitt_netto": 86.23,
+   "median_netto": 95.83,
+   "min_netto": 52.08,
+   "max_netto": 100.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "15": {
+   "schnitt_brutto": 134.2,
+   "schnitt_netto": 111.83,
+   "median_netto": 83.33,
+   "min_netto": 80.0,
+   "max_netto": 175.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "16": {
+   "schnitt_brutto": 104.27,
+   "schnitt_netto": 86.89,
+   "median_netto": 90.28,
+   "min_netto": 48.33,
+   "max_netto": 112.5,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "17": {
+   "schnitt_brutto": 108.4,
+   "schnitt_netto": 90.33,
+   "median_netto": 89.17,
+   "min_netto": 79.17,
+   "max_netto": 100.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "18": {
+   "schnitt_brutto": 106.5,
+   "schnitt_netto": 88.75,
+   "median_netto": 95.0,
+   "min_netto": 68.75,
+   "max_netto": 105.0,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "19": {
+   "schnitt_brutto": 136.66,
+   "schnitt_netto": 113.88,
+   "median_netto": 122.5,
+   "min_netto": 80.25,
+   "max_netto": 141.67,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "20": {
+   "schnitt_brutto": 128.79,
+   "schnitt_netto": 107.33,
+   "median_netto": 112.5,
+   "min_netto": 91.67,
+   "max_netto": 124.13,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "21": {
+   "schnitt_brutto": 111,
+   "schnitt_netto": 92.5,
+   "median_netto": 97.5,
+   "min_netto": 82.5,
+   "max_netto": 100.0,
+   "anzahl": 5,
+   "vermerk": "4 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "22": {
+   "schnitt_brutto": 111.2,
+   "schnitt_netto": 92.67,
+   "median_netto": 90.0,
+   "min_netto": 82.5,
+   "max_netto": 108.33,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  },
+  "23": {
+   "schnitt_brutto": 109.37,
+   "schnitt_netto": 91.15,
+   "median_netto": 87.5,
+   "min_netto": 81.28,
+   "max_netto": 108.33,
+   "anzahl": 5,
+   "vermerk": "5 von 5 Preisen USt-Status unklar (als brutto behandelt); nur willhaben.at"
+  }
+ }
+}
