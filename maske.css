@@ -7,3 +7,4 @@
 .qm td{padding:2px 4px;vertical-align:top}.qm td:nth-child(2){text-align:right;white-space:nowrap}.qm td.qm-r{text-align:right;font-size:11.5px;opacity:.7;white-space:nowrap}
 .qm tr.qm-gelb td:first-child,.qm-gelb{background:#fff3b0}.qm p.qm-gelb{padding:6px 8px;border-radius:4px;margin:6px 0}.qm tr.qm-rot td,.qm-rot{color:#EB2F33}.qm-or{background:#ffd9a8;padding:6px 8px;border-radius:4px}.qm-q{font-size:12px;opacity:.75;margin:8px 0 0}
 .qm-top .qm-sep{background:#4a5b6e}
+.qm-schnitt{width:100%;max-width:640px;height:auto;display:block}

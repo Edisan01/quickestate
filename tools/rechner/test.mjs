@@ -1,7 +1,7 @@
 /* Prüfläufe Rechner v4 (Auftrag RECHNER-GESETZBUCH Teil 3). Kurs-Testwerte liegen außerhalb des Repos.
    node tools/rechner/test.mjs kurs [pfad/kurs.json]   → Modus „kurs“ exakt + Modus „geltend“ mit Abweichungen */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { rechne, pruefeDaten, zahl } from '../../maske.js';
+import { rechne, pruefeDaten, zahl, vektorTreffer, vektorGrund, schnitt } from '../../maske.js';
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 export const D = pruefeDaten({ gb: J(R + '/daten/gesetzbuch.json'), ehl: J(R + '/daten/markt/ehl_2025.json'), spm: J(R + '/daten/markt/stellplatz_miete.json') });
 export const HOME = os.homedir() + '/qe_planbilder/';
@@ -63,6 +63,16 @@ if (process.argv[2] === 'vektor') {   // 234-Lauf über daten/vektor/pd….json 
     const ks = ['wnf', 'we', 'stpl', 'pflicht', 'bgf', 'garNetto', 'trakt'], d = a.ok !== b.ok || a.w.vorlage !== b.w.vorlage || (a.ok && (ks.some(k => Math.abs(a.w[k] - b.w[k]) > 0.005 * Math.max(1, Math.abs(a.w[k]))) || a.Vn.some((v, i) => Math.abs(v.grundwert - b.Vn[i].grundwert) > 0.005 * Math.max(1000, v.grundwert))));
     if (d) ab.push(z.bauplatz + ': ' + (a.ok ? ks.map(k => k + ' ' + a.w[k].toFixed(1) + '/' + b.w[k].toFixed(1)).join(' ') : 'ok ' + a.ok + '/' + b.ok)); else gleich++; }
   console.log('Vektor-Datei = Pakete:', gleich, 'von', L.length, '· mehr DG als mit R182 alt (3,00/3,20):', mehrDG); ab.slice(0, 10).forEach(x => console.log('   ' + x)); process.exit(ab.length ? 1 : 0);
+}
+if (process.argv[2] === 'live') {   // alle Bauplätze wie live: Zuordnung R193 (Grundstücke des Pakets, Fläche laut Grundstücksverzeichnis) → Rechner; wer bekommt keinen Ergebnisblock?
+  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), ohne = [], gr = {}; let ok = 0, gelb2 = 0, sk = 0;
+  for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'), gnr = [...new Set([...p.gnr, ...(p.hofparzellen || [])])], fl = p.grundstueck.gst_verzeichnis_m2.wert, t = vektorTreffer(V, p.kg, gnr, fl);
+    if (!t) { const g = 'kein Vektor-Treffer: ' + vektorGrund(V, p.kg, gnr, fl) + ' → Raster-Leser'; ohne.push([z.nr, z.bauplatz, g]); gr['kein Vektor-Treffer (Raster-Leser)'] = (gr['kein Vektor-Treffer (Raster-Leser)'] || 0) + 1; continue; }
+    const r = rechne({ ...JSON.parse(JSON.stringify(t.e.E)), masse: 'vektor', bezirk: 2, grundbuch: fl }, D, {});
+    if (!r.ok) { ohne.push([z.nr, z.bauplatz, 'keine Rechnung: ' + r.orange]); gr[r.orange] = (gr[r.orange] || 0) + 1; continue; }
+    ok++; if (Math.abs(fl - t.e.m2) > 0.02 * t.e.m2) gelb2++; if (schnitt(r).length > 500 && !/NaN|undefined/.test(schnitt(r))) sk++; }
+  console.log('Ergebnisblock:', ok, 'von', L.length, '· ohne:', ohne.length, JSON.stringify(gr), '· Fläche > 2 % gelb:', gelb2, '· Skizze zeichenbar:', sk); ohne.forEach(x => console.log('   ' + x.join(' | ')));
+  fs.writeFileSync(HOME + 'rechner_test/ergebnis_live.json', JSON.stringify({ ok, ohne, gr, gelb2 }, null, 1)); process.exit(0);
 }
 if (process.argv[2] === 'alle') {
   const bez = +(process.argv[3] || 2), L = ZU(), zaehl = {}, fak = [], falsch = [], kaputt = [], or = {}, sum = { fehl: 0, gerechnet: 0, eck: 0, gelbFak: 0 }, zeilen = [];

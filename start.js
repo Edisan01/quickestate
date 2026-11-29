@@ -1043,15 +1043,15 @@ function start() {
       : karte('gruen', u ? 'Keine Auffälligkeiten' : 'Grundstück eindeutig gefunden', u ? 'Bauland, kein Schutzgebiet, kein Hochwasser, Grundstück eindeutig.' : 'Fläche und Grenzen stammen aus dem amtlichen Kataster.');
     if (!rot.length && gelb.length) { const ul = document.createElement('ul'); ul.className = 'g-pl'; gelb.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.append(li); }); kopf.append(ul); }
     D.append(kopf);
-    if (!g.bebaubar) maskeZeigen(g, u); requestAnimationFrame(ueberlauf);
+    maskeZeigen(g, u); requestAnimationFrame(ueberlauf);   // R152: Rechner für jeden Bauplatz, auch wenn die Seite schon „bebaubar“ zeigt (vorher blieb dort „Stadt-Daten werden geladen“ stehen)
     if (!u && g.teile) umfeld(g).then(v => { g.umf = v; if (M.sel === g) zeigeInfo(g, g.infoO); }, () => { g.umf = {}; if (M.sel === g) zeigeInfo(g, g.infoO); }); };
   /* Maske Typ L50 für jedes Grundstück (Eduard 29.11.): Rechnung 1–10 automatisch; Eingänge aus Kataster, Stadt-Daten und Planleser, alles nicht Geprüfte „vorläufig“ */
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = (M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))).then(V => {   // R191 Vektor vor Raster
-      const T = g.teile || [g], kg = String(T[0].kg).replace(/^0+/, ''), gs = T.map(t => t.gnr); box.dataset.bp = kg + ' · ' + gs.join(', ') + ' · ' + Math.round(g.fl) + ' m²';
-      for (const d of V) { const e = (d.bauplaetze || []).find(b => b.kg === kg && b.gnr.every(n => gs.includes(n)) && Math.abs(b.m2 - g.fl) <= 0.05 * b.m2); if (e) return { pd: d.pd, e }; } return null; });   // Bauplatz des Plans liegt im Live-Bauplatz, Fläche ± 5 %
+    const vekP = Promise.all([import('./maske.js?v=7'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+      const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
+      return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
     const st = g._st; if (!VE0 && (!st || !st.kl)) { box.innerHTML = '<p class="g-cx">Rechnung: keine Bauland-Widmung gefunden – hier wird nicht gerechnet.</p>'; return; }
     if (!VE0 && (!['W', 'WGV', 'GB', 'GBGV'].includes(st.kl) || !BKH[st.bk])) { box.innerHTML = '<p class="g-cx">Rechnung nur für Wohn- und gemischtes Baugebiet mit Bauklasse I–V. Hier: ' + (KLN[st.kl] || st.kl) + ' ' + (ROEM[st.bk] || '') + ' – keine Rechnung.</p>'; return; }
@@ -1067,12 +1067,12 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=6').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=7').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
-      if (VE) { const bz = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], f2 = v => v == null ? '–' : v.toFixed(2).replace('.', ','), EV = { ...VE.e.E, masse: 'vektor', bezirk: bz ? +bz : null };
-        const HV = ['Maße aus dem Plandokument ' + VE.pd + ' (Vektor, Planzahlen)', ...(Math.abs(VE.e.m2 - g.fl) > 0.02 * VE.e.m2 ? ['Fläche laut Plan ' + f2(VE.e.m2) + ' m² weicht von der Grundbuchfläche ' + f2(g.fl) + ' m² ab'] : []), 'Raster-Leser zum Vergleich: Straßenbreite ' + f2(rast.sb) + ' m · Trakttiefe ' + f2(rast.tiefe) + ' m'];
+      if (VE) { const bz = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], f2 = v => v == null ? '–' : v.toFixed(2).replace('.', ','), EV = { ...VE.e.E, masse: 'vektor', bezirk: bz ? +bz : null, grundbuch: g.fl };   // R193: gerechnet mit der Planfläche, Grundbuchfläche nur Hinweis-Zeile
+        const HV = ['Maße aus dem Plandokument ' + VE.pd + ' (Vektor, Planzahlen)', 'Raster-Leser zum Vergleich: Straßenbreite ' + f2(rast.sb) + ' m · Trakttiefe ' + f2(rast.tiefe) + ' m'];
         box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV }; bspSend(); Mk.zeige(box, EV, HV, MD.D); requestAnimationFrame(ueberlauf); return; }
       box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
