@@ -1,13 +1,13 @@
 {
  "hinweis": "Eigenständige Ansicht: Eingaben des Live-Rechners für KG 1657 / Gst. 651/12 (Stand siehe Feld stand). Eingebettet auf der Startseite kommen die Eingaben direkt vom Live-Rechner.",
- "stand": "2026-11-29, vorläufig aus Kataster/Plan (Paket), wird nach der Live-Prüfung durch die Live-Eingaben ersetzt",
+ "stand": "2026-11-29: Eingaben des Live-Rechners (Kataster, Stadt-Daten, Planleser im Browser), bei der Live-Prüfung v422 ausgelesen",
  "eingabe": {
-  "grund": 338.6,
-  "front": 17.03,
-  "tiefe": 12.0,
-  "sb": 15.17,
+  "grund": 333,
+  "front": 16.94886057135278,
+  "tiefe": 12.1,
+  "sb": 15.03,
   "bk": 4,
-  "umfang": 73.8,
+  "umfang": 73.52306414225279,
   "bezirk": 2,
   "zone": 1,
   "eg_gv": false
