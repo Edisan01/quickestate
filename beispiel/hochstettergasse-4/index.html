@@ -162,13 +162,13 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 <div class="leg">Die Skizze zeigt den Aufbau (Geschoße, Dach im 45°-Umriss, Garage). Alle Zahlen dieser Seite stehen oben in der Rechnung und kommen aus dem Rechner.</div>
 </div>
 <script type="module">
-import { ladeDaten, eingangEinfach, zeige } from '/maske.js?v=5';
-const box = document.getElementById('qeRechner'), sag = t => { box.textContent = t; };
-try { const D = await ladeDaten('/'), zeig = (E, H) => { window.qeEingang = E; zeige(box, E, H || [], D); };
-  addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qeE) zeig(e.data.qeE, e.data.qeH2); });   // eingebettet: dieselben Eingaben wie der Live-Rechner
-  const S = await fetch('eingang.json').then(r => { if (!r.ok) throw new Error('eingang.json'); return r.json(); }); if (!window.qeEingang) zeig(eingangEinfach(S.eingabe), [S.hinweis]);
-  if (parent !== window) parent.postMessage({ qeBereit: 1 }, location.origin);
-} catch (e) { sag('Rechnung nicht möglich: Daten nicht geladen.'); }
+if (parent === window) location.replace('/?adresse=' + encodeURIComponent('Hochstettergasse 4'));   // R192: direkter Aufruf → Startseite mit dieser Adresse
+import { ladeDaten, zeige } from '/maske.js?v=6';
+const box = document.getElementById('qeRechner');
+try { const D = await ladeDaten('/');
+  addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qeE) { window.qeEingang = e.data.qeE; zeige(box, e.data.qeE, e.data.qeH2 || [], D); } });   // Eingaben kommen vom Live-Rechner
+  parent.postMessage({ qeBereit: 1 }, location.origin);
+} catch (e) { box.textContent = 'Rechnung nicht möglich: Daten nicht geladen.'; }
 </script>
 <script>
 (function(){const rows=document.querySelectorAll('[data-hl]');

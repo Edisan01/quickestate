@@ -5,7 +5,7 @@
 /* ── Standards aus R-Regeln (kein Gesetz). Jede Zahl mit Regel-Nr.; „o. R.“ = Standard ohne Regel → Zeile gelb + Vorschlag in REGELN_OFFEN ── */
 export const STD = {
   geschoss: 2.90,                    // R112 Wohngeschoß 2,50 + 0,40
-  dgGeschoss: 3.00, dgTop: 3.20,     // R182 DG 2,60 + 0,40; oberstes DG 2,60 + 0,60
+  dgGeschoss: 2.90, dgTop: 3.10,     // R182 (E19 Eduard 30.11.): DG 2,50 + 0,40; oberstes DG 2,50 + 0,60
   austritt: 2.10,                    // R168 lichte Türhöhe am Balkon-Austritt
   aw: 0.35, tw: 0.25, iw: 0.10,      // R151 Wanddicken (Kurs Gerstlgasse 18)
   qT: 0.1775, qI: 0.1861,            // R151 Wand-lfm je m² BGF (Gerstlgasse 41 / 43 lfm auf 231 m²) – ANNAHME, gelb (Auftrag Teil 2)
@@ -103,6 +103,9 @@ export function rechne(E, D, O = {}) {
   z(1, 'Vorlage (Kennzeichnung)', vor.vorlage + (vor.untertyp ? ' · ' + vor.untertyp : ''), 'R127', vor.orange ? 'orange' : vor.gelb.length ? 'gelb' : '');
   vor.bausteine.forEach(b => z(1, 'Baustein', b, 'R127')); vor.gelb.forEach(t => warn(t, 'R127'));
   if (vor.orange) return { ok: false, orange: vor.orange, vorlage: vor, Z, RC, gelb, w };
+  if (E.masse === 'vektor') { z(1, 'Maße (Straßenbreite, Trakttiefe, Fronten, Dachvorgabe)', 'Plandokument (Vektor)', 'R191'); rc('R191', 'ja', 'Planzahlen aus dem Vektor-Plandokument'); }
+  else if (E.masse === 'raster') { warn('Straßenbreite und Trakttiefe gemessen, nicht aus Plan (Rasterbild ± 0,3 m)', 'R191'); rc('R191', 'offen', 'kein Vektor-Eintrag → Raster-Leser'); }
+  else rc('R191', 'nein', 'Eingaben direkt übergeben (Test)');
   // K12.0 Bestand · Abbruch · Bausperre
   if (E.bausperre) { z(1, 'Bausperre (§ 8 BO)', 'Stopp – wird geprüft', 'GB-01 R106', 'rot'); rc('GB-01', 'ja', 'Bausperre gemeldet'); return { ok: false, orange: 'Bausperre – keine Rechnung', vorlage: vor, Z, RC, gelb, w }; }
   rc('GB-01', 'nein', 'keine Bausperre gemeldet');
@@ -122,7 +125,7 @@ export function rechne(E, D, O = {}) {
     const rahmen = f.bk === 6 ? null : (BK[ROEM[f.bk]] || [])[1]; f.bkMax = f.planhoehe != null ? f.planhoehe : rahmen;   // GB-07 Planhöhe vor Rahmen (A16)
     if (f.bkMax == null) { f.gh = null; return; }
     const bkR = f.bkGegenueber ? Math.min(f.bk, f.bkGegenueber) : f.bk;
-    if (f.ghFix != null) { f.gh = Math.min(f.ghFix, f.bkMax); f.grund = 'Höhe des Flügels laut Paket (R126)'; }
+    if (f.ghFix != null) { f.gh = Math.min(f.ghFix, f.bkMax); f.grund = (f.sb ? 'Straßenbreite ' + f.sb.toFixed(2) + ' m (Planzahl) → ' : '') + 'Höhe des Flügels ' + f.gh.toFixed(2) + ' m laut Vektor-Paket (R126, § 75(4)/(5) dort gerechnet)'; }
     else if (f.schutzzone) { f.gh = f.bkMax; f.grund = 'Schutzzone § 75(6): Plan/BK-Höhe'; rc('GB-10', 'ja', f.name + ': ' + f.grund); }
     else if (f.abs4a) { f.gh = f.bkMax; f.grund = '§ 75(4a): Einschränkung entfällt'; }
     else if (f.hof) { f.gh = f.bkMax; f.grund = 'nicht an der Straße: § 75(4) gilt nicht'; }
@@ -325,7 +328,7 @@ export function rechne(E, D, O = {}) {
 /* ── Eingang aus den Live-Daten der Seite (ein Straßentrakt + Hof) ── */
 export function eingangEinfach(i) {
   const tr = Math.min(i.front * i.tiefe, i.grund), bbAus = Math.min((i.bb && i.bb.liste || []).filter(bbWirkt).reduce((a, b) => a + b.anteil * i.grund, 0), Math.max(i.grund - tr, 0));
-  return { bauplatz: i.grund, lage: i.ecke ? 'Ecke' : 'Mitte', bezirk: i.bezirk, zone: i.zone, umfang: i.umfang, weg: i.weg, makler: i.makler, bestand: i.abm2 ? { m2: i.abm2, hoehe: i.abh } : null, schutzzone: i.schutzzone, wohnzone: i.wohnzone, bausperre: i.bausperre, rampeMax: i.rampeMax,
+  return { bauplatz: i.grund, masse: 'raster', lage: i.ecke ? 'Ecke' : 'Mitte', bezirk: i.bezirk, zone: i.zone, umfang: i.umfang, weg: i.weg, makler: i.makler, bestand: i.abm2 ? { m2: i.abm2, hoehe: i.abh } : null, schutzzone: i.schutzzone, wohnzone: i.wohnzone, bausperre: i.bausperre, rampeMax: i.rampeMax,
     fluegel: [{ name: 'Straße', front: i.front, tiefe: i.tiefe, bk: i.bk, sb: i.sb || null, gv: !!i.eg_gv, schutzzone: !!i.schutzzone, bauweise: 'g' }],
     hof: { g: Math.max(i.grund - tr - bbAus, 0), gBB: bbAus }, dach: i.dach || {} };
 }

@@ -54,6 +54,16 @@ if (process.argv[2] === 'eck') {
   fs.writeFileSync(HOME + 'rechner_test/ergebnis_eck.json', JSON.stringify({ Z, eck: Gl.w.eckZeile, Vn: Gl.Vn.map(v => ({ id: v.id, name: v.name, grundwert: v.grundwert, gik: v.gik, g: v.g, ertrag: v.ertrag, fehl: v.fehl, ohneGewinn: !!v.ohneGewinn, ekRendite: v.halten ? v.halten.ekRendite : null })), RC: Gl.RC, w: Gl.w, gelb: Gl.gelb }, null, 1));
   const f = Z.filter(x => x.pflicht && Math.abs(x.dA) > 1).length; console.log(f ? 'FEHLER ' + f : 'ECK_OK Geometrie ± 1 %'); process.exit(f ? 1 : 0);
 }
+if (process.argv[2] === 'vektor') {   // 234-Lauf über daten/vektor/pd….json = gleiche Werte wie aus den Paketen
+  const V = J(R + '/daten/vektor/' + process.argv[3]), L = ZU(), ab = []; let gleich = 0, mehrDG = 0;
+  for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'), e = V.bauplaetze.find(b => b.kg === String(p.kg).replace(/^0+/, '') && p.gnr.every(g => b.gnr.includes(g)));
+    if (!e) { ab.push(z.bauplatz + ': kein Eintrag'); continue; }
+    const a = rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, {}), b = rechne({ ...JSON.parse(JSON.stringify(e.E)), bezirk: 2 }, D, {}), alt = a.ok ? rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, { P: { dgGeschoss: 3.0, dgTop: 3.2 } }) : null;
+    if (a.ok && alt.Rg.reduce((s, r) => s + r.tops.length, 0) < a.Rg.reduce((s, r) => s + r.tops.length, 0)) mehrDG++;
+    const ks = ['wnf', 'we', 'stpl', 'pflicht', 'bgf', 'garNetto', 'trakt'], d = a.ok !== b.ok || a.w.vorlage !== b.w.vorlage || (a.ok && (ks.some(k => Math.abs(a.w[k] - b.w[k]) > 0.005 * Math.max(1, Math.abs(a.w[k]))) || a.Vn.some((v, i) => Math.abs(v.grundwert - b.Vn[i].grundwert) > 0.005 * Math.max(1000, v.grundwert))));
+    if (d) ab.push(z.bauplatz + ': ' + (a.ok ? ks.map(k => k + ' ' + a.w[k].toFixed(1) + '/' + b.w[k].toFixed(1)).join(' ') : 'ok ' + a.ok + '/' + b.ok)); else gleich++; }
+  console.log('Vektor-Datei = Pakete:', gleich, 'von', L.length, '· mehr DG als mit R182 alt (3,00/3,20):', mehrDG); ab.slice(0, 10).forEach(x => console.log('   ' + x)); process.exit(ab.length ? 1 : 0);
+}
 if (process.argv[2] === 'alle') {
   const bez = +(process.argv[3] || 2), L = ZU(), zaehl = {}, fak = [], falsch = [], kaputt = [], or = {}, sum = { fehl: 0, gerechnet: 0, eck: 0, gelbFak: 0 }, zeilen = [];
   const schlecht = o => Object.entries(o).filter(([k, v]) => typeof v === 'number' && (Number.isNaN(v) || !Number.isFinite(v) || v < 0)).map(([k]) => k);

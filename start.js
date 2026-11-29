@@ -226,6 +226,8 @@ function start() {
   // Seite startet immer ganz oben (Browser stellt sonst die alte Scrollposition oder einen #Anker wieder her)
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  { const pa = new URLSearchParams(location.search).get('adresse');   // R192: Beispielseite leitet mit Adresse hierher
+    if (pa && /^[\p{L}0-9 .,\-\/]{3,80}$/u.test(pa)) addEventListener('load', () => setTimeout(() => { gateOeffnen(pa); setTimeout(() => $('gateForm').requestSubmit(), 700); }, 900)); }
   scrollTo(0, 0);
   const lenis = new Lenis({ lerp: 0.09 });
   lenis.on('scroll', ScrollTrigger.update);
@@ -1061,9 +1063,17 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=5').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP]));
-    lauf.then(([R, MD, BB]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
+    const vekP = (M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))).then(V => {   // R191 Vektor vor Raster
+      const T = g.teile || [g], kg = String(T[0].kg).replace(/^0+/, ''), gn = T.map(t => t.gnr).sort().join('|');
+      for (const d of V) { const e = (d.bauplaetze || []).find(b => b.kg === kg && b.gnr.join('|') === gn && Math.abs(b.m2 - g.fl) <= 0.02 * b.m2 + 6); if (e) return { pd: d.pd, e }; } return null; });
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=6').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
+      const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
+      if (VE) { const bz = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], f2 = v => v == null ? '–' : v.toFixed(2).replace('.', ','), EV = { ...VE.e.E, masse: 'vektor', bezirk: bz ? +bz : null };
+        const HV = ['Maße aus dem Plandokument ' + VE.pd + ' (Vektor, Planzahlen)', 'Raster-Leser zum Vergleich: Straßenbreite ' + f2(rast.sb) + ' m · Trakttiefe ' + f2(rast.tiefe) + ' m'];
+        box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV }; bspSend(); Mk.zeige(box, EV, HV, MD.D); requestAnimationFrame(ueberlauf); return; }
+      box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
       const abtr = R && R.abtr && R.abtr.flaeche ? R.abtr.flaeche : 0, front = R && R.front ? R.front.laenge || 0 : 0;
