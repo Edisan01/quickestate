@@ -568,3 +568,4 @@ body:not(.on-sky):has(.g-in.has-res) .topnav{opacity:0;visibility:hidden;pointer
 .qm details{border-top:1px solid rgba(3,32,61,.15);padding:6px 0}.qm summary{cursor:pointer;font-weight:600}.qm table{width:100%;border-collapse:collapse;margin:6px 0}
 .qm td{padding:2px 4px;vertical-align:top}.qm td:nth-child(2){text-align:right;white-space:nowrap}.qm td.qm-r{text-align:right;font-size:11.5px;opacity:.7;white-space:nowrap}
 .qm tr.qm-gelb td:first-child,.qm-gelb{background:#fff3b0}.qm p.qm-gelb{padding:6px 8px;border-radius:4px;margin:6px 0}.qm tr.qm-rot td,.qm-rot{color:#EB2F33}.qm-or{background:#ffd9a8;padding:6px 8px;border-radius:4px}.qm-q{font-size:12px;opacity:.75;margin:8px 0 0}
+.qm-top .qm-sep{background:#4a5b6e}
