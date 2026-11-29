@@ -729,6 +729,422 @@
      "punkt": "3.1.3"
     }
    ]
+  },
+  "7650": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=7650&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Gemäß § 5 Abs. 4 der BO für Wien wird für Teile des Plangebietes mit Plandarstellung bestimmt: Auf den mit BB1 bezeichneten und als Grünland/Schutzgebiete/Wald- und Wiesengürtel gewidmeten Grundflächen dürfen Gebäude bis zu einer Gebäudehöhe von 3,5 m errichtet werden; der höchste Punkt der zur Errichtung gelangenden Dächer darf nicht höher als 4,5 m über der tatsächlich ausgeführten Gebäudehöhe liegen."
+    },
+    {
+     "nr": "BB2",
+     "text": "Auf den mit BB2 bezeichneten und als Grünland/Erholungsgebiete/Klein- gartengebiete gewidmeten Grundflächen darf das Ausmaß der bebauten Fläche 25 m² je Kleingarten nicht überschreiten."
+    },
+    {
+     "nr": "BB3",
+     "text": "Auf den mit BB3 bezeichneten und als Grünland/Erholungsgebiete/Klein- gartengebiete gewidmeten Grundflächen ist die Errichtung von Kleingartenhäusern untersagt."
+    },
+    {
+     "nr": "BB4",
+     "text": "Auf den mit BB4 bezeichneten und als Grünland/Erholungsgebiete/Klein- gartengebiete gewidmeten Grundflächen ist im Niveau des anschließenden Geländes ein öffentlicher Durchgang mit einer Breite von mindestens 3 m freizuhalten und zu dulden."
+    }
+   ]
+  },
+  "7740": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=7740&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Auf den mit BB1 bezeichneten Flächen ist die Unterbrechung der geschlossenen Bauweise zulässig."
+    },
+    {
+     "nr": "BB2",
+     "text": "Auf der mit BB2 bezeichneten Fläche wird die bauliche Ausnutzbarkeit mit maximal 25 % beschränkt. Diese Beschränkung bezieht sich auf die durch Fluchtlinien abgegrenzte Fläche. Bei Teilung dieser Fläche auf verschiedene Bauplätze (oder sonstige bebaubare Flächen) bezieht sich der Prozentsatz der baulichen Ausnutzbarkeit auf die in die einzelnen Bauplätze (oder sonstige bebaubare Flächen) entfallenden Teilflächen."
+    },
+    {
+     "nr": "BB3",
+     "text": "Auf der mit BB3 bezeichneten Fläche wird die bauliche Ausnutzbarkeit mit maximal 50 % beschränkt. Diese Beschränkung bezieht sich auf die durch Fluchtlinien abgegrenzte Fläche. Bei Teilung dieser Fläche auf verschiedene Bauplätze (oder sonstige bebaubare Flächen) bezieht sich der Prozentsatz der baulichen Ausnutzbarkeit auf die in die einzelnen Bauplätze (oder sonstige bebaubare Flächen) entfallenden Teilflächen."
+    },
+    {
+     "nr": "BB4",
+     "text": "Auf der mit BB4 bezeichneten Fläche wird die bauliche Ausnutzbarkeit mit maximal 5 % beschränkt. Diese Beschränkung bezieht sich auf die durch Fluchtlinien abgegrenzte Fläche. Bei Teilung dieser Fläche auf verschiedene Bauplätze (oder sonstige bebaubare Flächen) bezieht sich der Prozentsatz der baulichen Ausnutzbarkeit auf die in die einzelnen Bauplätze (oder sonstige bebaubare Flächen) entfallenden Teilflächen."
+    }
+   ]
+  },
+  "7869": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=7869&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Auf den mit BB1 gekennzeichneten Grundflächen ist die Unterbrechung der geschlossenen Bauweise zulässig."
+    },
+    {
+     "nr": "BB2",
+     "text": "Die Dächer der Gebäude, die auf den mit BB2 bezeichneten Flächen zur Errichtung gelangen, sind entsprechend dem Stand der Technik als begrünte, begehbare Flachdächer auszuführen, sofern es sich nicht um Wintergärten mit Glasdachkonstruktion handelt. Technische bzw. der Belichtung dienende Aufbauten sind im erforderlichen Ausmaß zulässig."
+    },
+    {
+     "nr": "BB3",
+     "text": "Auf den mit BB3 bezeichneten Flächen ist die Errichtung von Lärmschutzeinrichtungen zulässig. Der höchste Punkt der Lärmschutzeinrichtungen darf nicht höher als 3,0 m über der tatsächlich ausgeführten Gebäudehöhe der angrenzenden zur Errichtung gelangenden Gebäude liegen."
+    },
+    {
+     "nr": "BB4",
+     "text": "Die mit BB4 bezeichneten Grundflächen sind für die Errichtung und Duldung eines öffentlichen Durchganges mit einer lichten Breite von 5,0 m von jeder Bebauung freizuhalten."
+    },
+    {
+     "nr": "BB5",
+     "text": "Auf den mit BB5 bezeichneten Flächen ist die Errichtung von Einfriedungen sowie von Anlagen zur Gewährleistung der öffentlichen Sicherheit zulässig."
+    }
+   ]
+  },
+  "7912": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=7912&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Für die mit BB1 bezeichneten Grundflächen wird bestimmt: Die Unterbrechung der geschlossenen Bauweise ist zulässig."
+    },
+    {
+     "nr": "BB2",
+     "text": "Für die mit BB2 bezeichneten Grundflächen wird bestimmt: Die bebaute Grundfläche der zur Errichtung gelangenden Gebäude darf höchstens 70 v. H. der jeweiligen Teile der Bauplätze betragen. Mindestens 10 v. H. der jeweiligen Teile der Bauplätze sind gärtnerisch auszugestalten."
+    },
+    {
+     "nr": "BB3",
+     "text": "Für die mit BB3 bezeichneten Grundflächen wird bestimmt: Es dürfen keine ober- und unterirdischen Gebäude mit Ausnahme der für Zu- und Abfahrten erforderlichen Rampenbauwerke errichtet werden."
+    },
+    {
+     "nr": "BB4",
+     "text": "Für die mit SWW L BB4 bezeichneten Grundflächen wird bestimmt: Es dürfen keine ober- und unterirdischen Gebäude mit Ausnahme der für Zu- und Abfahrten erforderlichen Rampenbauwerke errichtet werden."
+    }
+   ]
+  },
+  "7996": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=7996&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Für die mit BB1 bezeichneten Grundflächen wird bestimmt: Die Unterbrechung der geschlossenen Bauweise ist zulässig."
+    },
+    {
+     "nr": "BB2",
+     "text": "Für die mit BB2 bezeichneten, der Errichtung von Anlagen zum Einstellen von Kraftfahrzeugen vorbehaltenen Grundflächen wird bestimmt: Es dürfen keine oberirdischen Bauwerke errichtet werden."
+    },
+    {
+     "nr": "BB3",
+     "text": "Für die mit BB3 bezeichneten Grundflächen wird bestimmt: Es dürfen keine ober- und unterirdischen Bauwerke errichtet werden."
+    },
+    {
+     "nr": "BB4",
+     "text": "Für die mit BB4 bezeichneten Grundflächen wird bestimmt: Die zur Errichtung gelangenden Gebäude dürfen nur für Bildungs- und Kinderbetreuungseinrichtungen sowie soziale Zwecke verwendet werden."
+    },
+    {
+     "nr": "BB5",
+     "text": "Für die mit BB5 bezeichneten Grundflächen wird bestimmt: Der Raum oberhalb der Konstruktionsunterkante des bestehenden Brückenbauwerks ist der Widmung Verkehrsband zugeordnet, der Raum darunter der öffentlichen Verkehrsfläche."
+    }
+   ]
+  },
+  "8485": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=8485&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Für die mit BB1 bezeichnete Fläche wird bestimmt: Die bebaute Fläche darf höchstens 150 m² betragen. Die Gebäudehöhe darf maximal 6 m betragen."
+    },
+    {
+     "nr": "BB2",
+     "text": "Für die mit BB2 bezeichnete Fläche wird bestimmt: Die bebaute Fläche darf höchstens 350 m² betragen. Die Gebäudehöhe darf maximal 6 m betragen."
+    },
+    {
+     "nr": "BB3",
+     "text": "Für die mit BB3 bezeichnete Fläche wird bestimmt: Die bebaute Fläche darf höchstens 2.500 m² betragen. Die Gebäudehöhe darf maximal 9 m betragen."
+    },
+    {
+     "nr": "BB4",
+     "text": "Für die mit BB4 bezeichneten Grundflächen wird bestimmt: Unterirdische Gebäude bzw. Gebäudeteile sind nicht zulässig."
+    },
+    {
+     "nr": "BB5",
+     "text": "Für die mit BB5 bezeichneten Grundflächen wird bestimmt: Flächen, die der Nutzung für Sport- und Spielzwecke zugeführt werden, sind von der Bestimmung der gärtnerischen Ausgestaltung ausgenommen."
+    },
+    {
+     "nr": "BB6",
+     "text": "Für die mit BB6 bezeichnete Grundfläche wird bestimmt: Die Gebäudehöhe darf maximal 5,5 m betragen."
+    },
+    {
+     "nr": "BB7",
+     "text": "Für die mit BB7 bezeichnete Grundfläche wird bestimmt: Die Gebäudehöhe darf maximal 14 m betragen."
+    },
+    {
+     "nr": "BB8",
+     "text": "Für die mit BB8 bezeichnete Grundfläche wird bestimmt: Die Gebäudehöhe darf maximal 17,5 m betragen."
+    },
+    {
+     "nr": "BB9",
+     "text": "Für die mit BB9 bezeichnete Grundfläche wird bestimmt: Die Gebäudehöhe darf maximal 22,5 m betragen."
+    },
+    {
+     "nr": "BB10",
+     "text": "Für die mit BB10 bezeichnete Grundfläche wird bestimmt: Die Gebäudehöhe darf maximal 16 m betragen."
+    },
+    {
+     "nr": "BB11",
+     "text": "Für die mit BB11 bezeichnete Grundfläche wird bestimmt: Die Gebäudehöhe darf maximal 27,5 m betragen."
+    },
+    {
+     "nr": "BB12",
+     "text": "Für die mit BB12 bezeichnete Grundfläche wird bestimmt: Die Gebäudehöhe darf maximal 4 m betragen."
+    },
+    {
+     "nr": "BB13",
+     "text": "Für die mit BB13 bezeichneten Grundflächen wird bestimmt: Flachdächer, die der Nutzung für Sport- und Spielzwecke zugeführt werden, sind von der Bestimmung (Punkt 5.1.2.) der Dachbegrünung ausgenommen."
+    },
+    {
+     "nr": "BB14",
+     "text": "Für die mit BB14 bezeichneten Grundflächen wird bestimmt: Oberirdische Gebäude bzw. Gebäudeteile inklusive Nebengebäude, einschließlich solcher gemäß § 82a BO für Wien, sind nicht zulässig."
+    }
+   ]
+  },
+  "7964": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=7964&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Für die mit BB1 bezeichneten Grundflächen wird bestimmt: Die Unterbrechung der geschlossenen Bauweise ist zulässig."
+    },
+    {
+     "nr": "BB2",
+     "text": "Für die mit BB2 bezeichneten Grundflächen wird bestimmt: Die Dächer der zur Errichtung gelangenden Gebäude sind als Flachdächer auszuführen."
+    },
+    {
+     "nr": "BB3",
+     "text": "Für die mit BB3 bezeichneten Grundflächen wird bestimmt: Bei Errichtung eines gegen die Grundgrenze ansteigenden Pultdaches darf die an der Grundgrenze zu errichtende Feuermauer eine Höhe von 8,5 m nicht überschreiten. Die dem Hof zugewandten Fronten dürfen die im Plan angegebene Höhe nicht überschreiten. Bei Errichtung anderer Dachformen gilt die im Plan angegebene Höhe als Gebäudehöhe."
+    },
+    {
+     "nr": "BB4",
+     "text": "Für die mit BB4 bezeichneten Grundflächen wird bestimmt: Geschosse innerhalb des unter 45 ° gebildeten Dachumrisses gemäß § 81 Abs. 4 BO für Wien (Dachgeschosse) sind als Staffelgeschosse auszubilden. Die Dächer der Staffelgeschosse sind als Flachdächer mit einer Neigung von höchstens 5 ° auszubilden und nach dem Stand der technischen Wissenschaften zu begrünen."
+    },
+    {
+     "nr": "BB5",
+     "text": "Für die mit BB5 bezeichneten Grundflächen wird bestimmt: Es dürfen keine ober- und unterirdischen Bauwerke errichtet werden."
+    }
+   ]
+  },
+  "8033": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=8033&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Für die mit BB1 bezeichneten Grundflächen wird bestimmt: Die Unterbrechung der geschlossenen Bauweise ist zulässig."
+    },
+    {
+     "nr": "BB2",
+     "text": "Für die mit BB2 bezeichneten Grundflächen wird bestimmt: Die Dächer sind als Flachdächer auszuführen und nach dem Stand der technischen Wissenschaften zu begrünen. Die Befestigung der Oberfläche der Dächer zur Nutzung als begehbare Terrassen bis zu einem Ausmaß von 50 v. H. der Dachflächen sowie die Herstellung erforderlicher technischer und der Belichtung dienender Aufbauten ist zulässig."
+    },
+    {
+     "nr": "BB3",
+     "text": "Für die mit BB3 bezeichneten Grundflächen wird bestimmt: Innerhalb des von der zulässigen Gebäudehöhe unter 45 Grad gebildeten Umrisses ist die Errichtung maximal eines Staffelgeschosses zulässig. Die Dächer der obersten Hauptgeschoße und der Staffelgeschoße sind als Flachdächer auszuführen und nach dem Stand der technischen Wissenschaften zu begrünen. Die Befestigung der Oberfläche der Dächer zur Nutzung als begehbare Terrassen bis zu einem Ausmaß von 50 v. H. der Dachflächen sowie die Herstellung erforderlicher technischer und der Belichtung dienender Aufbauten ist zulässig."
+    },
+    {
+     "nr": "BB4",
+     "text": "Für die mit BB4 bezeichneten Grundflächen wird bestimmt: Zur Verkehrsfluchtlinie (Johannes-Fehring-Promenade) dürfen keine Fenster von Aufenthaltsräumen von Wohnungen hergestellt werden."
+    },
+    {
+     "nr": "BB5",
+     "text": "Für die mit BB5 bezeichneten Grundflächen wird bestimmt: Auf bebaubaren, aber unbebaut bleibenden Flächen dürfen keine unterirdischen Gebäude errichtet werden."
+    },
+    {
+     "nr": "BB6",
+     "text": "Für die mit BB6 bezeichneten Grundflächen wird bestimmt: Die Fußbodenoberkante von Wohnungen muss mindestens 10,0 m über der anschließenden Verkehrsfläche liegen."
+    },
+    {
+     "nr": "BB7",
+     "text": "Für die mit BB7 bezeichneten Grundflächen wird bestimmt: Auf der zur Johannes-Fehring-Promenade gewandten Schauseite sind Vorkehrungen für eine Fassadenbegrünung, die mindestens 60 v. H. der Fassadenflächen (abzüglich der Fensterflächen) bedeckt, zu treffen."
+    },
+    {
+     "nr": "BB8",
+     "text": "Für die mit BB8 bezeichneten Grundflächen wird bestimmt: Mindestens 1.000 m² der Bruttogeschoßfläche sind für Bildungseinrichtungen für Kinder und Jugendliche zu verwenden."
+    },
+    {
+     "nr": "BB9",
+     "text": "Für die mit BB9 bezeichneten Grundflächen wird bestimmt:"
+    },
+    {
+     "nr": "BB10",
+     "text": "Für die mit BB10 bezeichneten Grundflächen wird bestimmt: Der Raum bis zur Brückenkonstruktionsunterkante ist der öffentlichen Verkehrsfläche zugeordnet, wobei statisch erforderliche Stützen zulässig sind, der Raum darüber der Widmung Verkehrsband."
+    },
+    {
+     "nr": "BB11",
+     "text": "Für die mit BB11 bezeichneten Grundflächen wird bestimmt: Der Raum bis 6,0 m über der Höhenlage der Verkehrsfläche ist der öffentlichen Verkehrsfläche zugeordnet, wobei statisch erforderliche Stützen zulässig sind, der Raum darüber der Widmung gemischtes Baugebiet mit den im Plan angegebenen Bestimmungen."
+    },
+    {
+     "nr": "BB12",
+     "text": "Für die mit BB12 bezeichneten Grundflächen wird bestimmt: Der Raum bis 6,0 m über der Höhenlage der Verkehrsfläche ist der Widmung Verkehrsband zugeordnet, der Raum darüber der Widmung gemischtes Baugebiet/Geschäftsviertel mit den im Plan angegebenen Bestimmungen."
+    },
+    {
+     "nr": "BB13",
+     "text": "Für die mit BB13 bezeichneten Grundflächen wird bestimmt: Der Raum bis 3,0 m über der Höhenlage der Verkehrsfläche ist von jeder oberirdischen Bebauung freizuhalten, der Raum darüber der Widmung gemischtes Baugebiet/Geschäftsviertel mit den im Plan angegebenen Bestimmungen zugeordnet."
+    },
+    {
+     "nr": "BB14",
+     "text": "Für die mit BB14 bezeichneten Grundflächen wird bestimmt: Die Bruttogeschoßfläche aller Geschoße die ganz oder teilweise über dem anschließenden Gelände liegen, darf in Summe höchstens 14.000 m² betragen."
+    },
+    {
+     "nr": "BB15",
+     "text": "Für die mit BB15 bezeichneten Grundflächen wird bestimmt: Es dürfen keine unterirdischen Gebäude errichtet werden."
+    }
+   ]
+  },
+  "8216": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=8216&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Auf den mit BB1 bezeichneten Grundflächen ist die Unterbrechung der geschlossenen Bauweise zulässig."
+    },
+    {
+     "nr": "BB2",
+     "text": "Auf den mit BB2 bezeichneten Grundflächen darf innerhalb eines unter 45° gebildeten Umrisses gemäß § 81 (4) BO für Wien höchstens ein Dachgeschoß errichtet werden. Dieses Dachgeschoß ist als Staffelgeschoß auszubilden. Die Dächer des obersten Hauptgeschosses und des Staffelgeschosses sind als Flächdächer mit einer Neigung von höchstens 5° auszubilden."
+    },
+    {
+     "nr": "BB3",
+     "text": "Auf den mit BB3 bezeichneten Grundflächen hat die Dachneigung mindestens 30° und höchstens 45° zu betragen. Es ist nur ein Dachgeschoß zulässig. Die Staffelung der Baumassen ist untersagt."
+    },
+    {
+     "nr": "BB4",
+     "text": "Für die mit GB III g BB4 bezeichneten Grundflächen wird bestimmt: Es sind maximal vier Hauptgeschosse zulässig."
+    },
+    {
+     "nr": "BB5",
+     "text": "Für die mit EKZ BB5 bezeichneten Grundflächen wird bestimmt: Die Errichtung eines Einkaufszentrums ist zulässig, wobei die von Räumen gemäß § 7c Abs. 1 BO für Wien in Anspruch genommene Gesamtnutzfläche bei den in der Bauklasse II bzw. Bauklasse IV gelegenen Teilen zusammen 14.000 m² nicht überschreiten darf. Die Größe des Bauplatzes hat dabei mindestens 4.000 m² zu betragen, wobei auf diesem Bauplatz in Summe höchstens 190 Stellplätze hergestellt werden dürfen."
+    },
+    {
+     "nr": "BB6",
+     "text": "Für die mit EKZ BB6 bezeichneten Grundflächen wird bestimmt: Die Errichtung eines Einkaufszentrums ist zulässig, wobei die von Räumen gemäß § 7c Abs. 1 BO für Wien in Anspruch genommene Gesamtnutzfläche zusammen"
+    },
+    {
+     "nr": "BB7",
+     "text": "Für die mit EKZ BB7 bezeichneten Grundflächen wird bestimmt: Die Errichtung eines Einkaufszentrums ist zulässig, wobei die von Räumen gemäß § 7c Abs. 1 BO für Wien in Anspruch genommene Gesamtnutzfläche zusammen"
+    },
+    {
+     "nr": "BB8",
+     "text": "Auf den mit G BB8 bezeichneten Grundflächen ist die Errichtung unterirdischer Bauten untersagt."
+    },
+    {
+     "nr": "BB9",
+     "text": "Für die mit BB9 bezeichneten Grundflächen wird bestimmt: Der Raum für die Errichtung und Duldung eines 3 m breiten und 3 m hohen öffentlichen Durchganges ist von Bebauung freizuhalten. Die Überbauung des öffentlichen Durchganges ist im Rahmen der südlich festgesetzten Bestimmungen zulässig."
+    }
+   ]
+  },
+  "8378": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=8378&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Für die mit BB1 bezeichneten Grundflächen wird bestimmt: Die Unterbrechung der geschlossenen Bauweise ist zulässig ."
+    }
+   ]
+  },
+  "8399": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=8399&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Für die mit BB1 bezeichneten Grundflächen wird bestimmt: Die Unterbrechung der geschlossenen Bauweise ist zulässig ."
+    },
+    {
+     "nr": "BB2",
+     "text": "Für die mit BB2 bezeichneten Grundflächen wird bestimmt: Es müssen zwei Drittel der Bruttogrundfläche der auf einem Bauplatz geschaffenen Wohnungen und Wohn- und Zimmereinheiten in Heimen hinsichtlich der Grundkostenangemessenheit dem Wiener Wohnbauförderungs- und Wohnhaus- sanierungsgesetz – WWFSG 1989 entsprechen. Beherbergungsstätten sind in diesen Gebieten untersagt. Bei Teilung auf mehrere Bauplätze ist dieses Ausmaß nach dem Verhältnis der Größe der jeweiligen Teile der Bauplätze aufzuteilen."
+    },
+    {
+     "nr": "BB3",
+     "text": "Für die mit BB3 bezeichneten Grundflächen wird bestimmt: Die zur Errichtung gelangenden Dächer von Gebäuden mit einer bebauten Fläche von mehr als 12 m² sind als Flachdächer auszuführen und intensiv gemäß ÖNORM L 1131 zu begrünen. In jenen Bereichen, welche mit technischen Anlagen zur Nutzung umweltschonender Energieträger überdeckt werden, ist eine extensive Dachbegrünung gemäß ÖNORM L 1131 mit einem Substrataufbau von mindestens 15 cm ausreichend."
+    },
+    {
+     "nr": "BB4",
+     "text": "Für die mit BB4 bezeichneten Grundflächen wird bestimmt: Es sind höchstens drei Geschosse zulässig, die zur Gänze oder zum Teil über dem anschließenden Gelände liegen."
+    },
+    {
+     "nr": "BB5",
+     "text": "Für die mit BB5 bezeichneten Grundflächen wird bestimmt: Es müssen mindestens 18 % der Bruttogrundfläche der auf einem Bauplatz geschaffenen Wohnungen und Wohn- und Zimmereinheiten in Heimen hinsichtlich der Grundkostenangemessenheit dem Wiener Wohnbauförderungs- und Wohnhaus-"
+    },
+    {
+     "nr": "BB6",
+     "text": "Für die mit BB6 bezeichneten Grundflächen wird bestimmt: Bis zu einer lichten Höhe von 9 m über dem anschließenden Gelände ist ein Raum von jeder Bebauung freizuhalten. Der darüber liegende Raum wird mit den im Plan angrenzenden Festsetzungen bestimmt."
+    },
+    {
+     "nr": "BB7",
+     "text": "Für die mit BB7 bezeichneten Grundflächen wird bestimmt:"
+    },
+    {
+     "nr": "BB8",
+     "text": "Für die mit BB8 bezeichneten Grundflächen wird bestimmt: Der Raum bis 80 cm unter dem Straßenniveau ist dem Bauland/Wohngebiet vorbehalten und der Raum darüber der öffentlichen Verkehrsfläche."
+    },
+    {
+     "nr": "BB9",
+     "text": "Für die mit BB9 bezeichneten Grundflächen wird bestimmt: Die Errichtung unterirdischer Gebäude ist nicht zulässig."
+    },
+    {
+     "nr": "BB10",
+     "text": "Für die mit BB10 bezeichneten Grundflächen wird bestimmt: Die Grundflächen sind Sozial- und Bildungseinrichtungen vorbehalten."
+    },
+    {
+     "nr": "BB11",
+     "text": "Für die mit BB11 bezeichneten Grundflächen wird bestimmt: Die mit P bezeichneten Flächen sind dem Abstellen von Kraftfahrzeugen im Niveau vorbehalten. Mindestens 30 v. H. der Oberflächen dürfen nicht versiegelt werden."
+    },
+    {
+     "nr": "BB12",
+     "text": "Für die mit BB12 bezeichneten Grundflächen wird bestimmt: Die Errichtung von Wohnungen ist untersagt."
+    },
+    {
+     "nr": "BB13",
+     "text": "Für die mit BB13 bezeichneten Grundflächen wird bestimmt: 30 % der jeweiligen Flächen sind der Errichtung von Treppenhäusern und Aufzugsschächten vorbehalten. Die verbleibenden Flächen sind gärtnerisch auszugestalten."
+    }
+   ]
+  },
+  "8166": {
+   "quelle_pdf": "https://www.wien.gv.at/BauplatzWebservice/public/GetPlanDok.aspx?pnr=8166&planDpi=0&isPlan=false",
+   "plan_typ": "vektor",
+   "belege": "1 – Original-Text-PDF der Stadt (digital, wortgetreu), automatisch ausgelesen 29.11.",
+   "bb": [
+    {
+     "nr": "BB1",
+     "text": "Auf den mit BB1 bezeichneten Flächen dürfen keine ober- und unterirdischen Gebäude errichtet werden."
+    },
+    {
+     "nr": "BB2",
+     "text": "Auf den mit BB2 bezeichneten Flächen darf die Gebäudehöhe nicht mehr als 4,5 m betragen. Der höchste Punkt der Dächer darf nicht höher als 3 m über der tatsächlich ausgeführten Gebäudehöhe liegen."
+    },
+    {
+     "nr": "BB3",
+     "text": "Auf den mit BB3 bezeichneten Flächen darf der oberste Abschluss der Gebäude die festgesetzte Gebäudehöhe nicht überragen."
+    },
+    {
+     "nr": "BB4",
+     "text": "Auf der mit BB4 bezeichneten Fläche dürfen ab einer Höhe von + 10,5 m über Wiener Null maximal 60 v.H. der Fläche des jeweiligen Teiles des Bauplatzes bebaut werden."
+    }
+   ]
   }
  }
 }

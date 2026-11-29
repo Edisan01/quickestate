@@ -1054,7 +1054,7 @@ function start() {
     const bbP = Promise.all([fetch(pdUrl).then(r => r.text()).then(t => [...new Set([...t.matchAll(/PLANNUMMER="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean))]).catch(() => null), fetch('plandokumente/bb_texte.json').then(r => r.json()).catch(() => null)])
       .then(([pd, T]) => { if (!pd || !pd.length) return { status: 'pd_unbekannt' }; const D = (T && T.dokumente) || {}, hit = pd.filter(n => D[n]);
         return hit.length ? { status: 'ok', pd, liste: hit.flatMap(n => (D[n].bb || []).map(b => ({ pd: n, nr: b.nr, text: b.text }))) } : { status: 'kein_register', pd }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=1'), bbP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=2'), bbP]));
     lauf.then(([R, Mk, BB]) => { if (M.sel !== g || !document.body.contains(box)) return;
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
