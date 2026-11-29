@@ -978,7 +978,7 @@ function start() {
   const bspCheck = g => { const T = g.teile || [g], cols = document.querySelector('#gateRes .g-cols'), b = $('resBsp'); if (!cols || !b) return;
     const hit = T.length === 1 && BSP.find(x => x.gnr === T[0].gnr && String(T[0].kg).replace(/^0+/, '') === x.kg);
     if (hit) { if (b.dataset.u !== hit.url) { b.innerHTML = '<iframe src="' + hit.url + '" title="Steckbrief – komplett durchgerechnet" loading="lazy"></iframe>'; b.dataset.u = hit.url; } b.hidden = false; cols.style.display = 'none'; }
-    else { b.hidden = true; cols.style.display = ''; } };
+    else { b.hidden = true; cols.style.display = ''; } const mb = $('resMaske'); if (mb) mb.hidden = !!hit; };
   addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.qeH == null) return; const f = document.querySelector('#resBsp iframe'); if (f) f.style.height = e.data.qeH + 'px'; });
   const zeigeInfo = (g, o = {}) => { bspCheck(g); const K = (M.kg || {})[g.kg] || g.kg, n = g.teile ? g.teile.length : 1, L = $('resFakten'), D = $('resDeut'), u = g.umf; g.infoO = o; kartenLeeren(); $('resInfo').textContent = '';
     const gelb = [], rot = [];
@@ -1000,6 +1000,7 @@ function start() {
         const nFront = LESER_TEST ? Z.filter(z => z.front).length : 0;
         const plE = PL && (g.teile || [g]).map(t => PL[t.kg + '_' + t.gnr]).find(Boolean);   // Planleser vorhanden → Widmung steht im Steckbrief, nicht doppelt
         const sZ = [];   // neuer Steckbrief auch ohne Planleser (Eduard 18.11.): Widmung + Bauklasse je Teil aus den Stadt-Daten
+        if (Z[0]) { const w0 = Z[0].w; g._st = { kl: widKl(w0), bk: +(String(w0.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0, n: Z.length }; }   // Straßentrakt für die Maske (Eduard 29.11.)
         if (!plE) Z.forEach((z, zi) => { const w = z.w, kl = widKl(w), bk = +(String(w.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0, h = BKH[bk];
           const nH = Z.length - nFront, hi = zi - nFront;
           const vor = Z.length < 2 ? '' : !LESER_TEST ? (zi === 0 ? 'Straßentrakt: ' : Z.length === 2 ? 'Hof: ' : Z.length === 3 ? (zi === 1 ? 'Hof vorne: ' : 'Hof hinten: ') : 'Hof ' + zi + ': ')
@@ -1039,8 +1040,37 @@ function start() {
       : karte('gruen', u ? 'Keine Auffälligkeiten' : 'Grundstück eindeutig gefunden', u ? 'Bauland, kein Schutzgebiet, kein Hochwasser, Grundstück eindeutig.' : 'Fläche und Grenzen stammen aus dem amtlichen Kataster.');
     if (!rot.length && gelb.length) { const ul = document.createElement('ul'); ul.className = 'g-pl'; gelb.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.append(li); }); kopf.append(ul); }
     D.append(kopf);
-    if (!g.bebaubar) D.append(karte('bald', 'Wie viel darfst du hier bauen?', 'Erlaubte Höhe, Geschosse und Reserve in m² berechnen wir im nächsten Schritt.')); requestAnimationFrame(ueberlauf);
+    if (!g.bebaubar) maskeZeigen(g, u); requestAnimationFrame(ueberlauf);
     if (!u && g.teile) umfeld(g).then(v => { g.umf = v; if (M.sel === g) zeigeInfo(g, g.infoO); }, () => { g.umf = {}; if (M.sel === g) zeigeInfo(g, g.infoO); }); };
+  /* Maske Typ L50 für jedes Grundstück (Eduard 29.11.): Rechnung 1–10 automatisch; Eingänge aus Kataster, Stadt-Daten und Planleser, alles nicht Geprüfte „vorläufig“ */
+  function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
+    if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
+    if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
+    const st = g._st; if (!st || !st.kl) { box.innerHTML = '<p class="g-cx">Rechnung: keine Bauland-Widmung gefunden – hier wird nicht gerechnet.</p>'; return; }
+    if (!['W', 'WGV', 'GB', 'GBGV'].includes(st.kl) || !BKH[st.bk]) { box.innerHTML = '<p class="g-cx">Rechnung nach Typ L50 nur für Wohn- und gemischtes Baugebiet mit Bauklasse I–V. Hier: ' + (KLN[st.kl] || st.kl) + ' ' + (ROEM[st.bk] || '') + ' – keine Rechnung.</p>'; return; }
+    box.textContent = 'Rechnung wird erstellt – der Planleser liest Straßenbreite und Trakttiefe …';
+    const p0 = proben(g)[0], pdUrl = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [p0[0] - 0.0005, p0[1] - 0.0002, p0[0] + 0.0005, p0[1] + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
+    // BB-Schritt (Eduard 29.11.): Plandokument bekannt + bei uns erfasst → BB abrufen; sonst rot „nicht geprüft“
+    const bbP = Promise.all([fetch(pdUrl).then(r => r.text()).then(t => [...new Set([...t.matchAll(/PLANNUMMER="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean))]).catch(() => null), fetch('plandokumente/bb_texte.json').then(r => r.json()).catch(() => null)])
+      .then(([pd, T]) => { if (!pd || !pd.length) return { status: 'pd_unbekannt' }; const D = (T && T.dokumente) || {}, hit = pd.filter(n => D[n]);
+        return hit.length ? { status: 'ok', pd, liste: hit.flatMap(n => (D[n].bb || []).map(b => ({ pd: n, nr: b.nr, text: b.text }))) } : { status: 'kein_register', pd }; });
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=1'), bbP]));
+    lauf.then(([R, Mk, BB]) => { if (M.sel !== g || !document.body.contains(box)) return;
+      const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
+      const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
+      const abtr = R && R.abtr && R.abtr.flaeche ? R.abtr.flaeche : 0, front = R && R.front ? R.front.laenge || 0 : 0;
+      const H = ['Widmung ' + (KLN[st.kl] || st.kl) + ' ' + ROEM[st.bk] + ' aus Stadt-Daten, Plan nicht geprüft', 'Hof als G (unterbaubar) angenommen', 'Geschoße nach Typ L50 (2 Dachgeschoße, 45°)'];
+      if (R && R.fehler) H.push('Planleser: ' + R.fehler);
+      if (!(R && R.strasse && R.strasse.breite)) H.push('Straßenbreite nicht gelesen → § 75(4) nicht geprüft');
+      if (R && R.ecke && R.ecke.length) H.push('Eckgrundstück – Typ L50 rechnet nur eine Straßenfront');
+      if (st.n > 2) H.push(st.n + ' Widmungen im Grundstück – nur Straßentrakt + ein Hof gerechnet');
+      if (/GV/.test(st.kl)) H.push('Geschäftsviertel: EG als Geschäft gerechnet');
+      if (u.schutz) H.push('Schutzzone: Abbruch und Erker mit MA 19 klären');
+      if (u.spZone && u.spZone.some(x => x.zone < 3)) H.push('Stellplatz-Zone ' + u.spZone.map(x => x.zone).join('/') + ': gerechnet mit 100 % Pflicht');
+      if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
+      if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
+      Mk.zeige(box, { grund: Math.max(g.fl - abtr, 0), front, tiefe: R.tiefe && R.tiefe.tiefe || 0, tiefeQ: !!(R.tiefe && R.tiefe.tiefe), bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl) }, H);
+      requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch('kataster/kg.json').then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(ueberlauf)); ro.observe(gRes); ro.observe(gBox); } addEventListener('resize', () => requestAnimationFrame(ueberlauf));
