@@ -1066,7 +1066,7 @@ function start() {
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
       const abtr = R && R.abtr && R.abtr.flaeche ? R.abtr.flaeche : 0, front = R && R.front ? R.front.laenge || 0 : 0;
-      const H = ['Widmung ' + (KLN[st.kl] || st.kl) + ' ' + ROEM[st.bk] + ' aus Stadt-Daten, Plan nicht geprüft', 'Hof als G (unterbaubar) angenommen', 'Dachwert des Plandokuments nicht gelesen → ohne Dachgeschoß gerechnet (R113)'];
+      const H = ['Widmung ' + (KLN[st.kl] || st.kl) + ' ' + ROEM[st.bk] + ' aus Stadt-Daten, Plan nicht geprüft', 'Hof als G (unterbaubar) angenommen'];
       if (R && R.fehler) H.push('Planleser: ' + R.fehler);
       if (!(R && R.strasse && R.strasse.breite)) H.push('Straßenbreite nicht gelesen → § 75(4) nicht geprüft');
       if (R && R.ecke && R.ecke.length) H.push('Eckgrundstück – hier nur eine Straßenfront gerechnet, Eck-Regel § 75(5) nicht geprüft');
