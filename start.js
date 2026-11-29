@@ -1051,10 +1051,16 @@ function start() {
     box.textContent = 'Rechnung wird erstellt – der Planleser liest Straßenbreite und Trakttiefe …';
     const p0 = proben(g)[0], pdUrl = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [p0[0] - 0.0005, p0[1] - 0.0002, p0[0] + 0.0005, p0[1] + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
     // BB-Schritt (Eduard 29.11.): Plandokument bekannt + bei uns erfasst → BB abrufen; sonst rot „nicht geprüft“
-    const bbP = Promise.all([fetch(pdUrl).then(r => r.text()).then(t => [...new Set([...t.matchAll(/PLANNUMMER="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean))]).catch(() => null), fetch('plandokumente/bb_texte.json').then(r => r.json()).catch(() => null)])
-      .then(([pd, T]) => { if (!pd || !pd.length) return { status: 'pd_unbekannt' }; const D = (T && T.dokumente) || {}, hit = pd.filter(n => D[n]);
-        return hit.length ? { status: 'ok', pd, liste: hit.flatMap(n => (D[n].bb || []).map(b => ({ pd: n, nr: b.nr, text: b.text }))) } : { status: 'kein_register', pd }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=2'), bbP]));
+    // BB-Schritt (Eduard 29.11.): Plandokument über Plangebiet (Vektor-Register) oder Stadt; BB-Flächen ∩ Grundstück; sonst rot „nicht geprüft“
+    const bbP = Promise.all([fetch('plandokumente/bb_flaechen.json').then(r => r.json()).catch(() => null), fetch('plandokumente/bb_texte.json').then(r => r.json()).catch(() => null)]).then(async ([F, T]) => {
+      const PP = proben(g), ring = rs => rs.map(r => [r]);
+      let pd = F ? Object.keys(F).filter(n => F[n].plangebiet && F[n].plangebiet.length && PP.some(p => kInPoly(p, ring(F[n].plangebiet)))) : [], quelle = 'plangebiet';
+      if (!pd.length) { quelle = 'stadt'; pd = await fetch(pdUrl).then(r => r.text()).then(t => [...new Set([...t.matchAll(/PLANNUMMER="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean))]).catch(() => []); }
+      if (!pd.length) return { status: 'pd_unbekannt' }; const D = (T && T.dokumente) || {}, hit = pd.filter(n => D[n]);
+      if (!hit.length) return { status: 'kein_register', pd };
+      return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
+        return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=3'), bbP]));
     lauf.then(([R, Mk, BB]) => { if (M.sel !== g || !document.body.contains(box)) return;
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
@@ -1067,6 +1073,9 @@ function start() {
       if (/GV/.test(st.kl)) H.push('Geschäftsviertel: EG als Geschäft gerechnet');
       if (u.schutz) H.push('Schutzzone: Abbruch und Erker mit MA 19 klären');
       if (u.spZone && u.spZone.some(x => x.zone < 3)) H.push('Stellplatz-Zone ' + u.spZone.map(x => x.zone).join('/') + ': gerechnet mit 100 % Pflicht');
+      if (BB.status === 'ok') { const B1 = BB.liste.filter(b => b.anteil > 0), off = BB.liste.some(b => b.anteil == null), nE = B1.filter(b => !Mk.bbWirkt(b) && (b.wk || []).some(w => w.feld !== 'nur_hinweis'));
+        if (nE.length) H.unshift('<b class="rot">' + nE.map(b => b.nr).join(', ') + ' betrifft das Grundstück – Wirkung nicht eingerechnet, prüfen.</b>');
+        if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
       if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
       Mk.zeige(box, { grund: Math.max(g.fl - abtr, 0), front, tiefe: R.tiefe && R.tiefe.tiefe || 0, tiefeQ: !!(R.tiefe && R.tiefe.tiefe), bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl) }, H);
