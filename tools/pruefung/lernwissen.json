@@ -171,6 +171,20 @@
       "muster": "7 feste Pflichtprüfungen je Adresse (pruefschema.pflichtpruefungen P1–P7): Höhe in m je Bereich, gleicher Stadt-Code ≠ ein Bereich, jeder Bereich beschriftet, Bauweise, BB-Marke+Text, Rolle aus Lage (jeder Block ≥ 4 Ecken), mehrere GNR. Immer, egal wie selten.",
       "beleg": "Linzer Straße 22: Seite zeigte BK I statt 4,5 m, W III statt 15 m, Hof hinten in Eckstück-Zeile versteckt",
       "quelle": "Eduard 23.11.2026"
+    },
+    {
+      "id": "stellplatz_zone_nur_hinweis",
+      "bereich": "Rechnung",
+      "muster": "Stellplatz-Zone (§ 50a WGarG) ist für ganz Wien offen lesbar (STELLPLATZVERPFLOGD) und wird je Bauplatz automatisch bestimmt. Rechnung immer mit 100 % Pflicht; Zone nur Hinweis.",
+      "beleg": "Hochstettergasse 4 Zone 1: 8 statt 12 wäre möglich – bewusst nicht eingerechnet",
+      "quelle": "Eduard 29.11.2026"
+    },
+    {
+      "id": "kalkulation_richtig_nicht_kurs",
+      "bereich": "Rechnung",
+      "muster": "Richtig rechnen, nichts verschönern: Mietgewinn = Miete − Zinsen − AfA; Mietausfall 10 %; Rücklage nach geltendem WEG-Wert; Notar 1,25 %. Kurswerte nur übernehmen, wenn sie stimmen.",
+      "beleg": "Kurs L50 S.6 ohne Zinsabzug: Mietgewinn 76.061 statt 4.826",
+      "quelle": "Eduard 29.11.2026"
     }
   ]
 }

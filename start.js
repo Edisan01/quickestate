@@ -620,7 +620,7 @@ function start() {
     const B = bbox(g.polys.flatMap(pg => pg[0])), P = proben(g), p0 = P[0], drin = (f, p) => kInPoly(p, fPolys(f.geometry));
     const W = q => q.then(v => ({ ok: true, v }), () => ({ ok: false }));
     const pr = Promise.all([W(WFSB('GENFLWIDMUNGOGD', B, 0.0002)), W(WFSB('SCHUTZZONEOGD', B, 0.0001)), W(WFSB('GRPZONENOGD', B, 0.0001)), W(WFSB('BAUSPERRE82OGD', B, 0.0001)), W(WFSB('BAUSPERRE86OGD', B, 0.0001)),
-      W(WFSB('GEBAEUDEINFOOGD', B, 0.00005)), W(WFSB('BAUMKATOGD', B, 0.00015, 400)), W(hochwasser(p0))]).then(([wi, sz, gz, b82, b86, geb, baum, hq]) => {
+      W(WFSB('GEBAEUDEINFOOGD', B, 0.00005)), W(WFSB('BAUMKATOGD', B, 0.00015, 400)), W(hochwasser(p0)), W(WFSB('STELLPLATZVERPFLOGD', B, 0.0002))]).then(([wi, sz, gz, b82, b86, geb, baum, hq, spz]) => {
       const u = {};
       if (wi.ok) { const an = p => wi.v.find(f => drin(f, p)); const f0 = an(p0) || wi.v.slice().sort((a, b) => Math.min(...fPolys(a.geometry).map(pg => pg[0].reduce((m, c, i, R) => Math.min(m, kSegAbst(p0, c, R[(i + 1) % R.length])), 1e9)))
           - Math.min(...fPolys(b.geometry).map(pg => pg[0].reduce((m, c, i, R) => Math.min(m, kSegAbst(p0, c, R[(i + 1) % R.length])), 1e9))))[0];
@@ -643,6 +643,9 @@ function start() {
         u.bestand = H.length ? { gesch: Math.max(0, ...H.map(f => +f.properties.GESCH_ANZ || 0)) || null, jahr: (H.find(f => f.properties.BAUJAHR) || {}).properties?.BAUJAHR || null, periode: (H.find(f => f.properties.L_BAUJ) || {}).properties?.L_BAUJ || null } : false; }
       if (baum.ok) { u.baumPts = baum.v.filter(f => { const c = f.geometry.coordinates; return kInPoly(c, g.polys) || g.polys.some(pg => pg[0].some((a, i, R) => kSegAbst(c, a, R[(i + 1) % R.length]) < 8)); }).map(f => f.geometry.coordinates); u.baeume = u.baumPts.length; }
       if (hq.ok) u.hq = hq.v;
+      // Stellplatz-Zone § 50a WGarG (Eduard 29.11.): Anteil je Zone aus Punkten im Bauplatz. Nur Hinweis – gerechnet wird immer mit 100 % Pflicht.
+      if (spz.ok) { const n = {}; P.forEach(p => { const f = spz.v.find(f => drin(f, p)); if (f) n[f.properties.ZONE] = (n[f.properties.ZONE] || 0) + 1; });
+        const t = Object.values(n).reduce((a, b) => a + b, 0); u.spZone = t ? Object.keys(n).sort().map(z => ({ zone: +z, anteil: n[z] / t })) : null; }
       return u; });
     umfC.set(key, pr); pr.catch(() => umfC.delete(key)); return pr; }
   /* ── Planbild-Leser (übernommen aus Rechner v204, Messtest 26.10.2026: Straßenbreite ±0,3 m) ──────────────────────────────────────────
@@ -939,6 +942,11 @@ function start() {
   function checkZeilen(k2, u, plan) { const z = (l, v, x) => { const r = document.createElement('div'); r.className = 'q-mz'; const a = document.createElement('span'); a.textContent = l; const b = document.createElement('b'); b.textContent = v; r.append(a, b); if (x) r.title = x; k2.append(r); };
     const jn = v => v === undefined ? 'nicht abrufbar' : v ? 'Ja' : 'Nein';
     z('Schutzzone', u.schutz === undefined ? 'nicht abrufbar' : u.schutz ? 'Ja' + (u.schutz.SLANG ? ' – ' + u.schutz.SLANG : '') : 'Nein'); z('Wohnzone', jn(u.wohnzone)); if (u.sperre) z('Bausperre', 'Ja');
+    { const SP = { 1: 70, 2: 80, 3: 100 }, s = u.spZone; let v;
+      if (s === undefined) v = 'nicht abrufbar'; else if (!s) v = 'nicht gefunden';
+      else if (s.length === 1) v = 'Zone ' + s[0].zone + ' (' + SP[s[0].zone] + ' %) – nur Hinweis';
+      else v = 'Zone ' + s.map(x => x.zone).join(' / ') + ' gemischt (Mittelwert ' + Math.round(s.reduce((a, x) => a + SP[x.zone], 0) / s.length) + ' %) – nur Hinweis';
+      z('Stellplatz-Zone', v, '§ 50a WGarG, Stadt Wien. Gerechnet wird immer mit voller Pflicht (§ 50: 1 Stellplatz je volle 100 m² Wohnnutzfläche). Ein Stellplatzregulativ im Plandokument geht der Zone vor.'); }
     if (plan) { plan.forEach(([l, v]) => z(l, v)); return; }
     const r = document.createElement('div'); r.className = 'q-mz q-folgt'; r.textContent = 'Straßenbreite, Besondere Bestimmungen und Grundabtretung stehen nur im Planbild – für diese Adresse liest sie der Planleser noch ein.'; k2.append(r); }
   const KLN = { W: 'W', WGV: 'W GV', GB: 'GB', GBGV: 'GB GV', GBBG: 'GBBG', GS: 'GS', IG: 'IG', SO: 'SO' };

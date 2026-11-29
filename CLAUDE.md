@@ -62,7 +62,7 @@ BB-Texte 8 PD bestätigt (2 Quellen): `plandokumente/bb_texte.json`.
 - Höflich abrufen: ~1 Abruf/s, User-Agent `quickestate.at Pruefstand (eb@quickestate.at)`.
 
 ## Pflichtprüfungen P1–P7 (immer, jede Adresse – `pruefschema.json → pflichtpruefungen`)
-P1 Höhe in m je Planbereich · P2 gleicher Stadt-Code ≠ ein Planbereich · P3 jeder Planbereich braucht eine Beschriftung (auch außerhalb, Streifen) · P4 Bauweise je Bereich · P5 BB-Marke → Text aus dem PD dieser Adresse, nur diesem Bereich · P6 Rolle aus Lage zur Straße, alle Straßenkanten prüfen · P7 mehrere GNR zusammenlegen.
+P1 Höhe in m je Planbereich · P2 gleicher Stadt-Code ≠ ein Planbereich · P3 jeder Planbereich braucht eine Beschriftung (auch außerhalb, Streifen) · P4 Bauweise je Bereich · P5 BB-Marke → Text aus dem PD dieser Adresse, nur diesem Bereich · P6 Rolle aus Lage zur Straße, alle Straßenkanten prüfen · P7 mehrere GNR zusammenlegen · P9 Stellplatz-Zone (§ 50a) je Bauplatz automatisch, nur Hinweis – gerechnet immer 100 %.
 
 ## Stand 23.11.2026 (Details: tools/pruefung/wissensbasis_23.md)
 - Prüfstand **116 grün / 12 rot / 62 offen (61 %)**, 9 Prüfadressen (Linzer Straße 22 noch ohne Planbild).
