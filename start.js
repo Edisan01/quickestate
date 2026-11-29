@@ -979,7 +979,8 @@ function start() {
     const hit = T.length === 1 && BSP.find(x => x.gnr === T[0].gnr && String(T[0].kg).replace(/^0+/, '') === x.kg);
     if (hit) { if (b.dataset.u !== hit.url) { b.innerHTML = '<iframe src="' + hit.url + '" title="Steckbrief – komplett durchgerechnet" loading="lazy"></iframe>'; b.dataset.u = hit.url; } b.hidden = false; cols.style.display = 'none'; }
     else { b.hidden = true; cols.style.display = ''; } const mb = $('resMaske'); if (mb) mb.hidden = !!hit; };
-  addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.qeH == null) return; const f = document.querySelector('#resBsp iframe'); if (f) f.style.height = e.data.qeH + 'px'; });
+  const bspSend = () => { const f = document.querySelector('#resBsp iframe'), d = M.sel && M.sel._bspE; if (f && d && !$('resBsp').hidden && f.contentWindow) f.contentWindow.postMessage(d, location.origin); };   // Beispielseite rechnet mit den Eingaben des Live-Rechners
+  addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qeBereit) return bspSend(); if (e.origin !== location.origin || !e.data || e.data.qeH == null) return; const f = document.querySelector('#resBsp iframe'); if (f) f.style.height = e.data.qeH + 'px'; });
   const zeigeInfo = (g, o = {}) => { bspCheck(g); const K = (M.kg || {})[g.kg] || g.kg, n = g.teile ? g.teile.length : 1, L = $('resFakten'), D = $('resDeut'), u = g.umf; g.infoO = o; kartenLeeren(); $('resInfo').textContent = '';
     const gelb = [], rot = [];
     const zG = { zonen: (g.teile || [g]).flatMap(t => t.polys), kreise: (g.teile || [g]).map(t => [proben({ polys: t.polys })[0]]) }, alleP = (g.teile || [g]).flatMap(t => t.polys.flatMap(pg => pg[0]));
@@ -1060,7 +1061,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=4').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=5').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP]));
     lauf.then(([R, MD, BB]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
@@ -1081,7 +1082,7 @@ function start() {
         if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
       if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
-      Mk.zeige(box, Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), H, MD.D);
+      const EIN = Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D);
       requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch('kataster/kg.json').then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite

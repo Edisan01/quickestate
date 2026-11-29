@@ -1,0 +1,9 @@
+/* Rechner v4 (maske.js): Ergebnis oben, Gliederung 1–9 mit Regel-Nr. (R152, R156) */
+.qm{font-size:14px;line-height:1.35;margin-top:14px}.qm h3{font:700 17px/1.2 inherit;margin:0 0 6px}
+.qm-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0}.qm-top div{background:#03203D;color:#EFE6D6;padding:10px;border-radius:6px}.qm-top span{display:block;font-size:12.5px}.qm-top b{display:block;font-size:20px;margin:2px 0}.qm-top .qm-best{outline:3px solid #1b7a3a}
+.qm-emp{margin:6px 0}.qm-ein{display:flex;flex-wrap:wrap;gap:6px 14px;background:#fff3b0;padding:8px;border-radius:4px;margin:6px 0}.qm-ein label{white-space:nowrap}
+.qm-ein input{font:inherit;width:72px;padding:1px 4px;border:1px solid #c9a400;background:#fff}.qm-ein input.qm-fehler{border-color:#EB2F33;background:#fde3e3}
+.qm details{border-top:1px solid rgba(3,32,61,.15);padding:6px 0}.qm summary{cursor:pointer;font-weight:600}.qm table{width:100%;border-collapse:collapse;margin:6px 0}
+.qm td{padding:2px 4px;vertical-align:top}.qm td:nth-child(2){text-align:right;white-space:nowrap}.qm td.qm-r{text-align:right;font-size:11.5px;opacity:.7;white-space:nowrap}
+.qm tr.qm-gelb td:first-child,.qm-gelb{background:#fff3b0}.qm p.qm-gelb{padding:6px 8px;border-radius:4px;margin:6px 0}.qm tr.qm-rot td,.qm-rot{color:#EB2F33}.qm-or{background:#ffd9a8;padding:6px 8px;border-radius:4px}.qm-q{font-size:12px;opacity:.75;margin:8px 0 0}
+.qm-top .qm-sep{background:#4a5b6e}
