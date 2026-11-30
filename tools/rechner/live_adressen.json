@@ -1,6 +1,6 @@
 {
  "stand": "Live v429 grün, 30.11.2026 (Grundwerte, Quelle, Kopf, Hinweis Einlage); Kopf-Hinweis Fläche ab v430 (R193)",
- "version": 432,
+ "version": 433,
  "adressen": [
   { "adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²" },
   { "adresse": "Darwingasse 3", "soll": [2318354, 0, 962854], "quelle": "vektor", "kopf": "Grundstück 678/9 · 541 m²" },
