@@ -51,6 +51,7 @@ const z = v => v == null ? '–' : v.toLocaleString('de-AT'), kurz = t => t.leng
 console.log('Live-Prüfung ' + basis + ' · ' + (ver || 'Version nicht gelesen') + ' · Soll-Stand ' + L.stand + ' · ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC\n');
 console.log('| Adresse | Endkunde € | Investor € | Halten € | Quelle | Kopf | Hinweise | Konsole | Abrufe | Ergebnis |\n|---|---|---|---|---|---|---|---|---|---|');
 for (const x of zeilen) console.log('| ' + [x.A.adresse, ...(x.ist || [null, null, null]).map(z), (x.o && x.o.quelle) || '–', (x.o && x.o.kopf) || '–', ((x.o && x.o.hinweise) || []).map(kurz).join(' · ') || '–', (x.fehler || []).length, (x.abruf || []).length, x.rot.length ? 'ROT: ' + x.rot.join('; ') : 'grün'].join(' | ') + ' |');
+for (const x of zeilen) [...(x.fehler || []).map(f => 'Konsole: ' + f), ...(x.abruf || []).map(f => 'Abruf: ' + f)].forEach(f => console.log('  ' + x.A.adresse + ' · ' + f));   // Einzelheiten zu Konsole-Fehlern und fehlgeschlagenen Abrufen
 console.log('\n' + (rotN ? 'ROT: ' + rotN + ' von ' + zeilen.length + ' Adressen weichen ab' : 'GRÜN: ' + zeilen.length + ' von ' + zeilen.length + ' Adressen = Soll'));
 if (L.version && ver && !ver.includes('v=' + L.version)) console.log('Hinweis: Seite lädt ' + ver + ', Soll-Datei gilt für v=' + L.version);
 process.exit(rotN ? 1 : 0);

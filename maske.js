@@ -191,8 +191,8 @@ export function rechne(E, D, O = {}) {
   const nL = Math.max(...Rg.map(r => r.nV + r.tops.length)), Ebn = [];
   for (let L = 0; L < nL; L++) { const m = maske(L), fu = flaecheUmfang(m), ht = flaecheUmfang(m.filter(r => r.f.hof)); Ebn.push({ L, bgf: (fu.a - ht.a) * kF + ht.a, u: (fu.u - ht.u) * Math.sqrt(kF) + ht.u, m, dg: m.every(r => r.art === 'dg'), teilDG: m.some(r => r.art === 'dg'), bgfHof: ht.a, uHof: ht.u }); }
   if (P.dgFlaechen) { while (Ebn.length && Ebn[Ebn.length - 1].dg) Ebn.pop(); Ebn.forEach(e => { const v = flaecheUmfang(e.m.filter(r => r.art === 'voll')); e.bgf = v.a * kF; e.u = v.u; e.teilDG = false; }); P.dgFlaechen.forEach(a => Ebn.push({ L: Ebn.length, bgf: a, u: 0, m: [], dg: true, fix: true })); }
-  const maxV = Math.max(...Rg.map(r => r.nV)), ab3 = GB['GB-22'].ab_hauptgeschosse, liftBk = rs => { const nH = Math.max(...rs.map(r => r.nV)), oben = Math.max(...rs.map(r => r.nV + r.tops.length)); return P.liftImmer != null ? P.liftImmer : nH >= ab3 || oben - 1 > ab3 - 1; };   // § 111(1)(a) > 2 Hauptgeschoße · (b) Wohnungszugang > 2 Geschoße über dem Zugang (DG zählt)
-  const RgS = Rg.filter(r => !r.f.hof), RgH = Rg.filter(r => r.f.hof), lift = RgS.length ? liftBk(RgS) : false; RgH.forEach(r => { r.stiege = r.nV + r.tops.length > 1; r.lift = r.stiege && liftBk([r]); });
+  const maxV = Math.max(...Rg.map(r => r.nV)), ab3 = GB['GB-22'].ab_hauptgeschosse, abZ = GB['GB-22'].ab_geschosse_ueber_zugang, jeBk = GB['GB-22'].je_baukoerper, liftBk = rs => { const nH = Math.max(...rs.map(r => r.nV)), oben = Math.max(...rs.map(r => r.nV + r.tops.length)); return P.liftImmer != null ? P.liftImmer : nH >= ab3 || oben - 1 >= abZ; };   // § 111(1)(a) > 2 Hauptgeschoße · (b) Wohnungszugang > 2 Geschoße über dem Zugang (DG zählt)
+  const RgS = Rg.filter(r => !r.f.hof), RgH = Rg.filter(r => r.f.hof), lift = RgS.length ? liftBk(jeBk ? RgS : Rg) : false; RgH.forEach(r => { r.stiege = r.nV + r.tops.length > 1; r.lift = r.stiege && liftBk(jeBk ? [r] : Rg); });   // GB-22: je Baukörper (Wert je_baukoerper)
   w.geschosse = maxV; w.dg = Ebn.filter(e => e.dg).length; w.lift = lift; w.liftHof = RgH.map(r => ({ name: r.name, geschosse: r.nV, dg: r.tops.length, stiege: r.stiege, lift: r.lift }));
   const liftTxt = (RgS.length ? 'Straßentrakt ' + Math.max(...RgS.map(r => r.nV)) + ' Hauptgeschoße' + (RgS.some(r => r.tops.length) ? ' + DG' : '') + ': ' + (lift ? 'Pflicht' : 'kein Lift') : '') + RgH.map(r => ' · ' + r.name + ' ' + r.nV + ' Hauptgeschoß(e)' + (r.tops.length ? ' + DG' : '') + ': ' + (r.lift ? 'Pflicht' : 'kein Lift') + (r.stiege ? ', eigenes Stiegenhaus' : ', kein Stiegenhaus')).join('');
   rc('GB-22', 'ja', liftTxt); rc('R149', 'ja', 'je Baukörper: ' + liftTxt);
@@ -358,6 +358,7 @@ export function eingangEinfach(i) {
 /* R193 (E20 + E22 Eduard 30.11.): Vektor-Eintrag gilt für den Live-Bauplatz, wenn alle Plan-Grundstücke im Bauplatz enthalten sind – auch über 5 % Flächenabweichung (dann roter Hinweis).
    Gerechnet wird mit der Planfläche; die Grundbuchfläche ist nur Hinweis (über 2 % Abweichung gelb, in rechne()). */
 export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
+export const ZONE_OHNE_MIN = 0.05;   // R134 (FIX11, Aufsicht 30.11.): Fläche ohne Zonen-Layer zählt erst ab 5 % des Bauplatzes als „ohne Layer“ (100 % im Mittelwert, gelb)
 export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
   const k = String(kg).replace(/^0+/, ''), C = [];
   for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && b.gnr.every(n => gnr.includes(n))) C.push({ pd: d.pd, e: b });

@@ -1,10 +1,11 @@
 /* Eingang des Rechners aus einem paket.json (rechner_eingabe + Teile) und der Teil-Klasse der Zuordnung (trakt, g, g_bb1, ht_…).
    Nur allgemeine Felder, keine adressbezogenen Werte. */
+import { ZONE_OHNE_MIN } from '../../maske.js';
 const W = x => x && typeof x === 'object' && 'wert' in x ? x.wert : x, RZ = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }, KLEIN = 10;
 export function ausPaket(p, klass, zus = {}, BKMAX = {}) {   // BKMAX = Höchstmaße aus GB-06 (vom Aufrufer), nur zum Erkennen einer Planhöhe
   const re = p.rechner_eingabe, gs = p.grundstueck, E = { bauplatz: W(re.bauplatz_m2), abtretung: W(re.abtretung_m2) || 0, lage: re.lage, zone: W(re.stellplatz_zone) || null, umfang: W(gs.umfang_m), rampeMax: Math.max(W(gs.breite_m) || 0, W(gs.laenge_m) || 0),
     schutzzone: W(re.schutzzone) === 'ja', wohnzone: W(re.wohnzone) === 'ja', bausperre: !['keine', null, undefined].includes(W(re.bausperre)), fluegel: [], hof: { g: 0, gBB: 0, hoftrakt: [] }, dach: {}, p754Eingeschraenkt: !!(re.typ && re.typ.p75_4_eingeschraenkt), ...zus };
-  { const zz = [...new Set((re.teile || []).map(t => { const x = W(t.stellplatz_zone); return typeof x === 'number' ? x : /^keine/i.test(String(x || '')) ? 'ohne' : null; }).filter(x => x != null))].sort(); if (zz.length > 1) E.zonen = zz; }   // R134 (GB-46): mehrere berührte Zonen → Mittelwert; Teil ohne Zonen-Layer = 'ohne' (100 %)
+  { const zz = [...new Set((re.teile || []).map(t => { const x = W(t.stellplatz_zone); return typeof x === 'number' ? x : /^keine/i.test(String(x || '')) ? 'ohne' : null; }).filter(x => x != null))], dk = W(((gs.zonen || {}).stellplatz_pct)); if (typeof dk === 'number' && zz.length && !zz.includes('ohne') && 1 - dk / 100 >= ZONE_OHNE_MIN - 1e-9) zz.push('ohne'); zz.sort(); if (zz.length > 1) E.zonen = zz; }   // R134 (GB-46): mehrere berührte Zonen → Mittelwert; Teil ohne Zonen-Layer = 'ohne' (100 %)
   const fr = Object.fromEntries((re.fronten || []).map(f => [W(f.strasse), { laenge: W(f.laenge_m), sb: W(f.strassenbreite_m) }])), tr = [], GG = [], pz = [];
   re.teile.forEach((t, i) => { const k = klass[i], pt = p.teile[i] || {}, m2 = W(t.flaeche_m2) || 0, bk = RZ[W(t.bauklasse)] || null, h = W(t.hoehe_m), txt = pt.text_plan || '';
     const basis = { bk, planhoehe: h != null && bk && h !== BKMAX[bk] ? h : null, gv: /GV/.test(txt), schutzzone: W(t.schutzzone) === 'ja', egOhneWohnung: !!(t.erdgeschoss_keine_wohnung || t.erdgeschoss_strassenseitig), bauweise: W(t.bauweise) || null, vorbau: 'erlaubt' };

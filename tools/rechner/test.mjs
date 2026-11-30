@@ -15,6 +15,14 @@ export function wert(r, k) {   // benannter Wert aus dem Ergebnis
 const tol = (k, s) => /%$/.test(k) ? 0.006 : Number.isInteger(s) && Math.abs(s) > 5000 ? 1 : 0.0101;
 const GRUND = { geschosse: 'R112 (÷ 2,90 statt Kurs-Raster)', dg: 'R182 (DG 3,00 / oberstes 3,20) · R113', gh: 'R143 / GB-08', first: 'R113', erker: 'R148 / GB-14 (Erker überall wo erlaubt)', balkonJeGeschoss: 'GB-14 (⅔ über G) · R168 (Austritt)', wnfOb: 'R151 (errechnet) · R148', wnfObBalk: 'R151 · R148 · R168', wnf: 'R151 · R148 · R132', egNet: 'R151', egRest: 'R132 · R151 · R153', nfGesamt: 'R151 · R132', nfSumme: 'R151',
   we: 'R139 · R132 (EG Wohnen)', garNetto: 'R159 · R133 · R160 · GB-40 · GB-13', stplRech: 'R159 · R133', stpl: 'R159 · R133', pflicht: 'R145 · R134 / GB-18 (Zone)', abloese: 'R134 · GB-19', a10: 'GB-13 / R144 (15 %, 5 m²)', eck75: 'R157 / GB-09 · GB-10', trakt: '–', hof: '–', bauwerk: 'R154 (3.000 / 1.500 €)', baukosten: 'R154 · R175', nachhaltig: 'R155 (EHL) · R136 · R137 / GB-26' };
+if (process.argv[2] === 'gb') {   // Abgleich daten/gesetzbuch.json ↔ Gesetzbuch der Aufsicht (Quelle der Wahrheit, CLAUDE.md Pflicht-Ablauf): 0 Unterschiede
+  const q = J(process.argv[3] || HOME + 'GESETZBUCH.json'), r = J(R + '/daten/gesetzbuch.json'), u = [], S = o => JSON.stringify(o);
+  Object.keys({ ...q, ...r }).filter(k => k !== 'eintraege').forEach(k => { if (S(q[k]) !== S(r[k])) u.push('Kopf ' + k); });
+  const A = Object.fromEntries(q.eintraege.map(e => [e.id, e])), B = Object.fromEntries(r.eintraege.map(e => [e.id, e]));
+  Object.keys({ ...A, ...B }).forEach(id => { if (!A[id]) u.push(id + ': nur im Repo'); else if (!B[id]) u.push(id + ': fehlt im Repo'); else Object.keys({ ...A[id], ...B[id] }).forEach(k => { if (S(A[id][k]) !== S(B[id][k])) u.push(id + '.' + k); }); });
+  if (S(q.eintraege.map(e => e.id)) !== S(r.eintraege.map(e => e.id))) u.push('Reihenfolge der Einträge');
+  console.log('Gesetzbuch-Abgleich: ' + q.eintraege.length + ' ↔ ' + r.eintraege.length + ' Einträge · Unterschiede: ' + u.length); u.forEach(x => console.log('   ' + x)); process.exit(u.length ? 1 : 0);
+}
 if (process.argv[2] === 'kurs') {
   const K = J(process.argv[3] || HOME + 'rechner_test/kurs.json'); let fehler = 0, n = 0; const out = [], abw = [];
   for (const b of K.beispiele) {

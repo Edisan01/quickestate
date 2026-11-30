@@ -558,16 +558,20 @@
    "id": "GB-22",
    "schritt": "K12.8 Pflichten",
    "gesetz": "BO § 111 Aufzug",
-   "kern": "Personenaufzug bei mehr als 2 Hauptgeschoßen",
+   "kern": "Personenaufzug je Baukörper Pflicht bei (a) Neubau mit mehr als 2 Hauptgeschoßen oder (b) Wohngebäude mit Wohnungszugängen mehr als 2 Geschoße über/unter dem barrierefreien Zugang; ohne Pflicht kein Lift (Abs. 3: bis 2 barrierefreie Geschoße auch Hebeeinrichtung zulässig)",
    "werte": {
-    "ab_hauptgeschosse": 3
+    "ab_hauptgeschosse": 3,
+    "ab_geschosse_ueber_zugang": 3,
+    "je_baukoerper": true
    },
    "fundstelle": "BO § 111 idF LGBl. 61/2020",
    "stand": "in Kraft 14.10.2020",
    "regeln": [
-    "R149"
+    "R149",
+    "R133"
    ],
-   "reihenfolge": 32
+   "reihenfolge": 32,
+   "aenderung": "E17 Eduard 29.11. 22:40, Wortlaut § 111 Abs. 1 lit. a/b, Abs. 3 geprüft"
   },
   {
    "id": "GB-35",

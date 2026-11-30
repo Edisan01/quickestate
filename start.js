@@ -647,7 +647,7 @@ function start() {
       if (hq.ok) u.hq = hq.v;
       // Stellplatz-Zone § 50a WGarG (Eduard 29.11.): Anteil je Zone aus Punkten im Bauplatz. Nur Hinweis – gerechnet wird immer mit 100 % Pflicht.
       if (spz.ok) { const n = {}; P.forEach(p => { const f = spz.v.find(f => drin(f, p)); if (f) n[f.properties.ZONE] = (n[f.properties.ZONE] || 0) + 1; });
-        const t = Object.values(n).reduce((a, b) => a + b, 0); u.spZone = t ? Object.keys(n).sort().map(z => ({ zone: +z, anteil: n[z] / t })) : null; }
+        const t = Object.values(n).reduce((a, b) => a + b, 0); u.spZone = t ? Object.keys(n).sort().map(z => ({ zone: +z, anteil: n[z] / t })) : null; u.spOhne = t && P.length ? (P.length - t) / P.length : 0; }   // R134: Anteil der Punkte ohne Zonen-Layer
       return u; });
     umfC.set(key, pr); pr.catch(() => umfC.delete(key)); return pr; }
   /* ── Planbild-Leser (übernommen aus Rechner v204, Messtest 26.10.2026: Straßenbreite ±0,3 m) ──────────────────────────────────────────
@@ -1063,7 +1063,7 @@ function start() {
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = Promise.all([import('./maske.js?v=13'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=14'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
@@ -1081,7 +1081,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=13').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=14').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
@@ -1102,7 +1102,8 @@ function start() {
       if (st.n > 2) H.push(st.n + ' Widmungen im Grundstück – nur Straßentrakt + ein Hof gerechnet');
       if (/GV/.test(st.kl)) H.push('Geschäftsviertel: EG als Geschäft gerechnet');
       if (u.schutz) H.push('Schutzzone: Abbruch und Erker mit MA 19 klären');
-      const spz = u.spZone && u.spZone.length ? u.spZone.slice().sort((a, b) => b.anteil - a.anteil) : null; if (spz && spz.length > 1) H.push('Stellplatz-Zonen ' + spz.map(x => x.zone).join('/') + ' gemischt – gerechnet mit dem Mittelwert der Prozentsätze (§ 50a Abs. 4 WGarG)');   // R134, GB-46
+      const spz = u.spZone && u.spZone.length ? u.spZone.slice().sort((a, b) => b.anteil - a.anteil) : null; const spOhne = !!spz && u.spOhne >= Mk.ZONE_OHNE_MIN, spL = spz ? spz.map(x => x.zone).concat(spOhne ? ['ohne'] : []) : null;   // R134 FIX11: Punkte ohne Zonen-Layer ab 5 % der Fläche = „ohne Layer“ (100 %)
+      if (spL && spL.length > 1) H.push('Stellplatz-Zonen ' + spL.map(x => x === 'ohne' ? 'Teil ohne Zonen-Layer (100 %)' : x).join(' / ') + ' gemischt – gerechnet mit dem Mittelwert der Prozentsätze (§ 50a Abs. 4 WGarG)');   // R134, GB-46
       const bezM = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], tiefeM = R.tiefe && R.tiefe.tiefe || 0;
       if (!tiefeM) { box.innerHTML = '<p class="g-cx">Rechnung: Trakttiefe im Plan nicht gelesen – wird geprüft, keine Rechnung.</p>'; return; }
       if (BB.status === 'ok') { const B1 = BB.liste.filter(b => b.anteil > 0), off = BB.liste.some(b => b.anteil == null), nE = B1.filter(b => !Mk.bbWirkt(b) && (b.wk || []).some(w => w.feld !== 'nur_hinweis'));
@@ -1110,7 +1111,7 @@ function start() {
         if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
       if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
-      const EIN = Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spz ? spz.map(x => x.zone) : null, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D);
+      const EIN = Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D);
       requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch('kataster/kg.json').then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite
