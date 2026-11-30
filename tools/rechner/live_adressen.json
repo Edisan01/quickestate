@@ -1,6 +1,6 @@
 {
- "stand": "Live v434 grün, 30.11.2026 (7 Adressen PD 8166); ab v435: Darwingasse 2–10 (PD 6832, Raster-Weg, Feldvergleich R201) und Darwingasse 13–25 (Anzeige je Teil, R202)",
- "version": 435,
+ "stand": "Live v435 grün, 30.11.2026 (20 Adressen); ab v436: R203 Vektor-Plan grün, Hof-Bauteil nur aus Stadt-Daten mitgerechnet (Darwingasse 6, 8), Darwingasse 35 neu",
+ "version": 436,
  "hinweis_wahrheit": "„wahrheit“ / „anzeige“ = Eduards Prüfwerte (wahrheit_darwingasse: pruefwerte.jsonl bestaetigt, anzeige_pruefung_3011.jsonl) – Testwerte nur zum Vergleich im Live-Skript, nie Quelle für Leser oder Rechner",
  "adressen": [
   {"adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²"},
@@ -10,11 +10,11 @@
   {"adresse": "Alliiertenstraße 12", "soll": [5141738, 496892, 2031542], "quelle": "vektor", "kopf": "Grundstück 3115/6 · 736 m²"},
   {"adresse": "Am Tabor 2", "soll": [0, 0, 0], "quelle": "vektor", "kopf": "Grundstück 674 · 679 m²", "hinweis": ["ohne Kursbeispiel"]},
   {"adresse": "Springergasse 22", "soll": [1414213, 0, 664882], "quelle": "vektor", "kopf": "Grundstück 660/4 · 360 m²"},
-  {"adresse": "Darwingasse 2", "soll": [1881868, 0, 711425], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": null, "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 105}]}},
-  {"adresse": "Darwingasse 4", "soll": [1101372, 0, 531370], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 147}]}},
-  {"adresse": "Darwingasse 6", "soll": [854953, 0, 417673], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 186}, {"w": "W II g", "m2": 77}]}},
-  {"adresse": "Darwingasse 8", "soll": [834438, 0, 419676], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "W II g", "m2": 90}, {"w": "G", "m2": 191}]}},
-  {"adresse": "Darwingasse 10", "soll": [958986, 0, 519963], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 168}]}},
+  {"adresse": "Darwingasse 2", "soll": [1881868, 0, 711425], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "wahrheit": {"widmungTrakt": null, "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 105}]}},
+  {"adresse": "Darwingasse 4", "soll": [1101372, 0, 531370], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 147}]}},
+  {"adresse": "Darwingasse 6", "soll": [1055462, 0, 556228], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 186}, {"w": "W II g", "m2": 77}]}},
+  {"adresse": "Darwingasse 8", "soll": [1086520, 0, 570789], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "W II g", "m2": 90}, {"w": "G", "m2": 191}]}},
+  {"adresse": "Darwingasse 10", "soll": [958986, 0, 519963], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 168}]}},
   {"adresse": "Darwingasse 13", "soll": [1060164, 0, 413311], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0, "bauweise": "g"}, {"teil": "Hof", "plantext": "W GV I 4,5 m g", "hoehe_m": 4.5, "bauweise": "g"}]},
   {"adresse": "Darwingasse 14", "soll": [7400037, 1229926, 3112248], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "anzeige": [{"teil": "Trakt (Front + um die Ecke)", "plantext": "W IV g", "bauweise": "g"}, {"teil": "Hof", "plantext": "W GV I 4,5 m g", "hoehe_m": 4.5, "bauweise": "g"}]},
   {"adresse": "Darwingasse 15", "soll": [3125660, 245354, 1387602], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0, "bauweise": "g"}, {"teil": "Hof", "plantext": "W GV I 4,5 m g", "hoehe_m": 4.5, "bauweise": "g"}]},
@@ -22,6 +22,7 @@
   {"adresse": "Darwingasse 19", "soll": [1714785, 0, 732892], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof links", "plantext": "G BB"}, {"teil": "Hof rechts", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
   {"adresse": "Darwingasse 21", "soll": [2148190, 0, 956159], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 16.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
   {"adresse": "Darwingasse 23", "soll": [1587025, 0, 841115], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
-  {"adresse": "Darwingasse 25", "soll": [2884312, 300517, 1327581], "quelle": "vektor", "anzeige": [{"teil": "Trakt (Eck, beide Fronten)", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]}
+  {"adresse": "Darwingasse 25", "soll": [2884312, 300517, 1327581], "quelle": "vektor", "anzeige": [{"teil": "Trakt (Eck, beide Fronten)", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
+  {"adresse": "Darwingasse 35", "soll": [3104317, 326572, 1387823], "quelle": "vektor", "anzeige": [{"teil": "Trakt Fugbachgasse", "plantext": "W IV 18 m g", "hoehe_m": 18, "bauweise": "g"}, {"teil": "Trakt Darwingasse", "plantext": "W IV 18 m g", "trakttiefe_m": 14.0, "hoehe_m": 18, "bauweise": "g"}, {"teil": "Hof", "plantext": "G"}]}
  ]
 }

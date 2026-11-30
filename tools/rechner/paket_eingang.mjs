@@ -34,6 +34,9 @@ export const klassen = z => z.teile.map(s => (s.match(/→ (\w+) \(/) || [])[1])
 export function teileAnzeige(p) {
   return (p.teile || []).map(t => { const pr = String(W(t.prozent) || ''), pz = (pr.match(/\[?\s*\d+\s*%\s*\]?/) || [])[0] || null, bb = W(t.bb), fl = t.fluegel || [];
     const o = { name: W(t.name), rolle: W(t.rolle), text: W(t.text_plan) || null, m2: W(t.m2), ampel: W(t.ampel) || null };
+    if (W(t.bk)) o.bk = W(t.bk); if (/\d/.test(String(W(t.hoehe_plan) || '')) && W(t.hoehe_m) != null) o.hoehe = W(t.hoehe_m);   // R204: Höhe in m steht im Plantext
+    if (o.ampel !== 'gruen' && W(t.ampel_grund)) o.grund = W(t.ampel_grund); if (W(t.stadt_code_unter_teil) || W(t.m2_stadt) != null) o.stadt = { code: W(t.stadt_code_unter_teil) || null, m2: W(t.m2_stadt) != null ? W(t.m2_stadt) : null };   // R203: Stadt-Daten nur Kontrolle
+    if (Array.isArray(t._ringe) && t._ringe.length) o._ringe31256 = t._ringe;   // Umriss des Teils im Plan (EPSG:31256) – vektor_bauen rechnet in Länge/Breite um
     if (pz) { o.proz = pz.replace(/\s+/g, ' ').trim(); if (t.bebaubar_max_m2 != null) o.bebMax = W(t.bebaubar_max_m2); }
     if (Array.isArray(bb) && bb.length) o.bb = bb.map(b => b.nr).filter(Boolean);
     if (o.rolle === 'Trakt') o.tiefe = fl.map(f => { const z = f.planzahl_m, plan = z && W(z) && z.ampel === 'gruen'; return { strasse: W(f.strasse) || null, m: plan ? W(z) : W(f.tiefe_senkrecht_m), plan: !!plan }; }).filter(x => x.m != null);

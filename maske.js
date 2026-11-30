@@ -120,7 +120,7 @@ export function rechne(E, D, O = {}) {
   const abtr = E.abtretung || 0, BP = Math.max((E.bauplatz || 0) - abtr, 0); w.bauplatz = BP;
   rc('GB-04', abtr ? 'ja' : 'nein', abtr ? 'Abtretung ' + abtr.toFixed(2) + ' m² abgezogen' : 'keine Abtretung'); z(2, 'Bauplatz nach Abtretung' + (E.masse === 'vektor' ? ' (Planfläche)' : ''), BP, 'GB-04 R65' + (E.masse === 'vektor' ? ' R193' : ''));
   // R201 (Eduard 30.11.): Werte aus Raster-/Scan-Leser oder nur aus den Stadt-Daten = GELESEN bzw. ein Beleg → nie Tatsache: Grundwert gelb „unsicher – Plan prüfen“; Widerspruch → rot, Teil nicht im Grundwert
-  if (!kurs && E.r201) { w.unsicher = E.r201.unsicher || []; z(1, 'Grundwert unsicher – Plan prüfen: ' + w.unsicher.join(' · '), '', 'R201', 'gelb'); (E.r201.widerspruch || []).forEach(x => { rot.push(x); z(2, 'Widerspruch: ' + x, '', 'R201', 'rot'); }); rc('R201', 'ja', 'gelesen, nicht bestätigt' + ((E.r201.widerspruch || []).length ? '; Widerspruch im Hof (rot)' : '')); } else rc('R201', 'nein', kurs ? 'Kurs-Modus' : 'Maße und Widmung aus dem Vektor-Plandokument (Planzahlen)');
+  if (!kurs && E.r201) { w.unsicher = E.r201.unsicher || []; z(1, 'Grundwert unsicher – Plan prüfen: ' + w.unsicher.join(' · '), '', 'R201', 'gelb'); (E.r201.widerspruch || []).forEach(x => { rot.push(x); z(2, 'Widerspruch: ' + x, '', 'R201', 'rot'); }); (E.r201.hinweis || []).forEach(x => { gelb.push(x); z(2, x, '', 'R201', 'gelb'); }); (E.fluegel || []).filter(f => f.nurStadt).forEach(f => { const t = f.name + ': ' + Math.round(f.front * f.tiefe) + ' m² – nur aus den Stadt-Daten, im Plan nicht gelesen; mitgerechnet (Form angenommen)'; gelb.push(t); z(2, t, '', 'R201 R116', 'gelb'); }); rc('R201', 'ja', 'gelesen, nicht bestätigt' + ((E.r201.widerspruch || []).length ? '; Widerspruch im Hof (rot)' : '')); } else rc('R201', 'nein', kurs ? 'Kurs-Modus' : 'Maße und Widmung aus dem Vektor-Plandokument (Planzahlen)');
   if (E.einlage) { z(2, 'Einlage umfasst weitere Bauplätze (' + Math.round(E.einlage.weitereM2) + ' m² in ' + E.einlage.weitere + ' weiteren Plan-Bauplätzen; Einlage laut Grundbuch ' + Math.round(E.einlage.m2) + ' m²) – gerechnet nur der Bauplatz dieser Hausnummer', E.bauplatz, 'R197'); rc('R197', 'ja', 'Bauplatz der Hausnummer ' + E.bauplatz + ' m² von Einlage ' + Math.round(E.einlage.m2) + ' m²'); rc('R193', 'ja', 'Planfläche; Flächenvergleich entfällt (Einlage mit mehreren Bauplätzen, R197)'); w.einlage = E.einlage; }
   else if (E.grundbuch != null) { rc('R197', 'nein', 'Einlage = ein Plan-Bauplatz'); const q = Math.abs(E.grundbuch - E.bauplatz) / E.bauplatz, ab = q > FLAECHE_GELB, gross = q > VEKTOR_TOL;   // R193: gerechnet mit der Planfläche; über 2 % gelb, über 5 % rot
     z(2, 'Grundbuchfläche (nur Hinweis)' + (gross ? ' – Fläche weicht ' + pz(q) + ' % ab – prüfen' : ab ? ' – weicht mehr als 2 % von der Planfläche ' + E.bauplatz.toFixed(2) + ' m² ab' : ''), E.grundbuch, 'R193', gross ? 'rot' : ab ? 'gelb' : '');
@@ -357,6 +357,13 @@ export function eingangEinfach(i) {
     fluegel: [{ name: 'Straße', front: i.front, tiefe: i.tiefe, bk: i.bk, sb: i.sb || null, gv: !!i.eg_gv, schutzzone: !!i.schutzzone, bauweise: 'g' }],
     hof: { g: Math.max(i.grund - tr - bbAus, 0), gBB: bbAus }, dach: i.dach || {} };
 }
+/* (a) Aufsicht 30.11. 19:30: Hof-Bauteil, den nur die Stadt-Daten zeigen (eigene Stadt-Fläche im Hof), wird gelb „nur Stadt-Daten“ mitgerechnet (R116 Maximum, R201 ein Beleg).
+   Fläche und Bauklasse aus der Stadt-Fläche; Form unbekannt → Quadrat gleicher Fläche (wie paket_eingang ohne Maße). Mindert die G-Fläche des Hofs. */
+export function hofAusStadt(E, teile) {
+  for (const h of teile || []) { if (!(h.m2 > 0) || !h.bk) continue; const s = Math.sqrt(h.m2);
+    E.fluegel.push({ name: 'Hof ' + h.code + ' (nur Stadt-Daten)', hof: true, frei: true, front: s, tiefe: s, bk: h.bk, gv: !!h.gv, bauweise: null, nurStadt: true }); E.hof.hoftrakt = (E.hof.hoftrakt || []).concat([{ bk: h.bk, gv: !!h.gv, flaeche: h.m2 }]); E.hof.g = Math.max(E.hof.g - h.m2, 0); }
+  return E;
+}
 /* R193 (E20 + E22 Eduard 30.11.): Vektor-Eintrag gilt für den Live-Bauplatz, wenn alle Plan-Grundstücke im Bauplatz enthalten sind – auch über 5 % Flächenabweichung (dann roter Hinweis).
    Gerechnet wird mit der Planfläche; die Grundbuchfläche ist nur Hinweis (über 2 % Abweichung gelb, in rechne()). */
 export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
@@ -368,14 +375,27 @@ export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
   // R197 Bauplatz je Hausnummer (GRUNDREGEL Eduard 25.11.): mehrere Plan-Bauplätze in der Grundbuch-Einlage → nur der mit der eingegebenen Hausnummer, nie ein beliebiger; sonst Raster-Leser
   const A = C.filter(c => adresse && (c.e.adressen || []).includes(adresse)); if (A.length !== 1) return null;
   return { ...A[0], einlage: { m2: flaeche, weitere: C.length - 1, weitereM2: C.filter(c => c !== A[0]).reduce((a, c) => a + c.e.m2, 0) } }; }
-/* R202 (Eduard 30.11. 19:03): Kopf-Zeilen je Teil aus dem Vektor-Eintrag – voller Planinhalt, jeder Teil einzeln; Straßentrakt mit Trakttiefe.
-   Status grün = Plantext (Vektor) und Stadt-Code stimmen überein (2 Belege, Ampel des Pakets), sonst gelb (1 Beleg). */
-export function planZeilen(b) {
-  const de = (v, n = 2) => Number(v).toLocaleString('de-AT', { minimumFractionDigits: n, maximumFractionDigits: n }), T = (b && b.teile) || [], nTr = T.filter(t => t.rolle === 'Trakt').length;
-  return T.map(t => { const zus = [], str = t.rolle === 'Trakt';
-    if (str && t.tiefe && t.tiefe.length) { const gl = t.tiefe.every(x => x.m === t.tiefe[0].m && x.plan === t.tiefe[0].plan); zus.push('Trakttiefe ' + (gl ? de(t.tiefe[0].m) + ' m' + (t.tiefe[0].plan ? '' : ' (gemessen)') : t.tiefe.map(x => (x.strasse ? x.strasse + ' ' : '') + de(x.m) + ' m' + (x.plan ? '' : ' (gemessen)')).join(' · '))); }
-    if (t.m2 != null) zus.push(de(t.m2, 0) + ' m²'); if (t.proz && t.bebMax != null) zus.push('höchstens ' + de(t.bebMax, 1) + ' m² bebaubar'); if (t.bb && t.bb.length && !t.bb.every(n => (t.text || '').includes(n))) zus.push(t.bb.join(', '));
-    return { titel: str ? (nTr > 1 ? 'Straßentrakt ' + t.name : 'Straßentrakt') : t.rolle === 'Hof' ? t.name : t.rolle === 'Straßengrund' ? 'Straßengrund (vor der Baulinie)' : t.name, wert: t.text ? t.text + (t.proz ? ' ' + t.proz : '') : t.rolle === 'Straßengrund' ? 'kein Bauplatz' : 'nicht gelesen', zusatz: zus.join(' · '), status: !t.text && t.rolle !== 'Straßengrund' ? 'gelb' : t.ampel === 'gruen' ? 'gruen' : 'gelb', rolle: t.rolle, tiefe: str ? t.tiefe || [] : null, proz: t.proz || null, bebMax: t.bebMax != null ? t.bebMax : null }; });
+/* R202 / R203 / R204 (Eduard 30.11.): Kopf-Zeilen je Teil aus dem Vektor-Eintrag – voller Planinhalt, jeder Teil einzeln; bei Ecken je Front eine Zeile mit vollem Plantext und Trakttiefe.
+   R203: Was im Vektor-Plandokument steht, IST der Plan (amtlich) → grün. Stadt-Daten sind nur Kontrolle: Abweichung als Hinweis „Differenz zu Stadt-Daten“, Ampel bleibt grün.
+   Gelb nur, was gemessen ist (Trakttiefe ohne Planzahl) oder fehlt. R204: Höhe in m im Plantext = Höhenbeschränkung (statt Bauklassen-Höchstmaß aus GB-06).
+   opt.bkMax = Höchstmaße je Bauklasse (GB-06), opt.hoehen = Flügel der Rechnung ({ name, gh, grund, hof }) für die Höhe im Kopf. */
+const PLAN_WORT = { W: 'Wohngebiet', GB: 'Gemischtes Baugebiet', GV: 'Geschäftsviertel (Erdgeschoß Geschäft)', G: 'gärtnerische Ausgestaltung (nicht bebaubar)', g: 'geschlossene Bauweise', o: 'offene Bauweise', gk: 'gekuppelte Bauweise', ogk: 'offene oder gekuppelte Bauweise', gr: 'Gruppenbauweise' };
+export function planZeilen(b, opt = {}) {
+  const de = (v, n = 2) => Number(v).toLocaleString('de-AT', { minimumFractionDigits: n, maximumFractionDigits: n }), T = (b && b.teile) || [], nTr = T.filter(t => t.rolle === 'Trakt').length, RZ = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }, HO = opt.hoehen || [], out = [];
+  const erkl = t => { const L = []; (t.text || '').split(/\s+/).forEach(w => { if (PLAN_WORT[w]) L.push(w + ' = ' + PLAN_WORT[w]); else if (RZ[w]) L.push(w + ' = Bauklasse ' + w); else if (/^BB\d*$/.test(w)) L.push(w + ' = Besondere Bestimmung laut Textteil des Plandokuments'); });
+    if (t.hoehe != null) L.push(de(t.hoehe, t.hoehe % 1 ? 1 : 0) + ' m = höchste zulässige Gebäudehöhe (Höhenbeschränkung)'); if (t.proz) L.push(t.proz + ' = höchstens dieser Anteil des Teils darf bebaut werden'); return L.join(' · '); };
+  for (const t of T) { const str = t.rolle === 'Trakt', zus = [], hin = [];
+    const bkM = opt.bkMax && t.bk ? opt.bkMax[RZ[t.bk]] : null; if (t.hoehe != null && bkM != null && t.hoehe < bkM) zus.push('Gebäudehöhe höchstens ' + de(t.hoehe, t.hoehe % 1 ? 1 : 0) + ' m (statt ' + de(bkM, 0) + ' m laut BK ' + t.bk + ')');   // R204
+    if (t.m2 != null) zus.push(de(t.m2, 0) + ' m²' + (str && t.tiefe && t.tiefe.length > 1 ? ' (Trakt gesamt)' : '')); if (t.proz && t.bebMax != null) zus.push('höchstens ' + de(t.bebMax, 1) + ' m² bebaubar'); if (t.bb && t.bb.length && !t.bb.every(n => (t.text || '').includes(n))) zus.push(t.bb.join(', '));
+    if (t.grund && /Stadt|Beleg/.test(t.grund)) hin.push('Differenz zu Stadt-Daten: ' + (t.stadt && t.stadt.code ? 'Stadt-Fläche „' + t.stadt.code + '“' + (t.stadt.m2 != null ? ' ' + de(t.stadt.m2, 0) + ' m²' : '') : 'keine eigene Stadt-Fläche') + ' – der Plan gilt');   // R203: nur Hinweis
+    const basis = { wert: t.text ? t.text + (t.proz ? ' ' + t.proz : '') : t.rolle === 'Straßengrund' ? 'kein Bauplatz' : 'nicht gelesen', rolle: t.rolle, proz: t.proz || null, bebMax: t.bebMax != null ? t.bebMax : null, hoehe: t.hoehe != null ? t.hoehe : null, erklaerung: erkl(t), ring: t.ring || null };
+    const hoehe = name => { const f = HO.find(x => x.name === name && !!x.hof === !str) || (str && HO.filter(x => !x.hof).length === 1 ? HO.find(x => !x.hof) : null); return f && f.gh != null && !(t.hoehe != null && bkM != null && t.hoehe < bkM && Math.abs(f.gh - t.hoehe) < 0.005) ? 'Gebäudehöhe ' + (str ? 'an der Straße ' : '') + 'höchstens ' + de(f.gh) + ' m' + (f.grund ? ' (' + f.grund + ')' : '') : null; };   // (f) Höhe aus Bauklasse / § 75(4) / Planhöhe wie in der Rechnung
+    if (str && t.tiefe && t.tiefe.length > 1) {   // Ecke / mehrere Fronten: je Front voller Plantext + Trakttiefe (Darwingasse 35)
+      t.tiefe.forEach(x => { const h = hoehe(x.strasse); out.push({ ...basis, titel: 'Straßentrakt ' + (nTr > 1 ? t.name + ' ' : '') + (x.strasse || ''), zusatz: ['Trakttiefe ' + de(x.m) + ' m', ...zus, h].filter(Boolean).join(' · '), status: t.text ? 'gruen' : 'gelb', tiefe: [x], gemessen: x.plan ? null : 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl an dieser Front', hinweise: hin }); });
+    } else { const x = str && t.tiefe && t.tiefe[0], h = hoehe(t.name);
+      out.push({ ...basis, titel: str ? (nTr > 1 ? 'Straßentrakt ' + t.name : 'Straßentrakt') : t.rolle === 'Hof' ? t.name : t.rolle === 'Straßengrund' ? 'Straßengrund (vor der Baulinie)' : t.name, zusatz: [x ? 'Trakttiefe ' + de(x.m) + ' m' : null, ...zus, h].filter(Boolean).join(' · '),
+        status: !t.text && t.rolle !== 'Straßengrund' ? 'gelb' : 'gruen', tiefe: str ? t.tiefe || [] : null, gemessen: x && !x.plan ? 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl' : null, hinweise: hin }); } }
+  return out;
 }
 export function vektorGrund(V, kg, gnr, flaeche) { const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
   for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
