@@ -968,7 +968,9 @@ function start() {
       /* Eduard 23.11. (Pflichtprüfung P1/P2, Linzer Straße 22: Hof 4,5 m statt BK I 9 m, Hof hinten W III 15 m): Höhe in m steht nur im Plan */
       ch.push({ k: 'Höhe ?', t: 'Höhe laut Plan', e: 'Im Plan kann eine eigene Meterzahl stehen (z. B. 4,5 m oder 15 m) – sie gilt vor der Bauklasse. Eine Stadt-Zone kann außerdem mehrere Planbereiche mit verschiedener Höhe enthalten. Für diese Adresse noch nicht gelesen.' });
       const hofU = /^Hof/.test(z.vor || '');   /* Eduard 18.11.: Hof nur aus Stadt-Daten – G, Bauweise, Höhe stehen nur im Plan → grau + Hinweis */
-      k1.append(zeile(hofU ? '#8A94A6' : '#2F6FC4', 'Widmung ' + n, ((KLN[z.kl] || z.kl) + ' ' + bkT).trim(), hofU ? 'laut Stadt-Daten · ob G (Garten), Bauweise, Höhe: nur im Plan, noch nicht gelesen' : WTXT[z.kl].split(' – ')[0] + ' · Höhe in m und Bauweise: nur im Plan, noch nicht gelesen', { zonen: z.zz.zonen, clip: z.zz.clip, kreise: [], farbe: 'b' }, ch)); });
+      /* R201 (Eduard 30.11.): Stadt-Widmung ist generalisiert (M18) und ohne zweiten Beleg aus dem Plan nie Tatsache → gelb „nicht bestätigt“; Stadt-Fläche im Hof ist keine „Widmung Hoffläche“ */
+      const m2T = z.m2 != null ? ' · ' + Math.round(z.m2).toLocaleString('de-AT') + ' m² im Grundstück' : '';
+      k1.append(zeile('#C58A0B', hofU ? 'Stadt-Fläche im ' + n.replace(/^Hoffläche/, 'Hof') + ' (nicht bestätigt)' : 'Widmung ' + n + ' (nicht bestätigt)', ((KLN[z.kl] || z.kl) + ' ' + bkT).trim(), hofU ? 'laut Stadt-Daten (generalisiert)' + m2T + ' · ob dort G (Garten) oder Bauland gilt, steht nur im Plan – nicht gelesen' : 'laut Stadt-Daten (generalisiert)' + m2T + ' · im Plan nicht bestätigt; Höhe in m und Bauweise nicht gelesen', { zonen: z.zz.zonen, clip: z.zz.clip, kreise: [], farbe: 'b' }, ch)); });
     const k2c = el('div', 'q-card q-mehr'); wrap.append(k2c); checkZeilen(k2c, g.umf || {});
     const pd = zeile('#8A94A6', 'Plandokument', 'wird abgefragt …', 'Festsetzung der Stadt Wien', null, null, 'Das Plandokument enthält den Plan und die textlichen Bestimmungen (Besondere Bestimmungen). Die Nummer kommt direkt von der Stadt Wien.'); k1.append(pd);
     const pt = M.pt || (g.polys && g.polys[0] && g.polys[0][0][0]); if (!pt) { pd.remove(); return; }
@@ -1004,6 +1006,7 @@ function start() {
         const plE = PL && (g.teile || [g]).map(t => PL[t.kg + '_' + t.gnr]).find(Boolean);   // Planleser vorhanden → Widmung steht im Steckbrief, nicht doppelt
         const sZ = [];   // neuer Steckbrief auch ohne Planleser (Eduard 18.11.): Widmung + Bauklasse je Teil aus den Stadt-Daten
         if (Z[0]) { const w0 = Z[0].w; g._st = { kl: widKl(w0), bk: +(String(w0.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0, n: Z.length }; }   // Straßentrakt für die Maske (Eduard 29.11.)
+        g._stZ = Z.map((z, zi) => { const kl = widKl(z.w), bk = +(String(z.w.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0; return { code: kl ? ((KLN[kl] || kl) + ' ' + (ROEM[bk] || '')).trim() : 'kein Bauland', bauland: !!kl, m2: z.schnitt_m2 != null ? Math.round(z.schnitt_m2 * 10) / 10 : null, trakt: z.front || (nFront === 0 && zi === 0) }; });   // R201: Stadt-Flächen im Bauplatz (generalisiert) mit Verschnitt-m²
         if (!plE) Z.forEach((z, zi) => { const w = z.w, kl = widKl(w), bk = +(String(w.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0, h = BKH[bk];
           const nH = Z.length - nFront, hi = zi - nFront;
           const vor = Z.length < 2 ? '' : !LESER_TEST ? (zi === 0 ? 'Straßentrakt: ' : Z.length === 2 ? 'Hof: ' : Z.length === 3 ? (zi === 1 ? 'Hof vorne: ' : 'Hof hinten: ') : 'Hof ' + zi + ': ')
@@ -1011,7 +1014,7 @@ function start() {
           const bkT = bk === 6 ? 'Bauklasse VI: über 26 m hoch.' : h ? 'Bauklasse ' + ROEM[bk] + ': höchstens ' + h[0] + ' m hoch (ca. ' + h[1] + ' Geschosse) – im Detailplan kann eine niedrigere Grenze stehen.' : '';
           const gross1 = t => t.charAt(0).toUpperCase() + t.slice(1), zz = { zonen: z.geo ? fPolys(z.geo) : [], clip: g.polys };
           if (!kl) { L.append(karte('rot', vor + (w.WIDMUNG_TXT || w.WIDMUNGSKLASSE_TXT || 'Kein Bauland'), 'Kein Bauland – hier darf grundsätzlich nicht gebaut werden.', 'Grünland, Parks, Wald, Verkehrsflächen und ähnliche Widmungen sind kein Bauland. Bauen ist dort nur in Ausnahmen erlaubt.', zz)); if (zi === 0) rot.push('Laut Flächenwidmung kein Bauland.'); }
-          else if (LESER_TEST) sZ.push({ vor: vor.replace(/: $/, ''), kl, bk, h, w, zz })
+          else if (LESER_TEST) sZ.push({ vor: vor.replace(/: $/, ''), kl, bk, h, w, zz, m2: z.schnitt_m2 })
           else L.append(karte('', vor + WTXT[kl].split(' – ')[0], gross1(WTXT[kl].split(' – ')[1]) + (bkT ? ' ' + bkT : '') + (widGF(w) ? ' Rund zwei Drittel der neuen Wohnungen müssen geförderter Wohnbau sein.' : ''), 'Amtlich: „' + (w.WIDMUNG_TXT || w.WIDMUNG) + '“. Die Bauklasse legt die Höhe fest (Wiener Bauordnung § 75). Im Detailplan kann zusätzlich eine eigene Höchstgrenze stehen, z. B. „14m“ – die gilt dann. Das lesen wir im nächsten Schritt aus.', zz));
           if (kl && !h && bk !== 6) gelb.push('Bauklasse nicht ablesbar – bitte im Plan prüfen.'); });
         if (sZ.length) { stadtSteck(g, L, sZ); gelb.push('Plan noch nicht geprüft: Widmung und Bauklasse kommen aus den Stadt-Daten. Ob im Hof G (Garten) gilt, welche Bauweise und Höhe, steht nur im Plan – für diese Adresse noch nicht gelesen.'); }
@@ -1063,7 +1066,7 @@ function start() {
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = Promise.all([import('./maske.js?v=16'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=17'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
@@ -1081,7 +1084,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=16').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=17').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
@@ -1096,6 +1099,9 @@ function start() {
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
       const abtr = R && R.abtr && R.abtr.flaeche ? R.abtr.flaeche : 0, front = R && R.front ? R.front.laenge || 0 : 0;
       const H = ['Widmung ' + (KLN[st.kl] || st.kl) + ' ' + ROEM[st.bk] + ' aus Stadt-Daten, Plan nicht geprüft', 'Hof als G (unterbaubar) angenommen'];
+      // R201: Raster-/Scan-Weg = GELESEN bzw. ein Beleg → Grundwert unsicher; Stadt-Bauland im Hof ↔ Annahme „Hof = G“ = Widerspruch (rot, Hof-Teil nicht im Grundwert)
+      const hofSt = (g._stZ || []).filter(x => !x.trakt && x.bauland), r201 = { unsicher: ['Widmung und Bauklasse nur aus den Stadt-Daten (generalisiert), im Plan nicht gelesen', 'Bauweise und Höhe in m nicht gelesen', 'Trakttiefe und Straßenbreite gemessen (Rasterbild), keine Planzahl'], widerspruch: hofSt.length ? ['Hof: gerechnet als G (unbebaut), die Stadt-Daten zeigen dort ' + hofSt.map(x => x.code + (x.m2 != null ? ' (' + Math.round(x.m2) + ' m²)' : '')).join(' und ') + ' – Hof-Teil nicht im Grundwert, Plan prüfen'] : [] };
+      box.dataset.felder = JSON.stringify({ widmungTrakt: { wert: ((KLN[st.kl] || st.kl) + ' ' + ROEM[st.bk]).trim(), bauweise: null, beleg: 'stadt', status: 'gelb' }, trakttiefe: { wert: rast.tiefe, beleg: 'raster gemessen', status: 'gelb' }, hofRechnung: { wert: 'G (Annahme)', status: hofSt.length ? 'rot' : 'gelb' }, hofStadt: (g._stZ || []).filter(x => !x.trakt), traktStadt: (g._stZ || []).filter(x => x.trakt) });
       if (R && R.fehler) H.push('Planleser: ' + R.fehler);
       if (!(R && R.strasse && R.strasse.breite)) H.push('Straßenbreite nicht gelesen → § 75(4) nicht geprüft');
       if (R && R.ecke && R.ecke.length) H.push('Eckgrundstück – hier nur eine Straßenfront gerechnet, Eck-Regel § 75(5) nicht geprüft');
@@ -1111,7 +1117,7 @@ function start() {
         if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
       if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
-      const EIN = Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D);
+      const EIN = Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D);
       requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch('kataster/kg.json').then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite
