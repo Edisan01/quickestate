@@ -697,6 +697,107 @@
     "R158"
    ],
    "reihenfolge": 40
+  },
+  {
+   "id": "GB-41",
+   "schritt": "K12.3 Höhe/Geschoße",
+   "gesetz": "OIB-RL 3 (2023) Pkt. 11.2 Raumhöhe, in Wien verbindlich über WBTV",
+   "kern": "Lichte Raumhöhe Aufenthaltsräume mind. 2,50 m – gilt auch im DG; Geschoß = 2,50 + 0,40 Decke = 2,90, oberstes DG + 0,60 Dachabschluss",
+   "werte": {
+    "raumhoehe_min_m": 2.5,
+    "decke_m": 0.4,
+    "dachabschluss_m": 0.6
+   },
+   "fundstelle": "OIB-RL 3 Ausgabe Mai 2023 Pkt. 11.2; WBTV",
+   "stand": "in Kraft (WBTV 2023)",
+   "regeln": [
+    "R112",
+    "R150",
+    "R182"
+   ],
+   "reihenfolge": 9,
+   "aenderung": "E19 Eduard 30.11. 00:02"
+  },
+  {
+   "id": "GB-42",
+   "schritt": "K12.10 Hinweise (nur Nutzung)",
+   "gesetz": "BO §§ 7a Abs. 5, 7g, 119 Abs. 2a, 120 Abs. 4 idF LGBl. 40/2026",
+   "kern": "Wohnungen → Beherbergung (außer Hotels) nur mit Bewilligung nach § 60 Abs. 1 lit. c, wenn mind. 80 % der Nutzflächen Wohnnutzfläche bleiben (EG + Keller nicht gezählt); Kurzzeitvermietung eingeschränkt. Keine Änderung an Bebaubarkeit, Gebäudehöhe, Bauklassen, Stellplätzen → Rechnung unverändert; nur Hinweis, falls Verwertung Beherbergung",
+   "werte": {
+    "wohnanteil_min_beherbergung": 0.8
+   },
+   "fundstelle": "LGBl. für Wien Nr. 40/2026 (kundgemacht 9.11.2026)",
+   "stand": "in Kraft 10.11.2026",
+   "regeln": [],
+   "reihenfolge": 40,
+   "aenderung": "Aufsicht 30.11. 12:10, Wortlaut RIS geprüft"
+  },
+  {
+   "id": "GB-43",
+   "schritt": "K12.2 Höhe/Ecke",
+   "gesetz": "BO § 75 Abs. 5 und 6",
+   "kern": "Abs. 5: Ergibt sich bei Anwendung des Abs. 4 für Eckbauplätze eine verschiedene Höhe der Hauptfronten, ist die größere Höhe auf höchstens 15 m auch für die andere Hauptfront zulässig. Schutzzone in Abs. 5 nicht genannt; Abs. 6: in Schutzzonen gilt unabhängig vom Fluchtlinienabstand die festgesetzte Höhe (kein Abs. 4)",
+   "werte": {
+    "eck_laenge_max_m": 15
+   },
+   "fundstelle": "BO § 75 Abs. 5, 6 (RIS konsolidiert)",
+   "stand": "geprüft 30.11.2026",
+   "regeln": [
+    "R157",
+    "R102"
+   ],
+   "reihenfolge": 7
+  },
+  {
+   "id": "GB-44",
+   "schritt": "K12.4 Flächen/Erschließung",
+   "gesetz": "OIB-RL 2 (2023) Pkt. 5.1.1, 5.1.2 (WBTV)",
+   "kern": "Fluchtweg: höchstens 40 m Gehweglänge zum Treppenhaus; bei Wohnungen gemessen ab Wohnungseingangstür (Wohnung höchstens über 2 Geschoße); gemeinsamer Fluchtweg (Stichgang) max. 15 m ab Wohnungstür bzw. 25 m",
+   "werte": {
+    "fluchtweg_max_m": 40,
+    "stichgang_max_m": 15
+   },
+   "fundstelle": "OIB-RL 2 Ausgabe 2023 Pkt. 5.1",
+   "stand": "in Kraft (WBTV 2023)",
+   "regeln": [
+    "R151",
+    "R199"
+   ],
+   "reihenfolge": 12
+  },
+  {
+   "id": "GB-45",
+   "schritt": "K12.7 Garage",
+   "gesetz": "WGarG 2008 § 8 Abs. 1, 1a, 2",
+   "kern": "Anlagen mit mehr als 30 Kfz: je angefangene 50 Stellplätze 1 Behindertenstellplatz; bei Ladepunktpflicht mind. einer mit Ladepunkt; > 30 Stellplätze: barrierefreier Aufzug ins Freie oder Stiege mit Aufstiegshilfe. Maße nach OIB-RL 4 (3,50 × 5,00 m, Ausgabe 2023 prüfen)",
+   "werte": {
+    "ab_stellplaetzen": 31,
+    "je_angefangene": 50,
+    "breite_m": 3.5,
+    "laenge_m": 5.0
+   },
+   "fundstelle": "WGarG 2008 § 8 (in Kraft seit 14.10.2020); OIB-RL 4 Tab. Stellplätze",
+   "stand": "Wortlaut jusline Stand 30.11.2026; Maße gelb",
+   "regeln": [
+    "R133",
+    "R200"
+   ],
+   "reihenfolge": 24
+  },
+  {
+   "id": "GB-46",
+   "schritt": "K12.7 Stellplätze",
+   "gesetz": "WGarG 2008 § 50a Abs. 3, 4",
+   "kern": "Abs. 3: Stellplatzregulativ im Bebauungsplan geht dem Zonen-Prozentsatz vor. Abs. 4: Liegt die Liegenschaft nicht zur Gänze in einer Zone, gilt der Mittelwert der jeweiligen Prozentsätze",
+   "werte": {
+    "gemischt": "mittelwert"
+   },
+   "fundstelle": "WGarG § 50a idF LGBl. 37/2023",
+   "stand": "in Kraft 14.12.2023",
+   "regeln": [
+    "R134"
+   ],
+   "reihenfolge": 26
   }
  ]
 }

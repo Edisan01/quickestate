@@ -1,10 +1,10 @@
 {
- "stand": "Live v428 grün, 30.11.2026 (Grundwerte, Quelle); Kopf + Hinweis Einlage ab v429 (R197)",
- "version": 429,
+ "stand": "Live v429 grün, 30.11.2026 (Grundwerte, Quelle, Kopf, Hinweis Einlage); Kopf-Hinweis Fläche ab v430 (R193)",
+ "version": 430,
  "adressen": [
   { "adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²" },
   { "adresse": "Darwingasse 3", "soll": [2318354, 0, 962854], "quelle": "vektor", "kopf": "Grundstück 678/9 · 541 m²" },
-  { "adresse": "Schweidlgasse 20", "soll": [1832564, 0, 848715], "quelle": "vektor", "kopf": "Bauplatz 702 m²", "hinweis": ["Einlage umfasst weitere Bauplätze"] },
+  { "adresse": "Schweidlgasse 20", "soll": [1832564, 0, 848715], "quelle": "vektor", "kopf": "Bauplatz 702 m²", "hinweis": ["Einlage umfasst weitere Bauplätze", "Fläche laut Plan 702 m² · laut Grundstücksverzeichnis 650 m²"] },
   { "adresse": "Marinelligasse 15", "soll": [1467155, 0, 739302], "quelle": "vektor", "kopf": "Bauplatz 362 m²", "hinweis": ["Einlage umfasst weitere Bauplätze"] },
   { "adresse": "Alliiertenstraße 12", "soll": [5141738, 496892, 2031542], "quelle": "vektor", "kopf": "Grundstück 3115/6 · 736 m²" },
   { "adresse": "Am Tabor 2", "soll": [0, 0, 0], "quelle": "vektor", "kopf": "Grundstück 674 · 679 m²", "hinweis": ["ohne Kursbeispiel"] },
