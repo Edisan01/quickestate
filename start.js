@@ -1,6 +1,11 @@
 import * as THREE from './lib/three.module.min.js';
 import { stadtWidmungen } from './stadt_widmungen.mjs?v=1';   // Stadt-Zonen über echten Flächenverschnitt (aus ChatGPT-Stand 10360f8)
 
+const QV = (new URL(import.meta.url).searchParams.get('v') || '').replace(/\D/g, ''), mitV = u => QV ? u + (u.includes('?') ? '&' : '?') + 'v=' + QV : u;   // FIX16 (R209-Lauf, Teil 5): jede eigene Daten-Datei mit der Version von start.js laden – sonst liefert der Zwischenspeicher bis zu 10 min alte Daten zu neuem Code
+// FIX16 Teil 5: die Seite selbst (index.html) liegt bis zu 10 min im Zwischenspeicher – dann läuft alter Code mit alten Regeln. Einmal je Aufruf frisch nachsehen; gibt es eine neuere Version, einmal neu laden
+// (nie zweimal: nach einem Neuladen wird nicht wieder geladen; nicht, während jemand tippt)
+if (QV && /^https?:$/.test(location.protocol)) fetch(location.pathname, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /start\.js\?v=(\d+)/.exec(t), nav = (performance.getEntriesByType('navigation')[0] || {}).type, i = document.getElementById('gateAddr');
+  if (m && +m[1] > +QV && nav !== 'reload' && (!i || !i.value || new URLSearchParams(location.search).has('adresse'))) location.reload(); }).catch(() => {});
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const testGL = () => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl'); } catch (e) { return false; } };
 const LAGUNE = [0xA9 / 255, 0xC3 / 255, 0xDD / 255];
@@ -80,13 +85,15 @@ function start() {
       col+=(fract(sin(dot(gl_FragCoord.xy+fract(time*7.)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;   // feines Filmkorn gegen CG-Look
       gl_FragColor=vec4(col,1.);}`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-  const prog = gl.createProgram();
+  const U = {}, glBild = []; let glWeg = false;   // FIX16: Programm + Texturen neu aufbaubar, falls der Browser den Grafik-Kontext verliert (z. B. nach Vollbild) – vorher fiel die ganze Seite in den Stillstand-Modus
+  const glBau = () => { const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
-  const U = {}; ['im', 'dp', 'sk', 'cl', 'li', 'sl', 'archR', 'res', 'cov', 'mouse', 'cam', 'skyTop', 'avgTop', 'imgTop', 'time', 'dusk'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  ['im', 'dp', 'sk', 'cl', 'li', 'sl', 'archR', 'res', 'cov', 'mouse', 'cam', 'skyTop', 'avgTop', 'imgTop', 'time', 'dusk'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const glTex = (img, unit, rep) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); };
+  glBau();
+  const glTex = (img, unit, rep) => { glBild[unit] = [img, rep]; const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR));
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE)); };
@@ -97,7 +104,7 @@ function start() {
   let duskV = 0;   // angezeigter Sonnenstand: folgt dem Scrollziel S.dusk gedrosselt (voller Untergang ≥ ~4 s), damit schnelles Scrollen kein Aufblitzen erzeugt
   const t0 = performance.now(), CLOCK = () => (window.__heroT ?? (performance.now() - t0) / 1000);
   Promise.all([load('img/skyview-penthouse-dachterrasse-stephansdom' + (mobile ? '-m' : '') + '.webp'), load('img/skyview-penthouse-dachterrasse-stephansdom-tiefe.webp'), load('img/skyview-penthouse-dachterrasse-stephansdom-himmel.webp'), load('img/skyview-himmel-wolken.webp'), load('img/skyview-lichter.webp'), load('img/skyline-linie.webp')])
-    .then(([a, b, c, d, e, f]) => { glTex(a, 0); glTex(b, 1); glTex(c, 2); glTex(d, 3, true); glTex(e, 4); gl.uniform1i(U.li, 4); glTex(f, 5); gl.uniform1i(U.sl, 5); document.body.classList.add('gl-arch'); gl.uniform1i(U.im, 0); gl.uniform1i(U.dp, 1); gl.uniform1i(U.sk, 2); gl.uniform1i(U.cl, 3); depthReady = true; kick(); requestAnimationFrame(() => window.__introTry && window.__introTry());
+    .then(([a, b, c, d, e, f]) => { glTex(a, 0); glTex(b, 1); glTex(c, 2); glTex(d, 3, true); glTex(e, 4); gl.uniform1i(U.li, 4); glTex(f, 5); gl.uniform1i(U.sl, 5); document.body.classList.add('gl-arch'); gl.uniform1i(U.im, 0); gl.uniform1i(U.dp, 1); gl.uniform1i(U.sk, 2); gl.uniform1i(U.cl, 3); depthReady = !glWeg; kick(); requestAnimationFrame(() => window.__introTry && window.__introTry());
       // Große/Retina-Bildschirme: danach still die scharfe 3600-px-Version nachladen und austauschen
       // erst nach dem Einstieg (Intro fertig) und in einer ruhigen Sekunde – der Tausch des 3600-px-Bilds kostet einen Frame
       if (!mobile && innerWidth * (devicePixelRatio || 1) > 2400) setTimeout(() => load('img/skyview-penthouse-dachterrasse-stephansdom-xl.webp').then(x => (window.requestIdleCallback || setTimeout)(() => { glTex(x, 0); kick(); })).catch(() => {}), 5000); });
@@ -227,7 +234,7 @@ function start() {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   { const pa = new URLSearchParams(location.search).get('adresse');   // R192: Beispielseite leitet mit Adresse hierher
-    if (pa && /^[\p{L}0-9 .,\-\/]{3,80}$/u.test(pa)) addEventListener('load', () => setTimeout(() => { gateOeffnen(pa); setTimeout(() => $('gateForm').requestSubmit(), 150); }, 150)); }   // FIX15: vorher 900 + 700 ms Wartezeit
+    if (pa && /^[\p{L}0-9 .,\-\/]{3,80}$/u.test(pa)) addEventListener('load', () => setTimeout(() => adrLaden(pa), 150)); }   // FIX15: vorher 900 + 700 ms Wartezeit
   scrollTo(0, 0);
   const lenis = new Lenis({ lerp: 0.09 });
   lenis.on('scroll', ScrollTrigger.update);
@@ -397,20 +404,32 @@ function start() {
     gateFix = true; gateEl.classList.add('fix'); gateEl.setAttribute('role', 'dialog'); gateEl.setAttribute('aria-modal', 'true'); lenis.stop();
     const i = $('gateAddr'); if (text != null && !$('gateRes').hidden) $('resBack').click();   // neue Eingabe statt altem Ergebnis
     if (text != null) { i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    i.focus({ preventScroll: true }); ueberlauf();   // R209 (FIX16): Fokus sofort – mit 30 ms Wartezeit ging beim schnellen Tippen der zweite Buchstabe verloren („Drwingasse 20“)
     setTimeout(() => { i.focus({ preventScroll: true }); const n = i.value.length; try { i.setSelectionRange(n, n); } catch (e) {} }, 30);
   }
   function gateSchliessen() {
-    if (!gateFix) return; gateFix = false; gateEl.classList.remove('fix'); gateEl.removeAttribute('role'); gateEl.removeAttribute('aria-modal'); gateEl.style.opacity = ''; lenis.start(); kick();
+    if (!gateFix) return; gateFix = false; gateEl.classList.remove('fix'); gateEl.removeAttribute('role'); gateEl.removeAttribute('aria-modal'); gateEl.style.opacity = ''; lenis.start(); kick(); ueberlauf();
   }
+  function adrLaden(t) { gateOeffnen(t); setTimeout(() => $('gateForm').requestSubmit(), 150); }
+  // R209 (FIX16): Pfeil-/Bild-Tasten, Leertaste, Pos1/Ende blättern im offenen Fenster das Ergebnis – vorher lief die Seite dahinter
+  function rollTaste(e, a) { if (e.metaKey || e.ctrlKey || e.altKey || (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable))) return false;
+    const d = { ArrowDown: 60, ArrowUp: -60, PageDown: 0.85, PageUp: -0.85, ' ': e.shiftKey ? -0.85 : 0.85, Home: -1e7, End: 1e7 }[e.key];
+    if (d == null || (e.key === ' ' && a && /^(BUTTON|A|SUMMARY)$/.test(a.tagName))) return false;
+    if (!gateFix) { if (lenis.isStopped) return false; e.preventDefault(); lenis.scrollTo(Math.max(0, Math.min(lenis.limit, lenis.targetScroll + (Math.abs(d) < 1 ? d * innerHeight : d * 2))), { duration: Math.abs(d) > 1e6 ? 1.2 : 0.5 }); return true; }   // Seite: Tasten über dieselbe Scroll-Steuerung wie das Mausrad – direkt nach dem Rad gingen Tasten sonst verloren
+    const box = document.querySelector('.g-in'), el = box.scrollHeight > box.clientHeight + 2 ? box : gateEl; e.preventDefault();
+    el.scrollBy({ top: Math.abs(d) < 1 ? d * el.clientHeight : d, behavior: Math.abs(d) < 1 ? 'smooth' : 'auto' }); return true; }
   gClose.addEventListener('click', gateSchliessen);
   gateEl.addEventListener('click', e => { if (gateFix && e.target === gateEl) gateSchliessen(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && gateFix) { gateSchliessen(); return; }
+    if (rollTaste(e, document.activeElement)) return;
     // Tippen auf der Seite (ohne aktives Feld) öffnet das Fenster und übernimmt den Buchstaben
     const a = document.activeElement, feld = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
     if (!gateFix && !feld && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key)) { e.preventDefault(); gateOeffnen(e.key); }
   });
-  $('gateAddr').addEventListener('pointerdown', () => { if (!gateFix && !gateEl.classList.contains('open')) gateOeffnen(); });
+  // R209 (FIX16): jede Bedienung des Fensters (Klick, Fokus im Feld) macht es fest – vorher blieb es nach dem Hinscrollen lose, das Ergebnis fing dann das Mausrad und die Seite ließ sich nicht weiterdrehen
+  document.querySelector('.g-in').addEventListener('pointerdown', () => { if (!gateFix) gateOeffnen(); });
+  $('gateAddr').addEventListener('focus', () => { if (!gateFix) gateOeffnen(); });
   // Riesenrad: Rad dreht (eine Runde ≈ 60 s), Waggons bleiben senkrecht hängen; „Prüfen“ gibt kurz Schwung
   const wRot = $('wheelRot'), gons = [...document.querySelectorAll('#wheelGon .gon')];
   let wA = 0, wV = 6, wBoost = 0;
@@ -433,6 +452,31 @@ function start() {
   const adrSuche0 = q => { const m = q.match(/^(.*?)(?:[,\s]+(1\d{3}))?(?:[,\s]+Wien)?[,\s]*$/i), kern = m && m[1].trim() ? m[1].trim() : q, plz = m && m[2];
     return hol(ADR(kern)).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => { try { const L = (JSON.parse(t).features || []).filter(f => f.geometry && f.properties);
       return plz ? L.sort((x, y) => (y.properties.PostalCode === plz) - (x.properties.PostalCode === plz)) : L; } catch { return []; } }); };
+  // R209 (FIX16): frei getippte Adresse – Straße + Hausnummer der Eingabe gegen die Treffer der Stadt abgleichen: eindeutig → annehmen · mehrere → Auswahl · andere Straße → nie still nehmen, fragen · nichts → klare Meldung
+  const adrTeile = q => { const m = q.match(/^(.*?)(?:[,\s]+(1\d{3}))?(?:[,\s]+Wien)?[,\s]*$/i); return { kern: (m && m[1].trim() ? m[1] : q).trim().replace(/\s+/g, ' '), plz: (m && m[2]) || '' }; };
+  const strNorm = t => String(t || '').toLowerCase().replace(/ß/g, 'ss').replace(/str\.?(?![a-zäöü])/g, 'strasse').replace(/g\.(?![a-zäöü])/g, 'gasse').replace(/pl\.(?![a-zäöü])/g, 'platz').replace(/[^a-z0-9äöü]/g, '');   // „Str.“ = „Strasse“ = „Straße“, Groß/Klein, Leerzeichen, Bindestriche egal
+  const strAus = t => t.replace(/([Ss])tr\.?(?![\p{L}])/u, (m, c) => c + 'traße').replace(/g\.$/, 'gasse').replace(/([Pp])l\.$/, (m, c) => c + 'latz');
+  const nrNorm = t => String(t || '').toLowerCase().replace(/\s+/g, '').replace(/stiege|stg\.?/g, '/').replace(/\/+/g, '/');
+  const nrTeile = kern => { const m = /^(.*?\p{L}\.?)[\s,]*(\d+\s?[a-z]?(?:\s*-\s*\d+\s?[a-z]?)?)((?:\s*(?:\/|stiege|stg\.?)\s*[\p{L}\d]+)*)$/iu.exec(kern); return m ? { str: m[1].trim(), nr: nrNorm(m[2]), stg: nrNorm(m[3]) } : null; };
+  // Stufe 3 = Nummer samt Stiege gleich · 2 = Hausnummer gleich (Stiege/Zusatz weicht ab, z. B. „14“ ↔ „14(SCHULE)“) · 1 = Nummer liegt im Bereich („22“ ↔ „22-24“) · 0 = passt nicht
+  const nrBasis = roh => { const m = /^\s*(\d+\s?[a-z]?(?:\s*-\s*\d+\s?[a-z]?)?)(?=$|[\s\/(,])/i.exec(String(roh || '')); return m ? m[1] : String(roh || '').replace(/[\/(].*$/, ''); };   // „14(SCHULE)“ → 14 · „22-24/1“ → 22-24 · „1 STEPHANSDOM“ → 1
+  const nrStufe = (roh, t) => { const cn = nrNorm(roh), b = nrNorm(nrBasis(roh)), voll = t.nr + t.stg; if (cn === voll) return 3; if (b === t.nr) return 2;
+    const r = /^(\d+)[a-z]?-(\d+)/.exec(b), n = parseInt(t.nr, 10), tr = /^(\d+)[a-z]?-(\d+)/.exec(t.nr), bn = parseInt(b, 10);
+    return (r && n >= +r[1] && n <= +r[2]) || (tr && !r && bn >= +tr[1] && bn <= +tr[2]) ? 1 : 0; };
+  async function adrFinden(q) {   // → { f } annehmen · { f, fehlNr } Straße ohne diese Nummer · { wahl, text } Auswahl · { leer } nichts
+    const { kern, plz } = adrTeile(q), t = nrTeile(kern), eins = L => { const s = new Set(); return L.filter(f => { const k = adrText(f) + (hatNr(f) ? '' : '|'); return !s.has(k) && s.add(k); }); };
+    if (!t) { const L = eins(await adrSuche(kern + (plz ? ', ' + plz : ''))), sn = strNorm(kern), S = L.filter(f => !hatNr(f) && strNorm(f.properties.StreetName || f.properties.Adresse) === sn);
+      return !L.length ? { leer: true } : S.length ? { f: S[0] } : L.length === 1 ? { f: L[0] } : { wahl: L, text: 'Welche Adresse meinst du?' }; }
+    const sn = strNorm(t.str), zu = plz ? ', ' + plz : '', V = [...new Set([kern + zu, t.str + ' ' + t.nr + t.stg + zu, strAus(t.str) + ' ' + t.nr + t.stg + zu, t.str + ' ' + t.nr + zu, strAus(t.str) + ' ' + t.nr + zu])]; let erst = null;
+    for (const v of V) { const L = eins(await adrSuche(v)); if (!erst && L.length) erst = L;
+      const P = L.filter(f => hatNr(f) && strNorm(f.properties.StreetName) === sn).map(f => ({ f, s: nrStufe(f.properties.StreetNumber, t) })).filter(x => x.s); if (!P.length) continue;
+      const top = Math.max(...P.map(x => x.s)); let B = P.filter(x => x.s === top).map(x => x.f); if (plz && B.some(f => f.properties.PostalCode === plz)) B = B.filter(f => f.properties.PostalCode === plz);
+      const H = B.filter(f => !/\//.test(f.properties.StreetNumber)); if (H.length === 1) B = H;   // Hausadresse vor ihren Stiegen („22“ → „22-24“, nicht Auswahl aus „22-24/1“, „22-24/2“)
+      return B.length === 1 ? { f: B[0] } : { wahl: B, text: 'Mehrere Treffer – welche Adresse meinst du?' }; }
+    if (!erst) return { leer: true };
+    const S = erst.filter(f => strNorm(f.properties.StreetName || f.properties.Adresse) === sn), st = S.find(f => !hatNr(f));
+    if (st) return { f: st, fehlNr: t.nr + t.stg };
+    return S.length ? { wahl: S, text: 'Hausnummer ' + t.nr + t.stg + ' habe ich in dieser Straße nicht gefunden – meintest du:' } : { wahl: erst, text: '„' + kern + '“ kenne ich so nicht – meintest du:' }; }
   const adrText = f => f.properties.Adresse + (f.properties.PostalCode ? ', ' + f.properties.PostalCode + ' Wien' : ', Wien');
   const hatNr = f => !!f.properties.StreetNumber;
   let sugList = [], sugT = 0, sugN = 0, kgNamen = null, modus = 'adr';
@@ -452,7 +496,7 @@ function start() {
     if (!exakt && T.length > 1) { gMsg.textContent = 'Welche Katastralgemeinde meinst du?'; sugZeigen(T.slice(0, 6).map(c => ({ t: 'KG ' + K[c] + ' (' + c + ')', w: () => { gIn.value = K[c] + ' ' + nr; gMsg.textContent = ''; sugZeigen([]); if (nr) gstSuche(gIn.value); else gIn.focus(); } }))); return; }
     const c = exakt || T[0]; if (!nr) { gMsg.textContent = 'Bitte noch die Grundstücksnummer dazuschreiben, z. B. „' + K[c] + ' 675“.'; return; }
     gMsg.textContent = 'Grundstück wird gesucht …';
-    let idx; try { idx = await hol('kataster/kg/' + c + '.json').then(r => r.json()); } catch { gMsg.textContent = 'Der Kataster ist gerade nicht erreichbar – bitte nochmal versuchen.'; return; }
+    let idx; try { idx = await hol(mitV('kataster/kg/' + c + '.json')).then(r => r.json()); } catch { gMsg.textContent = 'Der Kataster ist gerade nicht erreichbar – bitte nochmal versuchen.'; return; }
     if (tok !== wahlN) return; const pt = idx && idx[nr]; if (!pt) { gMsg.textContent = 'Grundstück ' + nr + ' gibt es in der KG ' + K[c] + ' laut Kataster nicht.'; return; }
     const [x, y] = kKachel(pt[0], pt[1], KZ), d = await katLaden(x, y), rec = d.find(r => r[0] === c && r[1] === nr); if (tok !== wahlN) return;
     if (!rec) { gMsg.textContent = 'Grundstück ' + nr + ' konnte ich nicht laden – bitte nochmal versuchen.'; return; }
@@ -473,20 +517,31 @@ function start() {
   gIn.addEventListener('keydown', e => { const it = [...gSug.children]; if (gSug.hidden || !it.length) return; let i = it.indexOf(gSug.querySelector('.on'));
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); i = e.key === 'ArrowDown' ? Math.min(it.length - 1, i + 1) : Math.max(-1, i - 1); it.forEach((li, k) => li.classList.toggle('on', k === i)); }
     else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); sugList[i].w(); } else if (e.key === 'Escape') sugZeigen([]); });
-  gIn.addEventListener('blur', () => setTimeout(() => sugZeigen([]), 120));
-  $('gateForm').addEventListener('submit', e => { e.preventDefault(); const q = gIn.value.trim(); if (q) wBoost = 140; clearTimeout(sugT); ++sugN; sugZeigen([]);
+  gIn.addEventListener('blur', () => { const L0 = sugList; setTimeout(() => { if (sugList === L0) sugZeigen([]); }, 120); });   // FIX16: eine Auswahl, die nach dem Klick auf „Prüfen“ kommt, bleibt stehen
+  $('gateForm').addEventListener('submit', e => { e.preventDefault(); if (!gateFix) gateOeffnen(); const q = gIn.value.trim(); if (q) wBoost = 140; clearTimeout(sugT); ++sugN; sugZeigen([]);
     if (!q) { gMsg.textContent = modus === 'gst' ? 'Bitte Katastralgemeinde und Grundstücksnummer eingeben, z. B. „Jedlesee 675“.' : 'Bitte eine Adresse in Wien eingeben.'; gIn.focus(); return; }
     if (modus === 'gst') { gstSuche(q); return; }
-    gMsg.textContent = 'Suche …';
-    adrSuche(q).then(L => { const f = L.find(hatNr);
-      if (!L.length) { gMsg.textContent = 'Diese Adresse habe ich in Wien nicht gefunden – Schreibweise prüfen (z. B. „Gerstlgasse 18“).'; return; }
-      waehlen(f || L[0]); }).catch(() => { gMsg.textContent = 'Die Adresssuche der Stadt Wien ist gerade nicht erreichbar – bitte gleich nochmal versuchen.'; }); });
-  $('resBack').addEventListener('click', () => { const bb = $('resBsp'); if (bb) { bb.hidden = true; const c = document.querySelector('#gateRes .g-cols'); if (c) c.style.display = ''; } ++wahlN; kartenLeeren(); M.marks = []; M.sel = null; M.akt = null; nummernZeigen(); gBox.classList.remove('has-res'); gRes.hidden = true; gIn.value = ''; gMsg.textContent = ''; gIn.focus({ preventScroll: true }); });
+    gMsg.textContent = 'Suche …'; const tok = ++wahlN;
+    adrFinden(q).then(async R => { if (tok !== wahlN) return;   // R209 (FIX16): vorher „erster Treffer mit Hausnummer“ – auch wenn es eine andere Straße war
+      if (R.leer) { gMsg.textContent = 'Diese Adresse habe ich in Wien nicht gefunden – Schreibweise prüfen (z. B. „Gerstlgasse 18“).'; return; }
+      if (R.wahl) { gMsg.textContent = R.text; sugZeigen(adrSug(R.wahl.slice(0, 8))); gIn.focus({ preventScroll: true }); return; }
+      await waehlen(R.f); if (R.fehlNr && M.marks.length && !gRes.hidden) $('resInfo').textContent = 'Hausnummer ' + R.fehlNr + ' gibt es in dieser Straße laut Stadt Wien nicht – wähle oben eine Hausnummer oder klick im Plan auf ein Grundstück.'; }).catch(() => { gMsg.textContent = 'Die Adresssuche der Stadt Wien ist gerade nicht erreichbar – bitte gleich nochmal versuchen.'; }); });
+  $('resBack').addEventListener('click', eingabeZeigen);
+  function eingabeZeigen() { const bb = $('resBsp'); if (bb) { bb.hidden = true; const c = document.querySelector('#gateRes .g-cols'); if (c) c.style.display = ''; } ++wahlN; kartenLeeren(); M.marks = []; M.sel = null; M.akt = null; nummernZeigen(); gBox.classList.remove('has-res'); gRes.hidden = true; gIn.value = ''; gMsg.textContent = ''; gIn.focus({ preventScroll: true }); }
+  // R209 (FIX16) Verlauf je Adresse: jede angenommene Adresse bekommt einen Eintrag ?adresse=… – die Zurück-Taste führt zur vorigen Adresse bzw. zur Eingabe
+  const ADR_URL = /^[\p{L}0-9 .,\-\/]{3,80}$/u, adrKanon = f => { const P = f.properties, n = String(P.StreetNumber || ''), b = nrBasis(n), st = (/^\s*((?:\/\s*[\p{L}\d]+)+)/u.exec(n.slice(b.length)) || [0, ''])[1];   // Adresse für die URL: Straße + Hausnummer (+ Stiege), ohne Zusätze wie „(SCHULE)“
+    return (P.StreetName && n ? P.StreetName + ' ' + (b + st).replace(/\s+/g, '') : P.Adresse.replace(/\s*\(.*?\)/g, '').trim()) + (P.PostalCode ? ', ' + P.PostalCode : ''); };
+  function histSetzen(a, f) { if (!a || !ADR_URL.test(a) || (history.state && history.state.adr === a)) return; const P = f && f.properties;
+    try { if (!history.state && new URLSearchParams(location.search).has('adresse')) history.replaceState({ qe: 'eingabe' }, '', location.pathname);   // Aufruf über einen Link mit ?adresse=: darunter liegt die Eingabe – Zurück führt dorthin, nicht von der Seite weg
+      history.pushState({ adr: a, f: P && f.geometry ? { geometry: { coordinates: f.geometry.coordinates.slice(0, 2) }, properties: { Adresse: P.Adresse, PostalCode: P.PostalCode, StreetNumber: P.StreetNumber, StreetName: P.StreetName, Bezirk: P.Bezirk } } : null }, '', location.pathname + '?adresse=' + encodeURIComponent(a)); } catch (e) {} }
+  addEventListener('popstate', e => { const st = e.state || {}, f = st.f, ok = f && f.properties && typeof f.properties.Adresse === 'string' && f.geometry && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.every(Number.isFinite);
+    if (st.adr && ADR_URL.test(st.adr) && ok) { if (!gateFix) gateOeffnen(); if (!gRes.hidden) eingabeZeigen(); waehlen(f); }   // gespeicherter Treffer: dieselbe Adresse wie beim ersten Mal, ohne neue Suche
+    else if (st.adr && ADR_URL.test(st.adr)) adrLaden(st.adr); else if (!gRes.hidden) { if (!gateFix) gateOeffnen(); eingabeZeigen(); } });
 
   // Kataster
   const KZ = 16, katC = new Map();
   const kKachel = (lon, lat, z) => { const n = 2 ** z, la = lat * Math.PI / 180; return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n)]; };
-  const katLaden = (x, y) => { const k = x + '_' + y; if (!katC.has(k)) katC.set(k, hol('kataster/16/' + k + '.json').then(r => r.status === 404 ? [] : r.ok ? r.json() : Promise.reject(r.status)).catch(() => { katC.delete(k); return []; }));  return katC.get(k); };
+  const katLaden = (x, y) => { const k = x + '_' + y; if (!katC.has(k)) katC.set(k, hol(mitV('kataster/16/' + k + '.json')).then(r => r.status === 404 ? [] : r.ok ? r.json() : Promise.reject(r.status)).catch(() => { katC.delete(k); return []; }));  return katC.get(k); };
   const kRing = fl => { const r = []; let x = 0, y = 0; for (let i = 0; i + 1 < fl.length; i += 2) { x += fl[i]; y += fl[i + 1]; r.push([x / 1e7, y / 1e7]); } return r; };
   const kDrin = (p, rg) => { let c = false; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j];
       if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -531,7 +586,7 @@ function start() {
   const mitTimeout = (pr, ms, ersatz) => Promise.race([pr, new Promise(r => setTimeout(() => r(ersatz), ms))]);
   /* Amtliche Fläche je Grundstück aus dem BEV-Grundstücksverzeichnis (= Grundbuch, CC BY 4.0), je KG eine Datei. Errechnete Fläche nur als Ersatz („ca.“). */
   const flC = new Map();
-  const flAmt = kg => { if (!flC.has(kg)) flC.set(kg, hol('kataster/fl/' + kg + '.json').then(r => r.ok ? r.json() : {}).catch(() => { flC.delete(kg); return {}; })); return flC.get(kg); };
+  const flAmt = kg => { if (!flC.has(kg)) flC.set(kg, hol(mitV('kataster/fl/' + kg + '.json')).then(r => r.ok ? r.json() : {}).catch(() => { flC.delete(kg); return {}; })); return flC.get(kg); };
   async function bauplatzFuer(g, lon, lat) { let bp; try { bp = await mitTimeout(bauplatz(g, lon, lat), 4000, { teile: [g], ez: null }); } catch { bp = { teile: [g], ez: null }; }
     await Promise.all(bp.teile.map(async t => { if (t.amtl) return; const A = await mitTimeout(flAmt(t.kg), 3000, {}); if (A && A[t.gnr] != null) { t.flBer = t.fl; t.fl = A[t.gnr]; t.amtl = true; } }));
     return bauplatzObjekt(bp); }
@@ -985,7 +1040,7 @@ function start() {
   const BSP = [{ kg: '1657', gnr: '651/12', url: '/beispiel/hochstettergasse-4/?embed=1' }];   // fertig durchgerechnete Beispiele (Eduard 28.11.)
   const bspCheck = g => { const T = g.teile || [g], cols = document.querySelector('#gateRes .g-cols'), b = $('resBsp'); if (!cols || !b) return;
     const hit = T.length === 1 && BSP.find(x => x.gnr === T[0].gnr && String(T[0].kg).replace(/^0+/, '') === x.kg);
-    if (hit) { if (b.dataset.u !== hit.url) { b.innerHTML = '<iframe src="' + hit.url + '" title="Steckbrief – komplett durchgerechnet" loading="lazy"></iframe>'; b.dataset.u = hit.url; } b.hidden = false; cols.style.display = 'none'; }
+    if (hit) { if (b.dataset.u !== hit.url) { b.innerHTML = '<iframe src="' + hit.url + (QV ? '&v=' + QV : '') + '" title="Steckbrief – komplett durchgerechnet" loading="lazy"></iframe>'; b.dataset.u = hit.url; b.firstChild.addEventListener('load', ev => { try { const w = ev.target.contentWindow; w.addEventListener('keydown', e => rollTaste(e, w.document.activeElement)); } catch (x) {} }); } b.hidden = false; cols.style.display = 'none'; }
     else { b.hidden = true; cols.style.display = ''; } const mb = $('resMaske'); if (mb) mb.hidden = !!hit; };
   const bspSend = () => { const f = document.querySelector('#resBsp iframe'), d = M.sel && M.sel._bspE; if (f && d && !$('resBsp').hidden && f.contentWindow) f.contentWindow.postMessage(d, location.origin); };   // Beispielseite rechnet mit den Eingaben des Live-Rechners
   addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qeBereit) return bspSend(); if (e.origin !== location.origin || !e.data || e.data.qeH == null) return; const f = document.querySelector('#resBsp iframe'); if (f) f.style.height = e.data.qeH + 'px'; });
@@ -1090,7 +1145,7 @@ function start() {
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1;   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = Promise.all([import('./maske.js?v=19'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=20'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
@@ -1100,7 +1155,7 @@ function start() {
     const p0 = proben(g)[0], pdUrl = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [p0[0] - 0.0005, p0[1] - 0.0002, p0[0] + 0.0005, p0[1] + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
     // BB-Schritt (Eduard 29.11.): Plandokument bekannt + bei uns erfasst → BB abrufen; sonst rot „nicht geprüft“
     // BB-Schritt (Eduard 29.11.): Plandokument über Plangebiet (Vektor-Register) oder Stadt; BB-Flächen ∩ Grundstück; sonst rot „nicht geprüft“
-    const bbP = g._bbP || (g._bbP = Promise.all([fetch('plandokumente/bb_flaechen.json').then(r => r.json()).catch(() => null), fetch('plandokumente/bb_texte.json').then(r => r.json()).catch(() => null)]).then(async ([F, T]) => {
+    const bbP = g._bbP || (g._bbP = Promise.all([fetch(mitV('plandokumente/bb_flaechen.json')).then(r => r.json()).catch(() => null), fetch(mitV('plandokumente/bb_texte.json')).then(r => r.json()).catch(() => null)]).then(async ([F, T]) => {
       const PP = proben(g), ring = rs => rs.map(r => [r]);
       let pd = F ? Object.keys(F).filter(n => F[n].plangebiet && F[n].plangebiet.length && PP.some(p => kInPoly(p, ring(F[n].plangebiet)))) : [], quelle = 'plangebiet';
       if (!pd.length) { quelle = 'stadt'; pd = await fetch(pdUrl).then(r => r.text()).then(t => [...new Set([...t.matchAll(/PLANNUMMER="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean))]).catch(() => []); }
@@ -1108,7 +1163,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=19').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=20').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
@@ -1147,9 +1202,21 @@ function start() {
       if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
       const EIN = Mk.hofAusStadt(Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), hofEigen); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D);
       requestAnimationFrame(ueberlauf); }); }
-  const ladeKg = () => { if (!kgNamen) kgNamen = fetch('kataster/kg.json').then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
-  const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite
-  if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(ueberlauf)); ro.observe(gRes); ro.observe(gBox); } addEventListener('resize', () => requestAnimationFrame(ueberlauf));
+  const ladeKg = () => { if (!kgNamen) kgNamen = fetch(mitV('kataster/kg.json')).then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
+  const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gateFix && gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite; FIX16: nur im festen Fenster – im losen Fenster dreht das Rad die Seite weiter
+  // FIX16 Teil 4: Stelle bei Größenwechsel (Vollbild an/aus) halten. Seite: Fortschritt 0–1 statt Pixel (die Seite ist 1000 Fensterhöhen lang – gleiche Pixel = anderer Abschnitt). Ergebnis: oberstes sichtbares Element + Anteil.
+  let seiteP = 0, seiteW = innerWidth, seiteH = innerHeight; const seiteMax = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  addEventListener('scroll', () => { if (innerWidth === seiteW && innerHeight === seiteH) seiteP = scrollY / seiteMax(); }, { passive: true });
+  ScrollTrigger.addEventListener('refresh', () => { if (innerWidth === seiteW && innerHeight === seiteH) return; seiteW = innerWidth; seiteH = innerHeight; lenis.resize(); lenis.scrollTo(Math.round(seiteP * seiteMax()), { immediate: true, force: true }); });
+  let boxAnker = null, boxRaf = 0, boxHalt = 0;
+  const ankerSuchen = () => { boxRaf = 0; if (performance.now() < boxHalt || (boxAnker && (gBox.clientWidth !== boxAnker.w || gBox.clientHeight !== boxAnker.h))) return;
+    if (gRes.hidden || gBox.scrollTop < 2) { boxAnker = null; return; } const top = gBox.getBoundingClientRect().top; let el = gRes, r = null;
+    for (let t = 0; t < 7; t++) { const k = [...el.children].find(c => { const b = c.getBoundingClientRect(); return b.height > 0 && b.bottom > top + 1 && getComputedStyle(c).position !== 'sticky'; }); if (!k) break; el = k; r = k.getBoundingClientRect(); if (r.top >= top - 1) break; }
+    boxAnker = r ? { el, a: (top - r.top) / r.height, w: gBox.clientWidth, h: gBox.clientHeight } : null; };
+  gBox.addEventListener('scroll', () => { if (!boxRaf) boxRaf = requestAnimationFrame(ankerSuchen); }, { passive: true });
+  const ankerHalten = () => { const A = boxAnker; if (!A || !A.el.isConnected) return; const neu = gBox.clientWidth !== A.w || gBox.clientHeight !== A.h; if (neu) { boxHalt = performance.now() + 700; A.w = gBox.clientWidth; A.h = gBox.clientHeight; }
+    if (performance.now() > boxHalt) return; const r = A.el.getBoundingClientRect(); gBox.scrollTop += r.top + A.a * r.height - gBox.getBoundingClientRect().top; };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { ankerHalten(); requestAnimationFrame(ueberlauf); }); ro.observe(gRes); ro.observe(gBox); } addEventListener('resize', () => requestAnimationFrame(ueberlauf));
   const zeigeBox = () => { const neu = gRes.hidden; gRes.hidden = false; gBox.classList.add('has-res'); if (neu) tipZeigen(); };
   // Adressen auf einem Grundstück: Stadt-Wien-Adressen im Umkreis holen, Gebäudepunkt (bzw. Eingang) muss im Grundstück liegen
   async function adressenAuf(g) {
@@ -1196,14 +1263,14 @@ function start() {
     await ladeKg(); if (tok !== wahlN) return; gMsg.textContent = ''; kartenLeeren(); M.marks = L; M.sel = null; M.pt = null; M.akt = null;
     if (!L.length) { nummernZeigen();                                                      // Flurname/Platz ohne Hausnummern (z. B. Wiese, Park): nur Ausschnitt zeigen, nichts vorwählen
       const [lon, lat] = f.geometry.coordinates; $('resAddr').textContent = name; $('resInfo').textContent = 'Kein Ort mit Hausnummern – klick auf das Grundstück, das du meinst';
-      $('resHint').textContent = 'Ziehen = verschieben · + / − = zoomen · Klick = Grundstück wählen'; zeigeBox();
+      $('resHint').textContent = 'Ziehen = verschieben · + / − = zoomen · Klick = Grundstück wählen'; zeigeBox(); histSetzen(name, f);
       requestAnimationFrame(() => { [M.cx, M.cy] = kMerc(lon, lat); M.k = 2 ** 17.5; mapRender(); }); return; }
     const nrKey = n => { const m = /^(\d+)(.*)$/.exec(n) || [0, 1e6, n]; return [+m[1], m[2]]; };
     L.sort((a, b) => { const A = nrKey(a.nr), B = nrKey(b.nr); return A[0] - B[0] || A[1].localeCompare(B[1], 'de'); });
     const seen = new Set(), anz = {}; M.marks = L.filter(m => { const k = m.nr + '|' + m.f.properties.PostalCode; return !seen.has(k) && seen.add(k); });
     M.marks.forEach(m => anz[m.nr] = (anz[m.nr] || 0) + 1); M.marks.forEach(m => { m.lab = anz[m.nr] > 1 ? m.nr + ' (' + m.f.properties.PostalCode + ')' : m.nr; });   // gleiche Nummer in 2 Bezirken
     $('resAddr').textContent = name + (bez ? ', ' + String(bez).split(/\s*,\s*/).join('./') + '. Bezirk' : ', Wien'); $('resInfo').textContent = 'Wähle oben deine Hausnummer – oder klick im Plan direkt auf ein Grundstück.';
-    $('resHint').textContent = ''; nummernZeigen(); zeigeBox();
+    $('resHint').textContent = ''; nummernZeigen(); zeigeBox(); histSetzen(name, f);
     requestAnimationFrame(() => { const m0 = M.marks[0]; [M.cx, M.cy] = kMerc(m0.lon, m0.lat); M.k = 2 ** 18.3; mapRender(); }); }
   function nummernZeigen() {
     const box = $('numChips'); box.textContent = ''; gBox.classList.toggle('has-nums', M.marks.length > 0); $('resNums').hidden = !M.marks.length;
@@ -1226,7 +1293,7 @@ function start() {
       const bp = await bauplatzFuer(r.g, lon, lat); if (tok !== wahlN) return;
       gMsg.textContent = ''; $('resAddr').textContent = adrText(f); zeigeInfo(bp, r.genau ? {} : { hinweis: 'Der Adresspunkt liegt knapp außerhalb eines Grundstücks – wir haben das nächste gewählt.' });
       $('resHint').textContent = 'Ziehen = verschieben · + / − = zoomen · Klick = anderes Grundstück';
-      M.sel = bp; M.pt = ein || (ap && ap.ein) || [lon, lat]; if (!ausKarte) { M.marks = []; M.akt = null; nummernZeigen(); } zeigeBox();
+      M.sel = bp; M.pt = ein || (ap && ap.ein) || [lon, lat]; if (!ausKarte) { M.marks = []; M.akt = null; nummernZeigen(); } zeigeBox(); histSetzen(adrKanon(f), f);
       if (bp.teile.length > 1) adressenAuf(bp).then(A => { if (M.sel === bp && A.length) { const t = auchText([{ str: f.properties.StreetName || '', nr: f.properties.StreetNumber, name: f.properties.Adresse }].concat(A)); if (t.length) zeigeInfo(bp, { auch: t }); } });
       requestAnimationFrame(() => { if (!ausKarte) zoomAuf(bbox(bp.polys.flatMap(pg => pg[0])), 0.5); mapRender(); });
     } catch (err) { if (tok === wahlN) gMsg.textContent = 'Das Grundstück konnte gerade nicht geladen werden – bitte nochmal versuchen.'; } }
@@ -1244,6 +1311,8 @@ function start() {
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; mouse.tx = e.clientX / innerWidth - .5; mouse.ty = e.clientY / innerHeight - .5; kick(); }, { passive: true });
   addEventListener('resize', kick);
-  dc.addEventListener('webglcontextlost', e => { e.preventDefault(); document.body.classList.add('no-motion'); });
+  // FIX16: Kontext weg → nur der Hintergrund ruht, Seite und Blättern bleiben (vorher: Klasse no-motion → Seite fiel zusammen, kein Blättern mehr); kommt der Kontext zurück, wird neu aufgebaut
+  dc.addEventListener('webglcontextlost', e => { e.preventDefault(); glWeg = true; depthReady = false; });
+  dc.addEventListener('webglcontextrestored', () => { try { glWeg = false; glBau(); glBild.forEach((b, u) => b && glTex(b[0], u, b[1])); ['im', 'dp', 'sk', 'cl', 'li', 'sl'].forEach((n, k) => gl.uniform1i(U[n], k)); gl.viewport(0, 0, dc.width, dc.height); depthReady = glBild.filter(Boolean).length >= 6; kick(); } catch (x) {} });
   kick();
 }

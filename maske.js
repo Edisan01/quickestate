@@ -46,8 +46,8 @@ export function pruefeDaten(D) {
   if (f.length) throw new Error(f.join(' · '));
   return D;
 }
-export async function ladeDaten(basis = '') {
-  const j = async u => { const r = await fetch(basis + u); if (!r.ok) throw new Error(u + ' nicht ladbar (' + r.status + ')'); return r.json(); };
+export async function ladeDaten(basis = '', ver = '') {   // FIX16: ver = Version der Seite – Daten-Dateien nie aus dem Zwischenspeicher einer älteren Version
+  const j = async u => { const r = await fetch(basis + u + (/^\d+$/.test(ver) ? '?v=' + ver : '')); if (!r.ok) throw new Error(u + ' nicht ladbar (' + r.status + ')'); return r.json(); };
   const [gb, ehl, spm] = await Promise.all([j('daten/gesetzbuch.json'), j('daten/markt/ehl_2025.json'), j('daten/markt/stellplatz_miete.json')]);
   return pruefeDaten({ gb, ehl, spm });
 }
