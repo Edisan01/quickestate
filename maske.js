@@ -368,6 +368,15 @@ export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
   // R197 Bauplatz je Hausnummer (GRUNDREGEL Eduard 25.11.): mehrere Plan-Bauplätze in der Grundbuch-Einlage → nur der mit der eingegebenen Hausnummer, nie ein beliebiger; sonst Raster-Leser
   const A = C.filter(c => adresse && (c.e.adressen || []).includes(adresse)); if (A.length !== 1) return null;
   return { ...A[0], einlage: { m2: flaeche, weitere: C.length - 1, weitereM2: C.filter(c => c !== A[0]).reduce((a, c) => a + c.e.m2, 0) } }; }
+/* R202 (Eduard 30.11. 19:03): Kopf-Zeilen je Teil aus dem Vektor-Eintrag – voller Planinhalt, jeder Teil einzeln; Straßentrakt mit Trakttiefe.
+   Status grün = Plantext (Vektor) und Stadt-Code stimmen überein (2 Belege, Ampel des Pakets), sonst gelb (1 Beleg). */
+export function planZeilen(b) {
+  const de = (v, n = 2) => Number(v).toLocaleString('de-AT', { minimumFractionDigits: n, maximumFractionDigits: n }), T = (b && b.teile) || [], nTr = T.filter(t => t.rolle === 'Trakt').length;
+  return T.map(t => { const zus = [], str = t.rolle === 'Trakt';
+    if (str && t.tiefe && t.tiefe.length) { const gl = t.tiefe.every(x => x.m === t.tiefe[0].m && x.plan === t.tiefe[0].plan); zus.push('Trakttiefe ' + (gl ? de(t.tiefe[0].m) + ' m' + (t.tiefe[0].plan ? '' : ' (gemessen)') : t.tiefe.map(x => (x.strasse ? x.strasse + ' ' : '') + de(x.m) + ' m' + (x.plan ? '' : ' (gemessen)')).join(' · '))); }
+    if (t.m2 != null) zus.push(de(t.m2, 0) + ' m²'); if (t.proz && t.bebMax != null) zus.push('höchstens ' + de(t.bebMax, 1) + ' m² bebaubar'); if (t.bb && t.bb.length && !t.bb.every(n => (t.text || '').includes(n))) zus.push(t.bb.join(', '));
+    return { titel: str ? (nTr > 1 ? 'Straßentrakt ' + t.name : 'Straßentrakt') : t.rolle === 'Hof' ? t.name : t.rolle === 'Straßengrund' ? 'Straßengrund (vor der Baulinie)' : t.name, wert: t.text ? t.text + (t.proz ? ' ' + t.proz : '') : t.rolle === 'Straßengrund' ? 'kein Bauplatz' : 'nicht gelesen', zusatz: zus.join(' · '), status: !t.text && t.rolle !== 'Straßengrund' ? 'gelb' : t.ampel === 'gruen' ? 'gruen' : 'gelb', rolle: t.rolle, tiefe: str ? t.tiefe || [] : null, proz: t.proz || null, bebMax: t.bebMax != null ? t.bebMax : null }; });
+}
 export function vektorGrund(V, kg, gnr, flaeche) { const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
   for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
     if (!b.gnr.every(n => gnr.includes(n))) grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes'; else return null; }

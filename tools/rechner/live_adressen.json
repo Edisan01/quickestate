@@ -1,7 +1,7 @@
 {
- "stand": "Live v434 grün, 30.11.2026 (7 Adressen PD 8166); Darwingasse 2–10 (PD 6832, Raster-Weg) ab v435 mit Feldvergleich R201",
+ "stand": "Live v434 grün, 30.11.2026 (7 Adressen PD 8166); ab v435: Darwingasse 2–10 (PD 6832, Raster-Weg, Feldvergleich R201) und Darwingasse 13–25 (Anzeige je Teil, R202)",
  "version": 435,
- "hinweis_wahrheit": "„wahrheit“ = Eduards Prüfwerte (wahrheit_darwingasse, Status bestaetigt) – Testwerte nur zum Vergleich im Live-Skript, nie Quelle für Leser oder Rechner",
+ "hinweis_wahrheit": "„wahrheit“ / „anzeige“ = Eduards Prüfwerte (wahrheit_darwingasse: pruefwerte.jsonl bestaetigt, anzeige_pruefung_3011.jsonl) – Testwerte nur zum Vergleich im Live-Skript, nie Quelle für Leser oder Rechner",
  "adressen": [
   {"adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²"},
   {"adresse": "Darwingasse 3", "soll": [2318354, 0, 962854], "quelle": "vektor", "kopf": "Grundstück 678/9 · 541 m²"},
@@ -14,6 +14,14 @@
   {"adresse": "Darwingasse 4", "soll": [1101372, 0, 531370], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 147}]}},
   {"adresse": "Darwingasse 6", "soll": [854953, 0, 417673], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 186}, {"w": "W II g", "m2": 77}]}},
   {"adresse": "Darwingasse 8", "soll": [834438, 0, 419676], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "W II g", "m2": 90}, {"w": "G", "m2": 191}]}},
-  {"adresse": "Darwingasse 10", "soll": [958986, 0, 519963], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 168}]}}
+  {"adresse": "Darwingasse 10", "soll": [958986, 0, 519963], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "rotErlaubt": true, "wahrheit": {"widmungTrakt": "W III g", "trakttiefe": 12.0, "hof": [{"w": "G", "m2": 168}]}},
+  {"adresse": "Darwingasse 13", "soll": [1060164, 0, 413311], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0, "bauweise": "g"}, {"teil": "Hof", "plantext": "W GV I 4,5 m g", "hoehe_m": 4.5, "bauweise": "g"}]},
+  {"adresse": "Darwingasse 14", "soll": [7400037, 1229926, 3112248], "quelle": "raster", "hinweis": ["Unsicher – Plan prüfen"], "anzeige": [{"teil": "Trakt (Front + um die Ecke)", "plantext": "W IV g", "bauweise": "g"}, {"teil": "Hof", "plantext": "W GV I 4,5 m g", "hoehe_m": 4.5, "bauweise": "g"}]},
+  {"adresse": "Darwingasse 15", "soll": [3125660, 245354, 1387602], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0, "bauweise": "g"}, {"teil": "Hof", "plantext": "W GV I 4,5 m g", "hoehe_m": 4.5, "bauweise": "g"}]},
+  {"adresse": "Darwingasse 17", "soll": [3218925, 293057, 1324009], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof (kleiner Teil)", "plantext": "G BB"}]},
+  {"adresse": "Darwingasse 19", "soll": [1714785, 0, 732892], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof links", "plantext": "G BB"}, {"teil": "Hof rechts", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
+  {"adresse": "Darwingasse 21", "soll": [2148190, 0, 956159], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 16.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
+  {"adresse": "Darwingasse 23", "soll": [1587025, 0, 841115], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
+  {"adresse": "Darwingasse 25", "soll": [2884312, 300517, 1327581], "quelle": "vektor", "anzeige": [{"teil": "Trakt (Eck, beide Fronten)", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]}
  ]
 }

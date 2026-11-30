@@ -29,3 +29,13 @@ export function ausPaket(p, klass, zus = {}, BKMAX = {}) {   // BKMAX = Höchstm
   return E;
 }
 export const klassen = z => z.teile.map(s => (s.match(/→ (\w+) \(/) || [])[1]);
+/* R202 Anzeige je Teil vollständig: aus dem Paket je Teil der volle Planinhalt (Plantext mit Widmung · Bauklasse · Höhe m · Bauweise, %-Angabe, BB, Fläche; beim Trakt die Trakttiefe je Front).
+   Nur für die Anzeige – gerechnet wird weiter mit E (ausPaket). Jeder Teil einzeln, nie zusammengefasst. */
+export function teileAnzeige(p) {
+  return (p.teile || []).map(t => { const pr = String(W(t.prozent) || ''), pz = (pr.match(/\[?\s*\d+\s*%\s*\]?/) || [])[0] || null, bb = W(t.bb), fl = t.fluegel || [];
+    const o = { name: W(t.name), rolle: W(t.rolle), text: W(t.text_plan) || null, m2: W(t.m2), ampel: W(t.ampel) || null };
+    if (pz) { o.proz = pz.replace(/\s+/g, ' ').trim(); if (t.bebaubar_max_m2 != null) o.bebMax = W(t.bebaubar_max_m2); }
+    if (Array.isArray(bb) && bb.length) o.bb = bb.map(b => b.nr).filter(Boolean);
+    if (o.rolle === 'Trakt') o.tiefe = fl.map(f => { const z = f.planzahl_m, plan = z && W(z) && z.ampel === 'gruen'; return { strasse: W(f.strasse) || null, m: plan ? W(z) : W(f.tiefe_senkrecht_m), plan: !!plan }; }).filter(x => x.m != null);
+    return o; });
+}

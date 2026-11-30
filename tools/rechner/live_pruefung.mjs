@@ -17,7 +17,8 @@ async function playwright() {
 const eur = t => { const m = String(t || '').replace(/[^\d-]/g, ''); return m === '' ? null : +m; };
 const pw = await playwright(), chromium = pw.chromium || (pw.default && pw.default.chromium), br = await chromium.launch(), zeilen = []; let rotN = 0;
 // Stadt-Budget (A5): QE_HAR=<datei> spielt aufgenommene Stadt-Antworten ab – nur gegen den lokalen Stand, nie gegen live; ohne Aufnahme fragt die Seite die Stadt wie live
-const har = process.env.QE_HAR && basis.startsWith('http://127.0.0.1:') && fs.existsSync(process.env.QE_HAR) ? process.env.QE_HAR : null, ctx = await br.newContext(); if (har) await ctx.routeFromHAR(har, { url: /^https:\/\//, notFound: 'abort' });
+const hars = basis.startsWith('http://127.0.0.1:') ? String(process.env.QE_HAR || '').split(',').filter(f => f && fs.existsSync(f)) : [], har = hars.length ? hars.map(f => path.basename(f)).join(', ') : null, ctx = await br.newContext(); if (hars.length) await ctx.routeFromHAR(hars[0], { url: /^https:\/\//, notFound: 'abort' }); for (const f of hars.slice(1)) await ctx.routeFromHAR(f, { url: /^https:\/\//, notFound: 'fallback' });   // zuletzt angemeldete Aufnahme wird zuerst gefragt, die erste bricht Unbekanntes ab
+const nur = String(process.env.QE_NUR || '').split(',').map(x => x.trim()).filter(x => ADR.test(x)); if (nur.length) L.adressen = L.adressen.filter(a => nur.includes(a.adresse));   // QE_NUR="Adresse 1,Adresse 2": nur diese Adressen der Liste
 for (const A of L.adressen) {
   if (!ADR.test(A.adresse)) { zeilen.push({ A, rot: ['Adresse ungültig'] }); rotN++; continue; }
   const pg = await ctx.newPage(), fehler = [], abruf = [];
@@ -25,14 +26,14 @@ for (const A of L.adressen) {
   pg.on('pageerror', e => fehler.push(String(e).slice(0, 120)));
   pg.on('requestfailed', r => abruf.push(r.url().slice(0, 100)));
   pg.on('response', r => { if (r.status() >= 400) abruf.push(r.status() + ' ' + r.url().slice(0, 100)); });
-  const lies = async () => { const o = { werte: [], hinweise: [], kopf: null, quelle: null, version: null, felder: null };
+  const lies = async () => { const o = { werte: [], hinweise: [], kopf: null, quelle: null, version: null, felder: null, plan: null };
     for (const f of pg.frames()) { if (!f.url().startsWith(basis)) continue;
       const x = await f.evaluate(() => { const t = e => (e ? e.textContent : '').replace(/\s+/g, ' ').trim(), q = s => [...document.querySelectorAll(s)];
         return { werte: q('.qm-top > div').map(d => ({ name: t(d.querySelector('span')), wert: t(d.querySelector('b')) })),
           hinweise: [...q('.qm-rotbox').map(e => 'ROT ' + t(e)), ...q('p.qm-gelb').filter(e => /^Unsicher/.test(t(e))).map(() => 'gelb: Unsicher – Plan prüfen (R201)'), ...q('.qm-emp').filter(e => /^Hinweis:/.test(t(e))).map(t), ...q('.qm-or').map(t), ...q('#resFakten .qe-flh .g-ct').map(e => 'Kopf gelb: ' + t(e)), ...q('.qm-gelb').map(e => /ohne Kursbeispiel/.test(t(e)) ? 'gelb: ohne Kursbeispiel – nach Gesetz' : '').filter(Boolean)],
-          kopf: t(document.querySelector('#resFakten .g-card .g-ct')), quelle: (document.getElementById('resMaske') || { dataset: {} }).dataset.quelle || null, felder: (document.getElementById('resMaske') || { dataset: {} }).dataset.felder || null,
+          kopf: t(document.querySelector('#resFakten .g-card .g-ct')), quelle: (document.getElementById('resMaske') || { dataset: {} }).dataset.quelle || null, felder: (document.getElementById('resMaske') || { dataset: {} }).dataset.felder || null, plan: (document.getElementById('resMaske') || { dataset: {} }).dataset.plan || null,
           version: (q('script[src*="start.js"]')[0] || { getAttribute: () => null }).getAttribute('src') }; }).catch(() => null);
-      if (!x) continue; if (x.werte.length) o.werte = x.werte; x.hinweise.forEach(h => { if (!o.hinweise.includes(h)) o.hinweise.push(h); }); o.kopf = o.kopf || x.kopf || null; o.quelle = o.quelle || x.quelle; if (x.felder && !o.felder) { try { o.felder = JSON.parse(x.felder); } catch (e) { o.felder = null; } } o.version = o.version || x.version; }
+      if (!x) continue; if (x.werte.length) o.werte = x.werte; x.hinweise.forEach(h => { if (!o.hinweise.includes(h)) o.hinweise.push(h); }); o.kopf = o.kopf || x.kopf || null; o.quelle = o.quelle || x.quelle; if (x.felder && !o.felder) { try { o.felder = JSON.parse(x.felder); } catch (e) { o.felder = null; } } if (x.plan && !o.plan) { try { o.plan = JSON.parse(x.plan); } catch (e) { o.plan = null; } } o.version = o.version || x.version; }
     return o; };
   let o = { werte: [] };
   try { await pg.goto(basis + '/?adresse=' + encodeURIComponent(A.adresse), { waitUntil: 'load', timeout: 60000 });
@@ -51,6 +52,10 @@ for (const A of L.adressen) {
     if (!W.widmungTrakt) feld.push(['Widmung Straßentrakt', 'offen', wt.wert || '–', 'gelb', 'Wahrheit offen']); else { const [code, bw] = [W.widmungTrakt.replace(/ [a-z]+$/, ''), (W.widmungTrakt.match(/ ([a-z]+)$/) || [])[1] || null]; feld.push(['Widmung Straßentrakt', W.widmungTrakt, (wt.wert || '–') + (wt.bauweise ? ' ' + wt.bauweise : ''), wt.wert !== code ? 'rot' : wt.status === 'gruen' && wt.bauweise === bw ? 'grün' : 'gelb', wt.wert !== code ? 'falsche Widmung' : 'Widmung/Bauklasse gleich, nur Stadt-Daten' + (bw && !wt.bauweise ? ', Bauweise ' + bw + ' nicht gelesen' : '')]); }
     if (W.trakttiefe != null) { const d = tt.wert == null ? null : Math.abs(tt.wert - W.trakttiefe); feld.push(['Trakttiefe', W.trakttiefe.toFixed(2), tt.wert == null ? '–' : tt.wert.toFixed(2), d == null || d > 0.6 ? 'rot' : tt.status === 'gruen' ? 'grün' : 'gelb', d == null ? 'nicht gelesen' : d > 0.6 ? 'weicht ' + d.toFixed(2) + ' m ab' : 'gemessen ± 0,6 m, keine Planzahl']); }
     if (W.hof) { const bau = W.hof.filter(h => !/^G\b/.test(h.w)), hw = W.hof.map(h => h.w + ' ' + h.m2 + ' m²').join(' + '), hr = (F.hofRechnung || {}).wert || '–'; feld.push(['Hof', hw, 'gerechnet ' + hr + ' · Stadt: ' + hs, bau.length ? 'rot' : (F.hofRechnung || {}).status === 'gruen' ? 'grün' : 'gelb', bau.length ? bau.map(h => h.w + ' ' + h.m2 + ' m²').join(' + ') + ' nicht gerechnet' + ((F.hofRechnung || {}).status === 'rot' ? ' (Seite meldet Widerspruch rot)' : '') : 'G angenommen, nicht gelesen' + ((F.hofRechnung || {}).status === 'rot' ? ' (Seite meldet Stadt-Fläche im Hof rot)' : '')]); } }
+  // R202 Anzeige-Vergleich: je Teil der Wahrheit muss der Kopf den vollen Plantext zeigen (Widmung · BK · Höhe m · Bauweise · %), beim Trakt die Trakttiefe
+  if (A.anzeige) { const Z = o.plan || []; feld = feld || []; for (const w of A.anzeige) { const tr = /^Trakt/.test(w.teil), kand = Z.filter(z => (z.rolle === 'Trakt') === tr), t = kand.find(z => z.wert.startsWith(w.plantext) || z.wert.replace(/BB\d+/, 'BB').startsWith(w.plantext)), f = [];
+      if (!Z.length) f.push('Kopf zeigt keinen Planinhalt' + (o.quelle === 'raster' ? ' (Raster-Weg, Plandokument nicht gelesen' + (o.felder && o.felder.widmungTrakt ? '; Stadt: ' + o.felder.widmungTrakt.wert : '') + ')' : '')); else if (!t) f.push('Plantext fehlt'); else { if (w.trakttiefe_m != null && !(t.tiefe || []).some(x => x.m === w.trakttiefe_m)) f.push('Trakttiefe ' + w.trakttiefe_m.toFixed(2) + ' fehlt'); if (w.hoehe_m != null && !t.wert.includes(String(w.hoehe_m).replace('.', ',') + ' m')) f.push('Höhe fehlt'); if (w.prozent != null && !t.wert.includes(w.prozent + ' %')) f.push('% fehlt'); if (w.bauweise && !new RegExp(' ' + w.bauweise + '( |$)').test(t.wert)) f.push('Bauweise fehlt'); }
+      feld.push([w.teil, w.plantext + (w.trakttiefe_m != null ? ' · Tiefe ' + w.trakttiefe_m.toFixed(2) : ''), t ? t.wert + (t.zusatz ? ' · ' + t.zusatz : '') : kand.map(z => z.wert).join(' / ') || '–', f.length ? 'rot' : t.status === 'gruen' ? 'grün' : 'gelb', f.length ? f.join('; ') : t.status === 'gruen' ? 'vollständig, Plan = Stadt-Daten' : 'vollständig, ohne zweiten Beleg']); } }
   if (rot.length) rotN++; zeilen.push({ A, o, ist, rot, fehler, abruf, feld }); await new Promise(r => setTimeout(r, 1000));
 }
 await ctx.close(); await br.close();
@@ -62,7 +67,7 @@ for (const x of zeilen) aus.push('| ' + [x.A.adresse, ...(x.ist || [null, null, 
 const einzel = zeilen.flatMap(x => [...(x.fehler || []).map(f => 'Konsole: ' + f), ...(x.abruf || []).map(f => 'Abruf: ' + f)].map(f => '  ' + x.A.adresse + ' · ' + f));   // Einzelheiten zu Konsole-Fehlern und fehlgeschlagenen Abrufen
 aus.push(...einzel, '', rotN ? 'ROT: ' + rotN + ' von ' + zeilen.length + ' Adressen weichen ab' : 'GRÜN: ' + zeilen.length + ' von ' + zeilen.length + ' Adressen = Soll');
 const fv = zeilen.filter(x => x.feld); if (fv.length) { aus.push('', 'Feldvergleich gegen Eduards Wahrheit (nur Vergleich, R201)', '', '| Adresse | Feld | Wahrheit | Seite | Ampel | Grund |', '|---|---|---|---|---|---|'); fv.forEach(x => x.feld.forEach(f => aus.push('| ' + [x.A.adresse, ...f].join(' | ') + ' |'))); const cnt = k => fv.reduce((a, x) => a + x.feld.filter(f => f[3] === k).length, 0); aus.push('', 'Felder: grün ' + cnt('grün') + ' · gelb ' + cnt('gelb') + ' · rot ' + cnt('rot')); }
-if (har) aus.push('Stadt-Antworten aus Aufnahme (' + path.basename(har) + '), keine Stadt-Abfrage');
+if (har) aus.push('Stadt-Antworten aus Aufnahme (' + har + '), keine Stadt-Abfrage');
 if (L.version && ver && !ver.includes('v=' + L.version)) aus.push('Hinweis: Seite lädt ' + ver + ', Soll-Datei gilt für v=' + L.version);
 console.log(aus.join('\n'));
 // R198 (FIX13): Ergebnis zusätzlich als Datei außerhalb des Repos – fester Pfad, kein Name aus Eingaben

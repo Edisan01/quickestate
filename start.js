@@ -1062,6 +1062,13 @@ function start() {
     const q = Math.abs(gb - VE.e.m2) / VE.e.m2; if (q <= 0.02) return;   // R193: Schwelle 2 % (FLAECHE_GELB in maske.js)
     const r0 = v => Math.round(v).toLocaleString('de-AT'), k = karte('gelb-k immer', 'Fläche laut Plan ' + r0(VE.e.m2) + ' m² · laut Grundstücksverzeichnis ' + r0(gb) + ' m²', 'Weicht ' + (q * 100).toFixed(1).replace('.', ',') + ' % ab – gerechnet wird mit der Planfläche. Bitte prüfen.', 'Planfläche = Fläche des Bauplatzes aus dem Plandokument ' + VE.pd + ' (Kataster-Geometrie). Grundstücksverzeichnis = amtliche Fläche (BEV) ' + (eig.length === 1 ? 'des Grundstücks ' : 'der Grundstücke ') + eig.map(t => t.gnr).join(', ') + '. Über 2 % Unterschied zeigen wir beide Flächen.');
     k.classList.add('qe-flh'); k0.after(k); };
+  /* R202 im Kopf (FIX14a Teil 5): bei Vektor-Treffer zeigt der Kopf je Teil den vollen Planinhalt aus dem Plandokument (Plantext · %-Angabe · Trakttiefe · m²), jeder Teil einzeln; die Stadt-Zeilen (generalisiert) entfallen */
+  const kopfPlan = (VE, Mk) => { const k1 = document.querySelector('#resFakten .q-steck .q-card'), Z = Mk.planZeilen(VE.e); if (!k1 || !Z.length) return null;
+    k1.querySelectorAll('.qe-plz').forEach(x => x.remove()); [...k1.querySelectorAll('.q-it')].forEach(x => { const l = x.querySelector('.q-lab'); if (l && /^(Widmung |Stadt-Fläche )/.test(l.textContent)) x.remove(); });
+    const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+    Z.slice().reverse().forEach(z => { const w = el('div', 'q-it qe-plz'), r = el('div', 'q-row'), d = el('i', 'q-dot'), t = el('div', 'q-txt'); d.style.background = z.status === 'gruen' ? '#3E7B2A' : '#C58A0B';
+      t.append(el('div', 'q-lab', z.titel + (z.status === 'gruen' ? '' : ' (nicht bestätigt)')), el('div', 'q-val', z.wert), el('div', 'q-bb', [z.zusatz, z.status === 'gruen' ? 'laut Plandokument ' + VE.pd + ' · Stadt-Daten gleich' : 'laut Plandokument ' + VE.pd + ' · ohne zweiten Beleg'].filter(Boolean).join(' · '))); r.append(d, t, el('span')); w.append(r); k1.prepend(w); });
+    return Z; };
   /* Maske Typ L50 für jedes Grundstück (Eduard 29.11.): Rechnung 1–10 automatisch; Eingänge aus Kataster, Stadt-Daten und Planleser, alles nicht Geprüfte „vorläufig“ */
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
@@ -1093,6 +1100,7 @@ function start() {
         const HV = ['Maße aus dem Plandokument ' + VE.pd + ' (Vektor, Planzahlen)', 'Raster-Leser zum Vergleich: Straßenbreite ' + f2(rast.sb) + ' m · Trakttiefe ' + f2(rast.tiefe) + ' m'];
         if (VE.einlage) kopfEinlage(g, VE);   // R197
         kopfFlaeche(g, VE);   // R193
+        { const pzl = kopfPlan(VE, Mk); if (pzl) box.dataset.plan = JSON.stringify(pzl); }   // R202
         box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV }; bspSend(); Mk.zeige(box, EV, HV, MD.D); requestAnimationFrame(ueberlauf); return; }
       box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
