@@ -1045,11 +1045,19 @@ function start() {
     D.append(kopf);
     maskeZeigen(g, u); requestAnimationFrame(ueberlauf);   // R152: Rechner für jeden Bauplatz, auch wenn die Seite schon „bebaubar“ zeigt (vorher blieb dort „Stadt-Daten werden geladen“ stehen)
     if (!u && g.teile) umfeld(g).then(v => { g.umf = v; if (M.sel === g) zeigeInfo(g, g.infoO); }, () => { g.umf = {}; if (M.sel === g) zeigeInfo(g, g.infoO); }); };
+  /* R197 im Kopf (FIX8): Einlage mit mehreren Plan-Bauplätzen → Kopf zeigt den Plan-Bauplatz der Hausnummer (Planfläche, dessen Grundstücke), die Einlage nur als Hinweiszeile */
+  const kopfEinlage = (g, VE) => { const L = $('resFakten'), k0 = L.firstElementChild, t0 = k0 && k0.querySelector('.g-ct'); if (!t0 || !/^Bauplatz /.test(t0.textContent) || !g.teile) return;
+    const eig = g.teile.filter(t => VE.e.gnr.includes(t.gnr)), m2 = Math.round(VE.e.m2).toLocaleString('de-AT'), auch = (g.infoO && g.infoO.auch) || [];
+    const k = karte('immer', 'Bauplatz ' + m2 + ' m²', (eig.length === 1 ? 'Grundstück ' : 'Grundstücke ') + eig.map(t => t.gnr + ' (' + (t.amtl ? '' : 'ca. ') + flText(t) + ' m²)').join(' + ') + ' · Fläche laut Plan', 'Gezeigt wird der Bauplatz dieser Hausnummer laut Plandokument ' + VE.pd + '. Die Grundbuch-Einlage enthält weitere Bauplätze mit eigener Hausnummer – sie zählen nicht mit. Fläche des Bauplatzes aus dem Plan (Kataster-Geometrie), Flächen der Grundstücke aus dem Grundstücksverzeichnis des BEV.', { zonen: eig.flatMap(t => t.polys), kreise: eig.map(t => [proben({ polys: t.polys })[0]]) });
+    const h = document.createElement('p'); h.className = 'g-cx'; h.textContent = 'Einlage' + (g.ez ? ' EZ ' + g.ez : '') + ': ' + g.teile.length + ' Grundstücke, ' + flText(g) + ' m² – umfasst ' + VE.einlage.weitere + (VE.einlage.weitere === 1 ? ' weiteren Bauplatz' : ' weitere Bauplätze') + ' (' + Math.round(VE.einlage.weitereM2).toLocaleString('de-AT') + ' m²)'; k.insertBefore(h, k.querySelector('details'));
+    k0.replaceWith(k);
+    L.querySelectorAll('.g-ct').forEach(x => { if (x.textContent === 'Auf diesem Bauplatz auch') x.textContent = 'In dieser Einlage auch'; });
+    $('resDeut').querySelectorAll('.g-pl li').forEach(x => { if (/^Zu dieser Einlage gehören mehrere Häuser/.test(x.textContent)) x.textContent = 'Zu dieser Einlage gehören mehrere Häuser' + (auch.length ? ' (' + auch.slice(0, 4).join(', ') + (auch.length > 4 ? ' und weitere' : '') + ')' : '') + '. Gezeigt und gerechnet wird nur der Bauplatz dieser Hausnummer (' + m2 + ' m²).'; }); };
   /* Maske Typ L50 für jedes Grundstück (Eduard 29.11.): Rechnung 1–10 automatisch; Eingänge aus Kataster, Stadt-Daten und Planleser, alles nicht Geprüfte „vorläufig“ */
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = Promise.all([import('./maske.js?v=10'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=11'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
@@ -1067,13 +1075,14 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=10').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=11').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
       if (VE) { document.querySelectorAll('#gateRes .q-hero').forEach(x => x.remove());   // R194: bei Vektor-Treffer entfällt die Karte „bebaubar höchstens“ des Raster-Lesers
         const bz = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], f2 = v => v == null ? '–' : v.toFixed(2).replace('.', ','), EV = { ...VE.e.E, masse: 'vektor', bezirk: bz ? +bz : null, ...(VE.einlage ? { einlage: VE.einlage } : { grundbuch: g.fl }) };   // R193: gerechnet mit der Planfläche, Grundbuchfläche nur Hinweis-Zeile
         const HV = ['Maße aus dem Plandokument ' + VE.pd + ' (Vektor, Planzahlen)', 'Raster-Leser zum Vergleich: Straßenbreite ' + f2(rast.sb) + ' m · Trakttiefe ' + f2(rast.tiefe) + ' m'];
+        if (VE.einlage) kopfEinlage(g, VE);   // R197
         box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV }; bspSend(); Mk.zeige(box, EV, HV, MD.D); requestAnimationFrame(ueberlauf); return; }
       box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
