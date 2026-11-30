@@ -120,7 +120,7 @@ table.rt{font-size:13.5px}table.rt td{padding:3px 0;text-align:left}table.rt td:
  details.sec table{display:block;overflow-x:auto;white-space:nowrap}
  .zp{grid-template-columns:110px 1fr}
 }
-</style><link rel="stylesheet" href="/maske.css?v=2"><script>(function(){if(!/[?&]embed=1/.test(location.search))return;document.documentElement.classList.add('embed');
+</style><link rel="stylesheet" href="/maske.css?v=3"><script>(function(){if(!/[?&]embed=1/.test(location.search))return;document.documentElement.classList.add('embed');
 const send=()=>parent.postMessage({qeH:document.documentElement.scrollHeight},location.origin);
 addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe(document.body)});addEventListener("load",send);document.addEventListener('toggle',send,true);})();</script>
 <style>.embed .kopf,.embed .kick,.embed h1{display:none}.embed .wrap{padding-top:8px}.embed body,.embed html{background:transparent}</style></head><body><div class="wrap"><header class="kopf"><a class="m" href="/" style="text-decoration:none;color:inherit">QuickEstate<i></i></a><span class="beta">Beta</span></header>
@@ -163,7 +163,7 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 </div>
 <script type="module">
 if (parent === window) location.replace('/?adresse=' + encodeURIComponent('Hochstettergasse 4'));   // R192: direkter Aufruf → Startseite mit dieser Adresse
-import { ladeDaten, zeige, schnitt } from '/maske.js?v=7';
+import { ladeDaten, zeige, schnitt } from '/maske.js?v=8';
 const box = document.getElementById('qeRechner');
 try { const D = await ladeDaten('/');
   addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qeE) { window.qeEingang = e.data.qeE; zeige(box, e.data.qeE, e.data.qeH2 || [], D, { nach: r => { document.getElementById('qeSchnitt').innerHTML = schnitt(r) || '<p>keine Skizze (keine Rechnung)</p>'; } }); } });   // Eingaben kommen vom Live-Rechner

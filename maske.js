@@ -66,17 +66,17 @@ export function flaecheUmfang(rects) {
 /* ── K12.1 Vorlage (Kennzeichnung nach zuordnung_neu, Entscheidungsbaum E0–E6 als Bausteine). orange = keine Vorlage → keine Rechnung ── */
 export function waehleVorlage(E) {
   const F = (E.fluegel || []).filter(f => f.bebaubar !== false), H = E.hof || {}, ht = H.hoftrakt || [], B = [], gelb = [];
-  const out = (vorlage, untertyp, orange) => ({ vorlage, untertyp, orange: orange || null, bausteine: B, gelb });
-  if (!F.length && !ht.length) return out('KEINE (kein Bauland/Grünland)', '', 'kein bebaubarer Straßentrakt gelesen');
+  const out = (vorlage, untertyp, ohneKurs, leer) => ({ vorlage, untertyp, ohneKurs: ohneKurs || null, leer: !!leer, bausteine: B, gelb });   // R195: ohne Kursbeispiel wird nach Gesetz gerechnet
+  if (!F.length && !ht.length) return out('KEINE (kein Bauland/Grünland)', '', 'kein bebaubarer Bauteil im Plan gelesen', true);
   if (E.lage === 'Ecke' || (E.trakte || 1) > 1) { B.push('E0 Ecke / mehrere Trakte: Flügel je Front (R126), Eck-Regel § 75(5) (R157)'); gelb.push('E0: kein ImmoPauker-Kursbeispiel (Eck-Methode aus Buch Cäsargasse / Kurs Herminengasse)'); }
-  let v, u;
+  let v, u, ohne = null;
   if (ht.length) {
     v = 'T47 Theresiengasse'; const gv = ht.every(h => h.gv && h.bk === 1), wohnen = ht.every(h => !h.gv && h.bk === 1), bkx = ht.some(h => h.bk > 1);
     u = bkx ? 'Hoftrakt BK ' + [...new Set(ht.filter(h => h.bk > 1).map(h => ROEM[h.bk]))].sort().join('/') : gv ? 'Hoftrakt W GV I 4,5 m (= Kurs)' : wohnen ? 'Hoftrakt W I 6,5 m (Wohnen)' : 'Hoftrakt gemischt GV I 4,5 + I 6,5';
     if (ht.some(h => h.prozent != null)) u += ' [x %]';
     B.push(gv ? 'E1 Hoftrakt-Geschäft (GV + Flachdach) = Baustein T47' : 'E1 Hoftrakt ohne Kursbeleg'); if (!gv) gelb.push('E1: Hoftrakt Wohnen / BK > I – kein Kursbeispiel (R127)');
-  } else if (H.unklar && !(H.g > 0 || H.gBB > 0)) return out('OFFEN', 'Hof-Bauland ohne BK', 'Hof-Bauland ohne Bauklasse');
-  else if (!(H.g > 0 || H.gBB > 0 || H.unklar)) return out('KEINE (kein Hof)', '', 'kein Hof gelesen – kein Kursbeispiel');
+  } else if (H.unklar && !(H.g > 0 || H.gBB > 0)) { v = 'OFFEN'; u = 'Hof-Bauland ohne BK'; ohne = 'Hof-Bauland ohne Bauklasse'; }
+  else if (!(H.g > 0 || H.gBB > 0 || H.unklar)) { v = 'KEINE (kein Hof)'; u = ''; ohne = 'kein Hof gelesen'; }
   else if (H.tiefe != null && H.tiefe < STD.hofFlach) { v = 'T21 Tigergasse'; u = 'Hof G < 5 m'; }
   else if (H.gBB > 0 && H.g > 0) { v = 'G8 Gartengasse'; u = 'Hof teils BB1 (' + Math.round(H.gBB / (H.g + H.gBB) * 100) + ' % BB1)'; }
   else if (H.gBB > 0) { v = 'G8 Gartengasse'; u = 'Hof ganz BB1 (Kurs: Hälfte)'; }
@@ -86,7 +86,7 @@ export function waehleVorlage(E) {
   B.push('E4 Vorbauten Straße: ' + [...new Set(F.map(f => f.vorbau || 'erlaubt'))].join(' / '));
   B.push('E5 EG: ' + (F.some(f => f.gv) ? 'Geschäft (GV)' : F.some(f => f.egOhneWohnung) ? 'straßenseitig ohne Wohnung' : 'Wohnen'));
   B.push('E6 Dach: ' + (E.dach && E.dach.wert != null ? E.dach.wert + ' m (' + (E.dach.quelle || '?') + ')' : 'Dach nach Gesetz-Standard 45° / ' + STD.dachStandard.toLocaleString('de-AT', { minimumFractionDigits: 1 }) + ' m – Plandokument nicht geprüft'));
-  return out(v, u, null);
+  return out(v, u, ohne);
 }
 
 /* ── Rechenkern ── */
@@ -100,9 +100,12 @@ export function rechne(E, D, O = {}) {
   const rd = v => P.runden != null ? Math.round(v * 10 ** P.runden) / 10 ** P.runden : v;
   const vor = waehleVorlage(E); w.vorlage = vor.vorlage; w.untertyp = vor.untertyp;
   rc('R127', 'ja', 'Vorlage ' + vor.vorlage + (vor.untertyp ? ' · ' + vor.untertyp : '')); rc('R156', 'ja', 'Gliederung 1–9');
-  z(1, 'Vorlage (Kennzeichnung)', vor.vorlage + (vor.untertyp ? ' · ' + vor.untertyp : ''), 'R127', vor.orange ? 'orange' : vor.gelb.length ? 'gelb' : '');
+  z(1, 'Vorlage (Kennzeichnung)', vor.vorlage + (vor.untertyp ? ' · ' + vor.untertyp : ''), 'R127', vor.ohneKurs || vor.gelb.length ? 'gelb' : '');
   vor.bausteine.forEach(b => z(1, 'Baustein', b, 'R127')); vor.gelb.forEach(t => warn(t, 'R127'));
-  if (vor.orange) return { ok: false, orange: vor.orange, vorlage: vor, Z, RC, gelb, w };
+  const rot = [], leerErg = grund => { warn('ohne Kursbeispiel – ' + grund + ': keine Baumasse, Grundwert nicht gerechnet (wird geprüft)', 'R195'); rc('R195', 'offen', grund); return { ok: true, leer: grund, vorlage: vor, modus: 'geltend', Rg: [], Ebn: [], G: [], Vn: [], Z, RC, gelb, rot, w: { ...w, wnf: 0, we: 0, stpl: 0, pflicht: 0, bgf: 0, trakt: 0, liftHof: [], fakBk: [] }, P, fluegel: [] }; };
+  if (vor.leer) return leerErg(vor.ohneKurs);
+  if (vor.ohneKurs) { warn('ohne Kursbeispiel – nach Gesetz gerechnet (' + vor.ohneKurs + ')', 'R195'); rc('R195', 'ja', vor.ohneKurs + ': Gesetz-Bausteine in Reihenfolge, Maximum (R116)'); if ((E.hof || {}).unklar) warn('Hof-Bauland ohne Bauklasse: Höhe im Plan nicht bestimmt → Hof-Teil nicht bebaut gerechnet (Feld leer)', 'R195'); } else rc('R195', 'nein', 'Kursbeispiel vorhanden');
+  w.ohneKurs = vor.ohneKurs;
   if (E.masse === 'vektor') { z(1, 'Maße (Straßenbreite, Trakttiefe, Fronten, Dachvorgabe)', 'Plandokument (Vektor)', 'R191'); rc('R191', 'ja', 'Planzahlen aus dem Vektor-Plandokument'); }
   else if (E.masse === 'raster') { warn('Straßenbreite und Trakttiefe gemessen, nicht aus Plan (Rasterbild ± 0,3 m)', 'R191'); rc('R191', 'offen', 'kein Vektor-Eintrag → Raster-Leser'); }
   else rc('R191', 'nein', 'Eingaben direkt übergeben (Test)');
@@ -116,7 +119,9 @@ export function rechne(E, D, O = {}) {
   rc('GB-28', E.gf ? 'offen' : 'nein', E.gf ? 'Widmung GF: Grundkosten-Deckel, Beleg offen' : 'keine GF-Widmung gemeldet'); if (E.gf) warn('Geförderter Wohnbau (GF): Grundwert gedeckelt – wird geprüft', 'GB-28');
   const abtr = E.abtretung || 0, BP = Math.max((E.bauplatz || 0) - abtr, 0); w.bauplatz = BP;
   rc('GB-04', abtr ? 'ja' : 'nein', abtr ? 'Abtretung ' + abtr.toFixed(2) + ' m² abgezogen' : 'keine Abtretung'); z(2, 'Bauplatz nach Abtretung' + (E.masse === 'vektor' ? ' (Planfläche)' : ''), BP, 'GB-04 R65' + (E.masse === 'vektor' ? ' R193' : ''));
-  if (E.grundbuch != null) { const ab = Math.abs(E.grundbuch - E.bauplatz) > FLAECHE_GELB * E.bauplatz; z(2, 'Grundbuchfläche (nur Hinweis)' + (ab ? ' – weicht mehr als 2 % von der Planfläche ' + E.bauplatz.toFixed(2) + ' m² ab' : ''), E.grundbuch, 'R193', ab ? 'gelb' : ''); if (ab) gelb.push('Grundbuchfläche ' + Math.round(E.grundbuch) + ' m² ↔ Planfläche ' + Math.round(E.bauplatz) + ' m² (gerechnet mit der Planfläche, R193)'); rc('R193', 'ja', 'Planfläche ' + E.bauplatz + ' m², Grundbuch ' + E.grundbuch + ' m²'); } else rc('R193', 'nein', 'kein Vektor-Abgleich');
+  if (E.grundbuch != null) { const q = Math.abs(E.grundbuch - E.bauplatz) / E.bauplatz, ab = q > FLAECHE_GELB, gross = q > VEKTOR_TOL;   // R193: gerechnet mit der Planfläche; über 2 % gelb, über 5 % rot
+    z(2, 'Grundbuchfläche (nur Hinweis)' + (gross ? ' – Fläche weicht ' + pz(q) + ' % ab – prüfen' : ab ? ' – weicht mehr als 2 % von der Planfläche ' + E.bauplatz.toFixed(2) + ' m² ab' : ''), E.grundbuch, 'R193', gross ? 'rot' : ab ? 'gelb' : '');
+    if (gross) rot.push('Fläche weicht ' + pz(q) + ' % ab – prüfen (Grundbuch ' + Math.round(E.grundbuch) + ' m², Plan ' + Math.round(E.bauplatz) + ' m²; gerechnet mit der Planfläche)'); else if (ab) gelb.push('Grundbuchfläche ' + Math.round(E.grundbuch) + ' m² ↔ Planfläche ' + Math.round(E.bauplatz) + ' m² (gerechnet mit der Planfläche, R193)'); w.flaecheAbw = q; rc('R193', 'ja', 'Planfläche ' + E.bauplatz + ' m², Grundbuch ' + E.grundbuch + ' m²' + (gross ? ' – über 5 %, rot' : '')); } else rc('R193', 'nein', 'kein Vektor-Abgleich');
   // K12.1 Bauweise
   const F = E.fluegel.filter(f => f.bebaubar !== false), offen = F.some(f => f.bauweise && f.bauweise !== 'g');
   rc('GB-05', offen ? 'offen' : 'ja', offen ? 'Bauweise nicht g: Abstände § 79 nicht gerechnet' : 'Bauweise g: Grenze zu Grenze'); if (offen) warn('Bauweise nicht geschlossen: Abstandsflächen § 79 nicht gerechnet – wird geprüft', 'GB-05');
@@ -136,7 +141,7 @@ export function rechne(E, D, O = {}) {
     f.ghHof = f.bkMax;   // R129 Hofseite volle Höhe
     z(3, 'Gebäudehöhe ' + f.name, f.gh, 'GB-06 GB-07 GB-08 R143', ''); z(3, '· Rechenweg', f.grund, 'R143');
   });
-  if (F.some(f => f.gh == null)) return { ok: false, orange: 'Bauklasse VI / Höhe nicht gelesen – keine Rechnung', vorlage: vor, Z, RC, gelb, w };
+  if (F.some(f => f.gh == null)) return leerErg('Bauklasse VI / Höhe im Plan nicht gelesen');
   rc('GB-06', 'ja', F.map(f => 'BK ' + ROEM[f.bk] + ' → ' + f.bkMax).join(' · ')); rc('GB-07', F.some(f => f.planhoehe != null) ? 'ja' : 'nein', F.some(f => f.planhoehe != null) ? 'Planhöhe vor BK-Rahmen' : 'keine Höhenzahl im Plan');
   rc('GB-08', F.some(f => f.gh75) ? 'ja' : 'nein', F.filter(f => f.grund).map(f => f.grund).join(' · ')); rc('R143', 'ja', F.map(f => f.name + ' ' + f.gh.toFixed(2)).join(' · ')); rc('R129', 'ja', 'Hofseite = Plan/BK-Höhe');
   if (!RC['GB-10']) rc('GB-10', 'nein', 'keine Schutzzone an einer Front');
@@ -323,7 +328,7 @@ export function rechne(E, D, O = {}) {
     kk = { ...v, K, gewinn: gw, rendite: nm / (v.gik + gw), mietgewinn: mg, deckung: (nm - ks) / ka }; }
   z(5, 'Zeitplan: Ankauf-Kredit ' + (O.moAnkauf || P.moAnkauf) + ' Monate · Bau-Kredit ' + (O.moBau || P.moBau) + ' Monate × ' + P.fakBau, '', 'R178'); z(5, 'Zins ' + pz(zins) + ' % · EK Ankauf ' + (ek1v <= 1 ? pz(ek1v) + ' %' : ek1v + ' €') + ' · EK Bau ' + (ek2v <= 1 ? pz(ek2v) + ' %' : ek2v + ' €') + ' · Laufzeit ' + (O.tilgJahre || P.tilgJahre) + ' Jahre (Vorbelegung, änderbar)', '', 'R190 R164'); rc('R190', 'ja', 'Zins ' + pz(zins) + ' % · EK ' + (ek1v <= 1 ? pz(ek1v) + ' %' : Math.round(ek1v) + ' €') + ' / ' + (ek2v <= 1 ? pz(ek2v) + ' %' : Math.round(ek2v) + ' €') + ' · ' + (O.tilgJahre || P.tilgJahre) + ' Jahre · Kellertiefe ' + P.kgTiefe.toFixed(2) + ' m');
   ['A14', 'A15', 'A16', 'A17'].forEach((a, i) => rc(a, 'ja', ['jede Zeile mit Regel-/GB-Nr.', 'Regel-Check je Lauf', 'Planhöhe/§ 75(4)/BB vor BK-Rahmen', 'Gesetzeswerte nur aus daten/gesetzbuch.json'][i])); rc('R116', 'ja', 'Maximum: Garage ganzer Bauplatz, DG im Umriss, Erker wo erlaubt');
-  return { ok: true, vorlage: vor, modus: kurs ? 'kurs' : 'geltend', Rg, Ebn, G, eg, Vn, kk, Z, RC, gelb: [...new Set(gelb)], w, P, fluegel: F, kostenFn: kosten };
+  return { ok: true, vorlage: vor, modus: kurs ? 'kurs' : 'geltend', Rg, Ebn, G, eg, Vn, kk, Z, RC, gelb: [...new Set(gelb)], rot, w, P, fluegel: F, kostenFn: kosten };
 }
 
 /* ── Eingang aus den Live-Daten der Seite (ein Straßentrakt + Hof) ── */
@@ -333,19 +338,18 @@ export function eingangEinfach(i) {
     fluegel: [{ name: 'Straße', front: i.front, tiefe: i.tiefe, bk: i.bk, sb: i.sb || null, gv: !!i.eg_gv, schutzzone: !!i.schutzzone, bauweise: 'g' }],
     hof: { g: Math.max(i.grund - tr - bbAus, 0), gBB: bbAus }, dach: i.dach || {} };
 }
-/* R193 (E20 Eduard 30.11.): Vektor-Eintrag gilt für den Live-Bauplatz, wenn alle Plan-Grundstücke im Bauplatz enthalten sind und die Fläche ± 5 % passt.
+/* R193 (E20 + E22 Eduard 30.11.): Vektor-Eintrag gilt für den Live-Bauplatz, wenn alle Plan-Grundstücke im Bauplatz enthalten sind – auch über 5 % Flächenabweichung (dann roter Hinweis).
    Gerechnet wird mit der Planfläche; die Grundbuchfläche ist nur Hinweis (über 2 % Abweichung gelb, in rechne()). */
 export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
 export function vektorTreffer(V, kg, gnr, flaeche) {
   const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
   for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
     if (!b.gnr.every(n => gnr.includes(n))) { grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes (' + b.gnr.filter(n => !gnr.includes(n)).join(', ') + ')'; continue; }
-    if (Math.abs(b.m2 - flaeche) > VEKTOR_TOL * b.m2) { grund = 'Fläche weicht mehr als 5 % ab (Plan ' + b.m2 + ' m², Bauplatz ' + flaeche + ' m²)'; continue; }
     return { pd: d.pd, e: b }; }
   return null; }
 export function vektorGrund(V, kg, gnr, flaeche) { const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
   for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
-    if (!b.gnr.every(n => gnr.includes(n))) grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes'; else if (Math.abs(b.m2 - flaeche) > VEKTOR_TOL * b.m2) grund = 'Fläche weicht mehr als 5 % ab (Plan ' + b.m2 + ' m², Bauplatz ' + flaeche + ' m²)'; else return null; }
+    if (!b.gnr.every(n => gnr.includes(n))) grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes'; else return null; }
   return grund; }
 export const bbWirkt = b => b.anteil > 0 && b.st === 'gruen' && (b.wk || []).some(w => /^keine_(unterirdischen_)?gebaeude$/.test(w.feld) && !w.bedingung);
 
@@ -357,22 +361,24 @@ const TITEL = ['', 'Allgemeine Infos', 'Widmung auswerten', 'Gebäudehöhe', 'Nu
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function html(r, st) {
   if (!r.ok) return `<div class="qm"><h3>Rechnung</h3><p class="qm-or">Keine Rechnung: ${esc(r.orange)}</p></div>`;
+  if (r.leer) return `<div class="qm"><h3>Rechnung – Grundstückswert (Residualwert)</h3><div class="qm-top"><div><span>Grundwert</span><b>–</b><span>${esc(r.leer)}</span></div></div><p class="qm-gelb"><b>Wird geprüft:</b> ${r.gelb.map(esc).join(' · ')}</p></div>`;
   const best = r.Vn.find(v => v.id === r.w.empfehlung), wert = v => typeof v === 'number' ? (Number.isInteger(v) ? e0(v) : d2(v)) : esc(v);
   const top = r.Vn.length ? r.Vn.map(v => `<div class="${v === best ? 'qm-best' : v.id === 'c' ? 'qm-sep' : ''}"><span>${esc(v.name)}</span><b>${v.fehl ? '0 €' : e0(v.grundwert) + ' €'}</b><span>Grundwert · ${v.fehl ? 'Fehlbetrag ' + e0(v.fehl) + ' €' : v.ohneGewinn ? 'ohne Bauträgergewinn' : 'Gewinn ' + pz(v.g) + ' % = ' + e0(v.gewinn) + ' €'}</span><span>GIK ${v.fehl ? 'bei Grundwert 0 ' : ''}${e0(v.gik)} € · Kreditkosten ${e0(v.f1 + v.f2)} €</span>${v.id === 'c' && v.halten && v.halten.ekRendite != null ? '<span>Rendite auf EK ' + pz(v.halten.ekRendite) + ' % · nicht direkt vergleichbar</span>' : ''}</div>`).join('') : '<div><span>Grundwert</span><b>Preis fehlt</b></div>';
   const ein = (k, v, lbl, einh) => `<label>${lbl} <input data-k="${k}" value="${v}" inputmode="decimal"> ${einh}</label>`;
-  const sek = g => { const L = r.Z.filter(x => x.g === g); return L.length ? `<details${g === 9 ? ' open' : ''}><summary><span>${g} ${TITEL[g]}</span></summary><table>${L.map(x => `<tr class="${x.amp ? 'qm-' + x.amp : ''}"><td>${esc(x.t)}</td><td>${wert(x.v)}</td><td class="qm-r">${esc(x.regel)}</td></tr>`).join('')}</table></details>` : ''; };
+  const sek = g => { const L = r.Z.filter(x => x.g === g); return L.length ? `<details${g === 9 ? ' open' : ''}><summary><span>${g} ${TITEL[g]}</span></summary><table>${L.map(x => `<tr class="${x.amp ? 'qm-' + x.amp : ''}"><td>${esc(x.t)}</td><td>${wert(x.v)}</td><td class="qm-r">${esc(x.regel)}</td></tr>`).join('')}</table>${g === 3 ? r.Rg.filter(x => !x.name.startsWith('Eck')).map(x => `<p class="qm-skt">Skizze Gebäudehöhe · ${esc(x.name)}</p>` + schnitt(r, x)).join('') : ''}</details>` : ''; };
   return `<div class="qm"><h3>Rechnung – Grundstückswert (Residualwert)</h3>
 <div class="qm-top">${top}</div>
 ${best ? `<p class="qm-emp"><b>Empfehlung (Endkunde ↔ Investor):</b> ${esc(best.name)} – höchster Grundwert. ${e0(r.w.wnf)} m² Wohnnutzfläche · ${r.w.we} Wohnungen · ${r.w.stpl} Stellplätze${r.w.abloese ? ' (' + r.w.abloese + ' abgelöst)' : ''} · Baukosten ${e0(best.K.bk)} € · Ertrag ${e0(best.ertrag)} €</p>` : ''}
 <div class="qm-ein">${ein('ekAnkauf', d2(st.ekAnkauf * 100), 'Eigenkapital Ankauf', '%')}${ein('ekBau', d2(st.ekBau * 100), 'Eigenkapital Bau', '%')}${ein('zins', d2(st.zins * 100), 'Zins', '%')}${ein('moAnkauf', st.moAnkauf, 'Laufzeit Ankauf', 'Monate')}${ein('moBau', st.moBau, 'Bau', 'Monate')}${ein('gewinn', st.gewinn == null ? '' : d2(st.gewinn * 100), 'Gewinn (leer = Staffel)', '%')}${ein('bau', st.bau, 'Baukosten', '€/m²')}${ein('garageEur', st.garageEur, 'Garage', '€/m²')}${ein('preisVerkauf', st.preisVerkauf == null ? '' : st.preisVerkauf, 'Verkaufspreis', '€/m²')}${ein('preisMiete', st.preisMiete == null ? '' : d2(st.preisMiete), 'Miete', '€/m²')}${ein('rendite', d2(st.rendite * 100), 'Investor-Rendite', '%')}${ein('weg', st.weg, 'Ø Wohnung', 'm²')}</div>
+${r.rot && r.rot.length ? `<p class="qm-rot qm-rotbox"><b>Prüfen:</b> ${r.rot.map(esc).join(' · ')}</p>` : ''}
 ${r.gelb.length ? `<p class="qm-gelb"><b>Wird geprüft / Annahmen:</b> ${r.gelb.map(esc).join(' · ')}</p>` : ''}
 ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(sek).join('')}
 <p class="qm-q">Preise: EHL Wohnungsmarktbericht 2025 (Bezirk), Stellplatz-Miete: Median aus Angebotsmieten. Gesetzeswerte: Gesetzbuch, Stand ${esc(st.gbStand || '')}.</p></div>`;
 }
 /* Skizze Gebäudehöhe aus den Rechnerwerten (Schnitt quer zur Straße, Straße links): Geschoße R112, DG R182, Umriss 45° ab GH (R113/GB-11) */
-export function schnitt(r) {
-  const g = r.Rg && r.Rg.find(x => !x.f.hof); if (!r.ok || !g) return '';
-  const P = r.P, T = g.y1 - g.y0, kg = P.kgTiefe, top = Math.max(g.dMax, g.ghH) + 1.2, k = 330 / (top + kg + 0.6), bw = Math.min(T * k * 1.5, 250), kx = bw / T, x0 = 150, W = 640, y = h => 14 + (top - h) * k, m = v => v.toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function schnitt(r, reg) {   // R196: je Flügel/Baukörper; ohne Angabe der erste Straßenflügel
+  const g = reg || (r.Rg && (r.Rg.find(x => !x.f.hof) || r.Rg[0])); if (!r.ok || !g) return '';
+  const P = r.P, T = g.f.tiefe || (g.y1 - g.y0), kg = P.kgTiefe, top = Math.max(g.dMax, g.ghH) + 1.2, k = 330 / (top + kg + 0.6), bw = Math.min(T * k * 1.5, 250), kx = bw / T, x0 = 150, W = 640, y = h => 14 + (top - h) * k, m = v => v.toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rect = (xa, xb, ha, hb, c) => `<rect x="${xa.toFixed(1)}" y="${y(hb).toFixed(1)}" width="${(xb - xa).toFixed(1)}" height="${((hb - ha) * k).toFixed(1)}" fill="${c}" stroke="#03203D"/>`, txt = (x, h, t, o = '') => `<text x="${x.toFixed(1)}" y="${(y(h) + 4).toFixed(1)}" ${o}>${t}</text>`;
   let o = `<svg viewBox="0 0 ${W} ${(y(-kg) + 30).toFixed(0)}" class="qm-schnitt" role="img" aria-label="Skizze Gebäudehöhe" font-family="sans-serif" font-size="10.5">`;
   o += `<line x1="20" y1="${y(0)}" x2="${x0}" y2="${y(0)}" stroke="#03203D" stroke-width="1.5"/>` + txt(22, 0.35, 'Gehsteig ±0,00') + rect(x0, x0 + bw + 90, -kg, 0, '#d8cdb8') + txt(x0 + 6, -kg / 2, 'KG / Garage · FOK −' + m(kg)) + `<rect x="${x0 + bw}" y="${y(0) - 5}" width="90" height="5" fill="#6aa86a"/>` + txt(x0 + bw + 6, -0.9, 'Garten', 'fill="#2f6b2f"');

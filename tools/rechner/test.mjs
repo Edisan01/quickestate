@@ -1,7 +1,7 @@
 /* Prüfläufe Rechner v4 (Auftrag RECHNER-GESETZBUCH Teil 3). Kurs-Testwerte liegen außerhalb des Repos.
    node tools/rechner/test.mjs kurs [pfad/kurs.json]   → Modus „kurs“ exakt + Modus „geltend“ mit Abweichungen */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { rechne, pruefeDaten, zahl, vektorTreffer, vektorGrund, schnitt } from '../../maske.js';
+import { rechne, pruefeDaten, zahl, vektorTreffer, vektorGrund, schnitt, html } from '../../maske.js';
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 export const D = pruefeDaten({ gb: J(R + '/daten/gesetzbuch.json'), ehl: J(R + '/daten/markt/ehl_2025.json'), spm: J(R + '/daten/markt/stellplatz_miete.json') });
 export const HOME = os.homedir() + '/qe_planbilder/';
@@ -64,15 +64,17 @@ if (process.argv[2] === 'vektor') {   // 234-Lauf über daten/vektor/pd….json 
     if (d) ab.push(z.bauplatz + ': ' + (a.ok ? ks.map(k => k + ' ' + a.w[k].toFixed(1) + '/' + b.w[k].toFixed(1)).join(' ') : 'ok ' + a.ok + '/' + b.ok)); else gleich++; }
   console.log('Vektor-Datei = Pakete:', gleich, 'von', L.length, '· mehr DG als mit R182 alt (3,00/3,20):', mehrDG); ab.slice(0, 10).forEach(x => console.log('   ' + x)); process.exit(ab.length ? 1 : 0);
 }
-if (process.argv[2] === 'live') {   // alle Bauplätze wie live: Zuordnung R193 (Grundstücke des Pakets, Fläche laut Grundstücksverzeichnis) → Rechner; wer bekommt keinen Ergebnisblock?
-  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), ohne = [], gr = {}; let ok = 0, gelb2 = 0, sk = 0;
+if (process.argv[2] === 'live') {   // alle Bauplätze wie live: Zuordnung R193 (Grundstücke des Pakets, Fläche laut Grundstücksverzeichnis) → Rechner; Ergebnisblock bei allen?
+  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), c = { vorlage: 0, nachGesetz: 0, ohneBaumasse: 0, ueber5: 0, gelb2: 0, keinBlock: 0 }, liste = [], kaputt = [];
   for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'), gnr = [...new Set([...p.gnr, ...(p.hofparzellen || [])])], fl = p.grundstueck.gst_verzeichnis_m2.wert, t = vektorTreffer(V, p.kg, gnr, fl);
-    if (!t) { const g = 'kein Vektor-Treffer: ' + vektorGrund(V, p.kg, gnr, fl) + ' → Raster-Leser'; ohne.push([z.nr, z.bauplatz, g]); gr['kein Vektor-Treffer (Raster-Leser)'] = (gr['kein Vektor-Treffer (Raster-Leser)'] || 0) + 1; continue; }
-    const r = rechne({ ...JSON.parse(JSON.stringify(t.e.E)), masse: 'vektor', bezirk: 2, grundbuch: fl }, D, {});
-    if (!r.ok) { ohne.push([z.nr, z.bauplatz, 'keine Rechnung: ' + r.orange]); gr[r.orange] = (gr[r.orange] || 0) + 1; continue; }
-    ok++; if (Math.abs(fl - t.e.m2) > 0.02 * t.e.m2) gelb2++; if (schnitt(r).length > 500 && !/NaN|undefined/.test(schnitt(r))) sk++; }
-  console.log('Ergebnisblock:', ok, 'von', L.length, '· ohne:', ohne.length, JSON.stringify(gr), '· Fläche > 2 % gelb:', gelb2, '· Skizze zeichenbar:', sk); ohne.forEach(x => console.log('   ' + x.join(' | ')));
-  fs.writeFileSync(HOME + 'rechner_test/ergebnis_live.json', JSON.stringify({ ok, ohne, gr, gelb2 }, null, 1)); process.exit(0);
+    if (!t) { c.keinBlock++; liste.push([z.nr, z.bauplatz, 'kein Vektor-Treffer: ' + vektorGrund(V, p.kg, gnr, fl)]); continue; }
+    const r = rechne({ ...JSON.parse(JSON.stringify(t.e.E)), masse: 'vektor', bezirk: 2, grundbuch: fl }, D, {}), h = html(r, { ekAnkauf: .2, ekBau: .2, zins: .0285, moAnkauf: 45, moBau: 24, gewinn: null, bau: 3000, garageEur: 1500, preisVerkauf: 1, preisMiete: 1, rendite: .04, weg: 80, gbStand: '' });
+    if (!r.ok || /NaN|undefined/.test(h) || r.Vn.some(v => !(v.grundwert >= 0) || !(v.gik >= 0))) { kaputt.push(z.bauplatz); c.keinBlock++; continue; }
+    const gw = r.Vn.map(v => Math.round(v.grundwert)), u5 = r.rot.length > 0;
+    if (r.leer) c.ohneBaumasse++; else if (r.w.ohneKurs) c.nachGesetz++; else c.vorlage++; if (u5) c.ueber5++; else if (r.w.flaecheAbw > 0.02) c.gelb2++;
+    if (r.leer || r.w.ohneKurs || u5) liste.push([z.nr, z.bauplatz, r.leer ? 'ohne Baumasse: ' + r.leer : r.w.ohneKurs ? 'nach Gesetz: ' + r.w.ohneKurs : 'Vektor über 5 %: ' + r.rot[0].split(' (')[0], ...gw, r.leer ? '' : Math.round(r.w.wnf) + ' m² · ' + r.w.we + ' WE']); }
+  console.log('Ergebnisblock:', L.length - c.keinBlock, 'von', L.length, JSON.stringify(c), '· kaputt:', kaputt.length); liste.forEach(x => console.log('   ' + x.join(' | ')));
+  fs.writeFileSync(HOME + 'rechner_test/ergebnis_live.json', JSON.stringify({ c, liste, kaputt }, null, 1)); process.exit(c.keinBlock || kaputt.length ? 1 : 0);
 }
 if (process.argv[2] === 'alle') {
   const bez = +(process.argv[3] || 2), L = ZU(), zaehl = {}, fak = [], falsch = [], kaputt = [], or = {}, sum = { fehl: 0, gerechnet: 0, eck: 0, gelbFak: 0 }, zeilen = [];
@@ -80,6 +82,7 @@ if (process.argv[2] === 'alle') {
   for (const z of L) { let r, E; try { E = ausPaket(J(HOME + z.ordner + '/paket.json'), klassen(z), { bezirk: bez }, BKMAX); r = rechne(E, D, {}); } catch (e) { kaputt.push(z.bauplatz + ': ' + e.message); continue; }
     zaehl[r.w.vorlage] = (zaehl[r.w.vorlage] || 0) + 1; if (r.w.vorlage !== z.vorlage || r.w.untertyp !== z.untertyp) falsch.push(z.bauplatz + ': ' + r.w.vorlage + ' · ' + r.w.untertyp + ' ↔ ' + z.vorlage + ' · ' + z.untertyp);
     if (!r.ok) { or[r.orange] = (or[r.orange] || 0) + 1; zeilen.push([z.nr, z.bauplatz, r.w.vorlage, 'orange: ' + r.orange]); continue; }
+    if (r.leer) { sum.leer = (sum.leer || 0) + 1; zeilen.push([z.nr, z.bauplatz, r.w.vorlage, 'ohne Baumasse: ' + r.leer]); continue; } if (r.w.ohneKurs) sum.nachGesetz = (sum.nachGesetz || 0) + 1;
     sum.gerechnet++; const b = [...schlecht(r.w), ...r.Vn.flatMap(v => schlecht({ grundwert: v.grundwert, gik: v.gik, ertrag: v.ertrag, f1: v.f1, f2: v.f2 }).map(k => v.id + '.' + k)), ...r.G.flatMap(g => schlecht({ bgf: g.bgf, net: g.net, m2: g.m2 }).map(k => g.name + '.' + k))];
     if (b.length || r.Vn.length !== 3) kaputt.push(z.bauplatz + ': ' + (b.join(',') || r.Vn.length + ' Varianten')); if (r.Vn.some(v => v.fehl)) sum.fehl++; r.Vn.forEach(v => { sum['fehl_' + v.id] = (sum['fehl_' + v.id] || 0) + (v.fehl ? 1 : 0); }); sum['eck_' + E.eckModell] = (sum['eck_' + E.eckModell] || 0) + 1; sum[r.w.lift ? 'liftStr_ja' : 'liftStr_nein'] = (sum[r.w.lift ? 'liftStr_ja' : 'liftStr_nein'] || 0) + 1; r.w.liftHof.forEach(h => { const k = 'liftHof_' + (h.lift ? 'ja' : h.stiege ? 'nein_mit_Stiege' : 'nein_eingeschossig'); sum[k] = (sum[k] || 0) + 1; if (h.lift && h.geschosse <= 2 && h.geschosse + h.dg - 1 <= 2) kaputt.push(z.bauplatz + ': Hoftrakt-Lift ohne Pflicht'); }); if (!r.w.dachPD) sum.dachStandard = (sum.dachStandard || 0) + 1; r.Vn.forEach(v => { sum['pos_' + v.id] = (sum['pos_' + v.id] || 0) + (v.grundwert > 0 ? 1 : 0); }); { const g1 = r.G[1], st = r.fluegel.filter(f => !f.hof); if (g1) fak.push({ nr: z.nr, bp: z.bauplatz, vorlage: r.w.vorlage, lage: z.lage, modell: E.eckModell, fak: g1.fak, bgf: g1.bgf, u: g1.u, we: g1.we, nSt: r.w.nSt, fakBk: r.w.fakBk, lift: r.w.lift, liftHof: r.w.liftHof, regionen: r.Rg.length, hoftrakt: r.fluegel.filter(f => f.hof).length, tiefe: st.length ? Math.min(...st.map(f => f.flaeche && f.front ? f.flaeche / f.front : f.tiefe)) : null, abz: g1.abz }); } if ((r.w.fakBk || []).some(b => b.fak < 0.72 || b.fak > 0.78)) sum.gelbFak++; (r.w.fakBk || []).forEach(b => { const k = 'fak_' + (b.name === 'Straßentrakt' ? 'Strasse' : 'Hoftrakt') + (b.fak < 0.72 ? '_unter' : b.fak > 0.78 ? '_ueber' : '_im_Band'); sum[k] = (sum[k] || 0) + 1; }); sum.dg0 = (sum.dg0 || 0) + (r.w.dg === 0 ? 1 : 0); if (r.w.eckGreift) sum.eck++; if (!/§ 75\(5\) Eck: greift (ja|nein) · .+ · Länge .+ · Mehrfläche/.test(r.w.eckZeile || '')) kaputt.push(z.bauplatz + ': Eck-Zeile fehlt');
     const fehlt = Object.keys(r.RC).length; const best = r.Vn.find(v => v.id === r.w.empfehlung);
