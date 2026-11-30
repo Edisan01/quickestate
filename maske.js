@@ -269,7 +269,7 @@ export function rechne(E, D, O = {}) {
   if (nBeh) gAbz.push(['Behindertenstellplätze ' + nBeh + ' × Mehrfläche ' + B45.mehrflaeche_m2.toFixed(2) + ' m² (' + B45.breite_m.toFixed(2) + ' × ' + B45.laenge_m.toFixed(2) + ' statt ' + B45.standard_breite_m.toFixed(2) + ' × ' + B45.standard_laenge_m.toFixed(2) + ' m; Maße OIB-RL 4 2023 prüfen)', behM2, 'R200 GB-45']);
   const gn = Math.max(gn0 - behM2, 0), sp = nBeh ? Math.max(Math.floor(gn / P.stpl + 1e-9), B45.ab_stellplaetzen - 1) : sp0; w.behindert = nBeh;
   rc('R200', nBeh ? 'ja' : 'nein', nBeh ? nBeh + ' Behindertenstellplatz(-plätze) bei ' + sp0 + ' Stellplätzen, Abzug ' + behM2.toFixed(2) + ' m²' : 'Garage mit höchstens ' + (B45.ab_stellplaetzen - 1) + ' Stellplätzen'); rc('GB-45', nBeh ? 'ja' : 'nein', 'ab ' + B45.ab_stellplaetzen + ' Stellplätzen je angefangene ' + B45.je_angefangene + ' einer'); if (nBeh) gelb.push('Behindertenstellplätze: Maße OIB-RL 4 2023 prüfen (R200)');
-  const zPz = q => GB['GB-18']['zone_' + q], zonenL = [...new Set((E.zonen && E.zonen.length ? E.zonen : E.zone ? [E.zone] : []).filter(q => zPz(q) != null))].sort(), zonePct = P.zone != null ? P.zone : zonenL.length ? zonenL.reduce((a, q) => a + zPz(q), 0) / zonenL.length : 1, zOhne = !kurs && zonenL.length && E.zoneOhne >= 0.005 ? E.zoneOhne : 0,   // R134 FIX12 (M35): Fläche ohne Zonen-Layer ist eine Datenlücke, keine Zone – zählt nicht in den Mittelwert, nur gelber Hinweis
+  const zPz = q => GB['GB-18']['zone_' + q], zonenL = [...new Set((E.zonen && E.zonen.length ? E.zonen : E.zone ? [E.zone] : []).filter(q => zPz(q) != null))].sort(), zonePct = P.zone != null ? P.zone : zonenL.length ? zonenL.reduce((a, q) => a + zPz(q), 0) / zonenL.length : 1, zOhne = !kurs && zonenL.length && E.zoneOhne >= ZONE_OHNE_ZEIGEN ? E.zoneOhne : 0,   // R134 FIX12 (M35): Fläche ohne Zonen-Layer ist eine Datenlücke, keine Zone – zählt nicht in den Mittelwert, nur gelber Hinweis
        // R134 (GB-46, § 50a Abs. 4): gemischt = Mittelwert der Prozentsätze der berührten Zonen
      pfW = Math.floor((kurs && P.pflichtBasis != null ? P.pflichtBasis : wnf) / GB['GB-17'].m2_je_platz_wohnen + 1e-9), pfG = Math.floor(gesch * (P.aufenthaltAnteil != null ? P.aufenthaltAnteil : 1) / GB['GB-17'].m2_je_platz_geschaeft + 1e-9) * (P.pflichtGeschaeft === false ? 0 : 1);
   const pf = Math.floor((pfW + pfG) * zonePct + 1e-9), abl = Math.max(pf - sp, 0), frei = Math.max(sp - pf, 0), ablEur = P.abloese != null ? P.abloese : GB['GB-19'].eur_je_platz;
@@ -358,6 +358,7 @@ export function eingangEinfach(i) {
 /* R193 (E20 + E22 Eduard 30.11.): Vektor-Eintrag gilt für den Live-Bauplatz, wenn alle Plan-Grundstücke im Bauplatz enthalten sind – auch über 5 % Flächenabweichung (dann roter Hinweis).
    Gerechnet wird mit der Planfläche; die Grundbuchfläche ist nur Hinweis (über 2 % Abweichung gelb, in rechne()). */
 export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
+export const ZONE_OHNE_ZEIGEN = 0.05;   // R134 (FIX13, Aufsicht 30.11. 13:55): gelbe Zeile „x % der Fläche ohne Zonen-Layer“ erst ab 5 % – nur Anzeige, zählt nie in den Mittelwert (M35)
 export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
   const k = String(kg).replace(/^0+/, ''), C = [];
   for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && b.gnr.every(n => gnr.includes(n))) C.push({ pd: d.pd, e: b });

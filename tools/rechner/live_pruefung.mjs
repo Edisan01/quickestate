@@ -3,7 +3,7 @@
    node tools/rechner/live_pruefung.mjs [basis]      basis = https://quickestate.at (Standard) oder http://127.0.0.1:<port>
    Soll-Werte: tools/rechner/live_adressen.json (letzte grüne Live-Prüfung). Abweichung = rot, Exit 1. Ausgabe: Markdown-Tabelle.
    Braucht Playwright: npm-Paket „playwright“ oder das Python-Paket (bringt den node-Treiber mit). 1 Adresse je Sekunde (höflich). */
-import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { execFileSync } from 'node:child_process';
 const HIER = path.dirname(new URL(import.meta.url).pathname), L = JSON.parse(fs.readFileSync(HIER + '/live_adressen.json', 'utf8'));
 const basis = (process.argv[2] || 'https://quickestate.at').replace(/\/+$/, '');
 if (!/^(https:\/\/quickestate\.at|http:\/\/127\.0\.0\.1:\d{2,5})$/.test(basis)) { console.error('Basis nicht erlaubt: nur https://quickestate.at oder http://127.0.0.1:<port>'); process.exit(2); }
@@ -48,10 +48,16 @@ for (const A of L.adressen) {
 }
 await br.close();
 const z = v => v == null ? '–' : v.toLocaleString('de-AT'), kurz = t => t.length > 110 ? t.slice(0, 107) + '…' : t, ver = [...new Set(zeilen.map(x => x.o && x.o.version).filter(Boolean))].join(', ');
-console.log('Live-Prüfung ' + basis + ' · ' + (ver || 'Version nicht gelesen') + ' · Soll-Stand ' + L.stand + ' · ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC\n');
-console.log('| Adresse | Endkunde € | Investor € | Halten € | Quelle | Kopf | Hinweise | Konsole | Abrufe | Ergebnis |\n|---|---|---|---|---|---|---|---|---|---|');
-for (const x of zeilen) console.log('| ' + [x.A.adresse, ...(x.ist || [null, null, null]).map(z), (x.o && x.o.quelle) || '–', (x.o && x.o.kopf) || '–', ((x.o && x.o.hinweise) || []).map(kurz).join(' · ') || '–', (x.fehler || []).length, (x.abruf || []).length, x.rot.length ? 'ROT: ' + x.rot.join('; ') : 'grün'].join(' | ') + ' |');
-for (const x of zeilen) [...(x.fehler || []).map(f => 'Konsole: ' + f), ...(x.abruf || []).map(f => 'Abruf: ' + f)].forEach(f => console.log('  ' + x.A.adresse + ' · ' + f));   // Einzelheiten zu Konsole-Fehlern und fehlgeschlagenen Abrufen
-console.log('\n' + (rotN ? 'ROT: ' + rotN + ' von ' + zeilen.length + ' Adressen weichen ab' : 'GRÜN: ' + zeilen.length + ' von ' + zeilen.length + ' Adressen = Soll'));
-if (L.version && ver && !ver.includes('v=' + L.version)) console.log('Hinweis: Seite lädt ' + ver + ', Soll-Datei gilt für v=' + L.version);
+const jetzt = new Date(), zeit = jetzt.toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }), ziel = basis.startsWith('https://') ? 'live' : 'lokal', aus = [];
+aus.push('Live-Prüfung ' + basis + ' · ' + (ver || 'Version nicht gelesen') + ' · Soll-Stand ' + L.stand + ' · ' + jetzt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC', '');
+aus.push('| Adresse | Endkunde € | Investor € | Halten € | Quelle | Kopf | Hinweise | Konsole | Abrufe | Ergebnis |', '|---|---|---|---|---|---|---|---|---|---|');
+for (const x of zeilen) aus.push('| ' + [x.A.adresse, ...(x.ist || [null, null, null]).map(z), (x.o && x.o.quelle) || '–', (x.o && x.o.kopf) || '–', ((x.o && x.o.hinweise) || []).map(kurz).join(' · ') || '–', (x.fehler || []).length, (x.abruf || []).length, x.rot.length ? 'ROT: ' + x.rot.join('; ') : 'grün'].join(' | ') + ' |');
+const einzel = zeilen.flatMap(x => [...(x.fehler || []).map(f => 'Konsole: ' + f), ...(x.abruf || []).map(f => 'Abruf: ' + f)].map(f => '  ' + x.A.adresse + ' · ' + f));   // Einzelheiten zu Konsole-Fehlern und fehlgeschlagenen Abrufen
+aus.push(...einzel, '', rotN ? 'ROT: ' + rotN + ' von ' + zeilen.length + ' Adressen weichen ab' : 'GRÜN: ' + zeilen.length + ' von ' + zeilen.length + ' Adressen = Soll');
+if (L.version && ver && !ver.includes('v=' + L.version)) aus.push('Hinweis: Seite lädt ' + ver + ', Soll-Datei gilt für v=' + L.version);
+console.log(aus.join('\n'));
+// R198 (FIX13): Ergebnis zusätzlich als Datei außerhalb des Repos – fester Pfad, kein Name aus Eingaben
+const ablage = path.join(os.homedir(), 'qe_planbilder', 'rechner_test');
+if (fs.existsSync(ablage)) { fs.writeFileSync(path.join(ablage, 'live_pruefung_letzte.md'), ['# Live-Prüfung (letzter Lauf)', '', '- Uhrzeit: ' + zeit, '- Ziel: ' + ziel + ' (' + basis + ')', '- Version: ' + (ver || 'nicht gelesen') + (L.version ? ' · Soll-Datei für v=' + L.version : ''), '- Ergebnis: ' + (rotN ? 'ROT (' + rotN + ' von ' + zeilen.length + ')' : 'GRÜN (' + zeilen.length + ' von ' + zeilen.length + ')'), '', ...aus.slice(2, 4 + zeilen.length), '', '## Je Adresse', ...zeilen.map(x => '- ' + x.A.adresse + ': ' + (x.rot.length ? 'ROT – ' + x.rot.join('; ') : 'GRÜN')), '', '## Konsole-Fehler und fehlgeschlagene Abrufe', ...(einzel.length ? einzel.map(e => '-' + e.slice(1)) : ['- keine']), ''].join('\n')); console.log('Ergebnis geschrieben: ~/qe_planbilder/rechner_test/live_pruefung_letzte.md'); }
+else console.log('Ergebnis nicht geschrieben: Ordner ~/qe_planbilder/rechner_test fehlt');
 process.exit(rotN ? 1 : 0);
