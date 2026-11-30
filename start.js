@@ -1063,7 +1063,7 @@ function start() {
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = '';
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = Promise.all([import('./maske.js?v=12'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=13'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
@@ -1081,7 +1081,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; });
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=12').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=13').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box)) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);

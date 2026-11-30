@@ -769,12 +769,15 @@
    "id": "GB-45",
    "schritt": "K12.7 Garage",
    "gesetz": "WGarG 2008 § 8 Abs. 1, 1a, 2",
-   "kern": "Anlagen mit mehr als 30 Kfz: je angefangene 50 Stellplätze 1 Behindertenstellplatz; bei Ladepunktpflicht mind. einer mit Ladepunkt; > 30 Stellplätze: barrierefreier Aufzug ins Freie oder Stiege mit Aufstiegshilfe. Maße nach OIB-RL 4 (3,50 × 5,00 m, Ausgabe 2023 prüfen)",
+   "kern": "Anlagen mit mehr als 30 Kfz: je angefangene 50 Stellplätze 1 Behindertenstellplatz; bei Ladepunktpflicht mind. einer mit Ladepunkt; > 30 Stellplätze: barrierefreier Aufzug ins Freie oder Stiege mit Aufstiegshilfe. Maße nach OIB-RL 4 (3,50 × 5,00 m, Ausgabe 2023 prüfen); Standard-Stellplatz 2,50 × 5,00 m (Senkrecht), Mehrfläche barrierefrei 5 m²",
    "werte": {
     "ab_stellplaetzen": 31,
     "je_angefangene": 50,
     "breite_m": 3.5,
-    "laenge_m": 5.0
+    "laenge_m": 5.0,
+    "standard_breite_m": 2.5,
+    "standard_laenge_m": 5.0,
+    "mehrflaeche_m2": 5.0
    },
    "fundstelle": "WGarG 2008 § 8 (in Kraft seit 14.10.2020); OIB-RL 4 Tab. Stellplätze",
    "stand": "Wortlaut jusline Stand 30.11.2026; Maße gelb",
