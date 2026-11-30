@@ -119,9 +119,10 @@ export function rechne(E, D, O = {}) {
   rc('GB-28', E.gf ? 'offen' : 'nein', E.gf ? 'Widmung GF: Grundkosten-Deckel, Beleg offen' : 'keine GF-Widmung gemeldet'); if (E.gf) warn('Geförderter Wohnbau (GF): Grundwert gedeckelt – wird geprüft', 'GB-28');
   const abtr = E.abtretung || 0, BP = Math.max((E.bauplatz || 0) - abtr, 0); w.bauplatz = BP;
   rc('GB-04', abtr ? 'ja' : 'nein', abtr ? 'Abtretung ' + abtr.toFixed(2) + ' m² abgezogen' : 'keine Abtretung'); z(2, 'Bauplatz nach Abtretung' + (E.masse === 'vektor' ? ' (Planfläche)' : ''), BP, 'GB-04 R65' + (E.masse === 'vektor' ? ' R193' : ''));
-  if (E.grundbuch != null) { const q = Math.abs(E.grundbuch - E.bauplatz) / E.bauplatz, ab = q > FLAECHE_GELB, gross = q > VEKTOR_TOL;   // R193: gerechnet mit der Planfläche; über 2 % gelb, über 5 % rot
+  if (E.einlage) { z(2, 'Einlage umfasst weitere Bauplätze (' + Math.round(E.einlage.weitereM2) + ' m² in ' + E.einlage.weitere + ' weiteren Plan-Bauplätzen; Einlage laut Grundbuch ' + Math.round(E.einlage.m2) + ' m²) – gerechnet nur der Bauplatz dieser Hausnummer', E.bauplatz, 'R197'); rc('R197', 'ja', 'Bauplatz der Hausnummer ' + E.bauplatz + ' m² von Einlage ' + Math.round(E.einlage.m2) + ' m²'); rc('R193', 'ja', 'Planfläche; Flächenvergleich entfällt (Einlage mit mehreren Bauplätzen, R197)'); w.einlage = E.einlage; }
+  else if (E.grundbuch != null) { rc('R197', 'nein', 'Einlage = ein Plan-Bauplatz'); const q = Math.abs(E.grundbuch - E.bauplatz) / E.bauplatz, ab = q > FLAECHE_GELB, gross = q > VEKTOR_TOL;   // R193: gerechnet mit der Planfläche; über 2 % gelb, über 5 % rot
     z(2, 'Grundbuchfläche (nur Hinweis)' + (gross ? ' – Fläche weicht ' + pz(q) + ' % ab – prüfen' : ab ? ' – weicht mehr als 2 % von der Planfläche ' + E.bauplatz.toFixed(2) + ' m² ab' : ''), E.grundbuch, 'R193', gross ? 'rot' : ab ? 'gelb' : '');
-    if (gross) rot.push('Fläche weicht ' + pz(q) + ' % ab – prüfen (Grundbuch ' + Math.round(E.grundbuch) + ' m², Plan ' + Math.round(E.bauplatz) + ' m²; gerechnet mit der Planfläche)'); else if (ab) gelb.push('Grundbuchfläche ' + Math.round(E.grundbuch) + ' m² ↔ Planfläche ' + Math.round(E.bauplatz) + ' m² (gerechnet mit der Planfläche, R193)'); w.flaecheAbw = q; rc('R193', 'ja', 'Planfläche ' + E.bauplatz + ' m², Grundbuch ' + E.grundbuch + ' m²' + (gross ? ' – über 5 %, rot' : '')); } else rc('R193', 'nein', 'kein Vektor-Abgleich');
+    if (gross) rot.push('Fläche weicht ' + pz(q) + ' % ab – prüfen (Grundbuch ' + Math.round(E.grundbuch) + ' m², Plan ' + Math.round(E.bauplatz) + ' m²; gerechnet mit der Planfläche)'); else if (ab) gelb.push('Grundbuchfläche ' + Math.round(E.grundbuch) + ' m² ↔ Planfläche ' + Math.round(E.bauplatz) + ' m² (gerechnet mit der Planfläche, R193)'); w.flaecheAbw = q; rc('R193', 'ja', 'Planfläche ' + E.bauplatz + ' m², Grundbuch ' + E.grundbuch + ' m²' + (gross ? ' – über 5 %, rot' : '')); } else { rc('R193', 'nein', 'kein Vektor-Abgleich'); rc('R197', 'nein', 'kein Vektor-Abgleich'); }
   // K12.1 Bauweise
   const F = E.fluegel.filter(f => f.bebaubar !== false), offen = F.some(f => f.bauweise && f.bauweise !== 'g');
   rc('GB-05', offen ? 'offen' : 'ja', offen ? 'Bauweise nicht g: Abstände § 79 nicht gerechnet' : 'Bauweise g: Grenze zu Grenze'); if (offen) warn('Bauweise nicht geschlossen: Abstandsflächen § 79 nicht gerechnet – wird geprüft', 'GB-05');
@@ -345,8 +346,9 @@ export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
   const k = String(kg).replace(/^0+/, ''), C = [];
   for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && b.gnr.every(n => gnr.includes(n))) C.push({ pd: d.pd, e: b });
   if (C.length <= 1) return C[0] || null;
-  const A = C.filter(c => adresse && (c.e.adressen || []).includes(adresse));   // mehrere Plan-Bauplätze im Live-Bauplatz (zusammengelegte Grundstücke): nur der mit dieser Adresse, nie ein beliebiger
-  return A.length === 1 ? A[0] : null; }
+  // R197 Bauplatz je Hausnummer (GRUNDREGEL Eduard 25.11.): mehrere Plan-Bauplätze in der Grundbuch-Einlage → nur der mit der eingegebenen Hausnummer, nie ein beliebiger; sonst Raster-Leser
+  const A = C.filter(c => adresse && (c.e.adressen || []).includes(adresse)); if (A.length !== 1) return null;
+  return { ...A[0], einlage: { m2: flaeche, weitere: C.length - 1, weitereM2: C.filter(c => c !== A[0]).reduce((a, c) => a + c.e.m2, 0) } }; }
 export function vektorGrund(V, kg, gnr, flaeche) { const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
   for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
     if (!b.gnr.every(n => gnr.includes(n))) grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes'; else return null; }

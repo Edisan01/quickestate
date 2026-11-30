@@ -1,5 +1,14 @@
 # QuickEstate – Baurechner Wien (quickestate.at)
 
+## PFLICHT-ABLAUF (Eduard 30.11.2026) – gilt vor allem anderen
+Quellen der Wahrheit (vor jedem Auftrag lesen, Werte NUR von dort):
+1. `~/qe_planbilder/REGELWERK.md` – Grundsätze A1–A17, Regeln R1–R197+, Lehren M1–M30+ (Rangordnung A16: Gesetz > Plandokument > Eduard > Kurs)
+2. `~/qe_planbilder/GESETZBUCH.json` – GB-01… in Prüfreihenfolge; keine Zahl im Code ohne GB-/R-Nr. im Kommentar
+3. `~/qe_planbilder/REGELN_OFFEN.md` – Lernschleife L1–L5 (oben in der Datei) + Warteschlange
+Ablauf je Auftrag (Lernschleife L1–L5): Regel lesen → bauen → Kurs-Modus 120/120 + 234-Lauf + Prüfstand → **Regel-Check-Tabelle** (Nr · angewendet ja/nein · Beleg) in `~/qe_planbilder/stand_rechner.md` → L5-Status in REGELN_OFFEN.md (vorher → nachher) → neue Erkenntnisse nur als Vorschlag OHNE Nummer (M15).
+Der Stop-Hook `tools/hooks/ablauf_check.sh` lässt „fertig“ nicht zu, solange Bericht/REGELN_OFFEN.md älter sind als der geänderte Rechner-Code.
+Push nur, wenn der Auftrag es ausdrücklich erlaubt (inkl. eigener Fehler-Fix/Rückfall, M28).
+
 Eduard Beches baut einen Rechner: Was darf ich auf diesem Wiener Grundstück bauen? Kern ist der **Planleser**. Er liest den Flächenwidmungs- und Bebauungsplan (Planbild der Stadt Wien) je Teilfläche aus.
 
 ## STARTPFLICHT

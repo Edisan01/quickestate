@@ -76,6 +76,15 @@ if (process.argv[2] === 'live') {   // alle Bauplätze wie live: Zuordnung R193 
   console.log('Ergebnisblock:', L.length - c.keinBlock, 'von', L.length, JSON.stringify(c), '· kaputt:', kaputt.length); liste.forEach(x => console.log('   ' + x.join(' | ')));
   fs.writeFileSync(HOME + 'rechner_test/ergebnis_live.json', JSON.stringify({ c, liste, kaputt }, null, 1)); process.exit(c.keinBlock || kaputt.length ? 1 : 0);
 }
+if (process.argv[2] === 'einlage') {   // R197: Zusammenlegen nach Einlagezahl nachstellen → bekommt jede Hausnummer ihren eigenen Plan-Bauplatz?
+  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), P = L.map(z => ({ z, p: J(HOME + z.ordner + '/paket.json') })), EZ = {}, falsch = [], mehr = []; let ok = 0, n = 0;
+  for (const { p } of P) { const k = p.kg + '|' + (p.ez && p.ez.wert); (EZ[k] = EZ[k] || { gnr: new Set(), fl: 0, bp: [] }); [...p.gnr, ...(p.hofparzellen || [])].forEach(g => EZ[k].gnr.add(g)); EZ[k].fl += p.grundstueck.gst_verzeichnis_m2.wert; EZ[k].bp.push(p.adressen.join(' = ')); }
+  for (const { z, p } of P) { const e = (p.ez && p.ez.wert) ? EZ[p.kg + '|' + p.ez.wert] : { gnr: new Set([...p.gnr, ...(p.hofparzellen || [])]), fl: p.grundstueck.gst_verzeichnis_m2.wert, bp: [1] };
+    for (const a of p.adressen) { n++; const t = vektorTreffer(V, p.kg, [...e.gnr], e.fl, a), gut = t && t.e.adressen.join() === p.adressen.join(); if (gut) { ok++; if (t.einlage) { const r = rechne({ ...JSON.parse(JSON.stringify(t.e.E)), masse: 'vektor', bezirk: 2, einlage: t.einlage }, D, {}); if (!r.ok || !r.Z.some(x => /Einlage umfasst weitere/.test(x.t))) falsch.push(a + ': Hinweis-Zeile fehlt'); } } else falsch.push(a + ': ' + (t ? 'falscher Plan-Bauplatz ' + t.e.adressen.join(' = ') : 'kein eindeutiger Treffer → Raster-Leser')); } }
+  Object.entries(EZ).filter(([, e]) => e.bp.length > 1).forEach(([k, e]) => mehr.push([k.split('|')[1], e.bp.length, Math.round(e.fl), e.bp.join(' · ')]));
+  console.log('Hausnummern:', n, '· richtiger Plan-Bauplatz:', ok, '· falsch/kein Treffer:', falsch.length, '· Einlagen mit mehreren Plan-Bauplätzen:', mehr.length); falsch.slice(0, 12).forEach(x => console.log('   ' + x)); mehr.forEach(x => console.log('   EZ ' + x.join(' | ')));
+  fs.writeFileSync(HOME + 'rechner_test/ergebnis_einlage.json', JSON.stringify({ n, ok, falsch, mehr }, null, 1)); process.exit(falsch.length ? 1 : 0);
+}
 if (process.argv[2] === 'alle') {
   const bez = +(process.argv[3] || 2), L = ZU(), zaehl = {}, fak = [], falsch = [], kaputt = [], or = {}, sum = { fehl: 0, gerechnet: 0, eck: 0, gelbFak: 0 }, zeilen = [];
   const schlecht = o => Object.entries(o).filter(([k, v]) => typeof v === 'number' && (Number.isNaN(v) || !Number.isFinite(v) || v < 0)).map(([k]) => k);
