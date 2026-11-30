@@ -341,12 +341,12 @@ export function eingangEinfach(i) {
 /* R193 (E20 + E22 Eduard 30.11.): Vektor-Eintrag gilt für den Live-Bauplatz, wenn alle Plan-Grundstücke im Bauplatz enthalten sind – auch über 5 % Flächenabweichung (dann roter Hinweis).
    Gerechnet wird mit der Planfläche; die Grundbuchfläche ist nur Hinweis (über 2 % Abweichung gelb, in rechne()). */
 export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
-export function vektorTreffer(V, kg, gnr, flaeche) {
-  const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
-  for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
-    if (!b.gnr.every(n => gnr.includes(n))) { grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes (' + b.gnr.filter(n => !gnr.includes(n)).join(', ') + ')'; continue; }
-    return { pd: d.pd, e: b }; }
-  return null; }
+export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
+  const k = String(kg).replace(/^0+/, ''), C = [];
+  for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && b.gnr.every(n => gnr.includes(n))) C.push({ pd: d.pd, e: b });
+  if (C.length <= 1) return C[0] || null;
+  const A = C.filter(c => adresse && (c.e.adressen || []).includes(adresse));   // mehrere Plan-Bauplätze im Live-Bauplatz (zusammengelegte Grundstücke): nur der mit dieser Adresse, nie ein beliebiger
+  return A.length === 1 ? A[0] : null; }
 export function vektorGrund(V, kg, gnr, flaeche) { const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
   for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
     if (!b.gnr.every(n => gnr.includes(n))) grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes'; else return null; }

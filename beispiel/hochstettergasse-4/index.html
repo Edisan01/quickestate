@@ -163,7 +163,7 @@ addEventListener("DOMContentLoaded",()=>{send();new ResizeObserver(send).observe
 </div>
 <script type="module">
 if (parent === window) location.replace('/?adresse=' + encodeURIComponent('Hochstettergasse 4'));   // R192: direkter Aufruf → Startseite mit dieser Adresse
-import { ladeDaten, zeige, schnitt } from '/maske.js?v=8';
+import { ladeDaten, zeige, schnitt } from '/maske.js?v=9';
 const box = document.getElementById('qeRechner');
 try { const D = await ladeDaten('/');
   addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qeE) { window.qeEingang = e.data.qeE; zeige(box, e.data.qeE, e.data.qeH2 || [], D, { nach: r => { document.getElementById('qeSchnitt').innerHTML = schnitt(r) || '<p>keine Skizze (keine Rechnung)</p>'; } }); } });   // Eingaben kommen vom Live-Rechner
