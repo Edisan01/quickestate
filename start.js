@@ -1063,6 +1063,7 @@ function start() {
   /* R193 im Kopf (FIX9): Planfläche des Bauplatzes ↔ Fläche seiner Grundstücke laut Grundstücksverzeichnis über 2 % → gelber Hinweis mit beiden Flächen */
   const kopfFlaeche = (g, VE) => { const L = $('resFakten'), k0 = L.firstElementChild; L.querySelectorAll('.qe-flh').forEach(x => x.remove()); if (!k0 || !(VE.e.m2 > 0)) return;
     const T = g.teile || [g], eig = T.filter(t => VE.e.gnr.includes(t.gnr)), gb = eig.reduce((a, t) => a + (t.fl || 0), 0); if (!eig.length || !(gb > 0)) return;
+    if (VE.planMehr) { const km = karte('gelb-k immer', 'Plan-Bauplatz umfasst weitere Grundstücke', VE.planMehr.gnr.join(', ') + ' – gezeigt und gerechnet wird der ganze Bauplatz laut Plan (' + Math.round(VE.e.m2).toLocaleString('de-AT') + ' m²).', 'Der Bauplatz laut Plandokument ' + VE.pd + ' besteht aus mehr Grundstücken als diese Grundbuch-Einlage (z. B. eine Hofparzelle in einer anderen Einlage).'); km.classList.add('qe-flh'); k0.after(km); return; }   // R207
     const q = Math.abs(gb - VE.e.m2) / VE.e.m2; if (q <= 0.02) return;   // R193: Schwelle 2 % (FLAECHE_GELB in maske.js)
     const r0 = v => Math.round(v).toLocaleString('de-AT'), k = karte('gelb-k immer', 'Fläche laut Plan ' + r0(VE.e.m2) + ' m² · laut Grundstücksverzeichnis ' + r0(gb) + ' m²', 'Weicht ' + (q * 100).toFixed(1).replace('.', ',') + ' % ab – gerechnet wird mit der Planfläche. Bitte prüfen.', 'Planfläche = Fläche des Bauplatzes aus dem Plandokument ' + VE.pd + ' (Kataster-Geometrie). Grundstücksverzeichnis = amtliche Fläche (BEV) ' + (eig.length === 1 ? 'des Grundstücks ' : 'der Grundstücke ') + eig.map(t => t.gnr).join(', ') + '. Über 2 % Unterschied zeigen wir beide Flächen.');
     k.classList.add('qe-flh'); k0.after(k); };
@@ -1089,7 +1090,7 @@ function start() {
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1;   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = Promise.all([import('./maske.js?v=18'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=19'), M._vek || (M._vek = fetch('daten/vektor/index.json').then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch('daten/vektor/' + d).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
@@ -1107,12 +1108,12 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=18').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=19').then(Mk => Mk.ladeDaten().then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
       if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
       if (VE) { document.querySelectorAll('#gateRes .q-hero').forEach(x => x.remove());   // R194: bei Vektor-Treffer entfällt die Karte „bebaubar höchstens“ des Raster-Lesers
-        const bz = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], f2 = v => v == null ? '–' : v.toFixed(2).replace('.', ','), EV = { ...VE.e.E, masse: 'vektor', bezirk: bz ? +bz : null, ...(VE.einlage ? { einlage: VE.einlage } : { grundbuch: g.fl }), ...(u.spZone && u.spZone.length > 1 ? { zonen: u.spZone.map(x => x.zone) } : {}) };   // R193: gerechnet mit der Planfläche, Grundbuchfläche nur Hinweis-Zeile
+        const bz = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], f2 = v => v == null ? '–' : v.toFixed(2).replace('.', ','), EV = { ...VE.e.E, masse: 'vektor', bezirk: bz ? +bz : null, ...(VE.einlage ? { einlage: VE.einlage } : VE.planMehr ? { planMehr: VE.planMehr } : { grundbuch: g.fl }), pd: VE.pd, bestimmungen: Mk.bestimmungen(VE.e, VE.allg),   /* R207 · R206 */ ...(u.spZone && u.spZone.length > 1 ? { zonen: u.spZone.map(x => x.zone) } : {}) };   // R193: gerechnet mit der Planfläche, Grundbuchfläche nur Hinweis-Zeile
         const HV = ['Maße aus dem Plandokument ' + VE.pd + ' (Vektor, Planzahlen)', 'Raster-Leser zum Vergleich: Straßenbreite ' + f2(rast.sb) + ' m · Trakttiefe ' + f2(rast.tiefe) + ' m'];
         if (VE.einlage) kopfEinlage(g, VE);   // R197
         kopfFlaeche(g, VE);   // R193

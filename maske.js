@@ -121,7 +121,9 @@ export function rechne(E, D, O = {}) {
   rc('GB-04', abtr ? 'ja' : 'nein', abtr ? 'Abtretung ' + abtr.toFixed(2) + ' m² abgezogen' : 'keine Abtretung'); z(2, 'Bauplatz nach Abtretung' + (E.masse === 'vektor' ? ' (Planfläche)' : ''), BP, 'GB-04 R65' + (E.masse === 'vektor' ? ' R193' : ''));
   // R201 (Eduard 30.11.): Werte aus Raster-/Scan-Leser oder nur aus den Stadt-Daten = GELESEN bzw. ein Beleg → nie Tatsache: Grundwert gelb „unsicher – Plan prüfen“; Widerspruch → rot, Teil nicht im Grundwert
   if (!kurs && E.r201) { w.unsicher = E.r201.unsicher || []; z(1, 'Grundwert unsicher – Plan prüfen: ' + w.unsicher.join(' · '), '', 'R201', 'gelb'); (E.r201.widerspruch || []).forEach(x => { rot.push(x); z(2, 'Widerspruch: ' + x, '', 'R201', 'rot'); }); (E.r201.hinweis || []).forEach(x => { gelb.push(x); z(2, x, '', 'R201', 'gelb'); }); (E.fluegel || []).filter(f => f.nurStadt).forEach(f => { const t = f.name + ': ' + Math.round(f.front * f.tiefe) + ' m² – nur aus den Stadt-Daten, im Plan nicht gelesen; mitgerechnet (Form angenommen)'; gelb.push(t); z(2, t, '', 'R201 R116', 'gelb'); }); rc('R201', 'ja', 'gelesen, nicht bestätigt' + ((E.r201.widerspruch || []).length ? '; Widerspruch im Hof (rot)' : '')); } else rc('R201', 'nein', kurs ? 'Kurs-Modus' : 'Maße und Widmung aus dem Vektor-Plandokument (Planzahlen)');
+  if (!kurs && E.bestimmungen && E.bestimmungen.length) { w.bestimmungen = E.bestimmungen; w.pdNr = E.pd || null; rc('R206', 'ja', E.bestimmungen.filter(x => x.gilt.some(g => g.gilt)).length + ' von ' + E.bestimmungen.length + ' allgemeinen Bestimmungen gelten hier'); } else rc('R206', 'nein', kurs ? 'Kurs-Modus' : 'kein Textteil im Vektor-Eintrag');
   if (E.einlage) { z(2, 'Einlage umfasst weitere Bauplätze (' + Math.round(E.einlage.weitereM2) + ' m² in ' + E.einlage.weitere + ' weiteren Plan-Bauplätzen; Einlage laut Grundbuch ' + Math.round(E.einlage.m2) + ' m²) – gerechnet nur der Bauplatz dieser Hausnummer', E.bauplatz, 'R197'); rc('R197', 'ja', 'Bauplatz der Hausnummer ' + E.bauplatz + ' m² von Einlage ' + Math.round(E.einlage.m2) + ' m²'); rc('R193', 'ja', 'Planfläche; Flächenvergleich entfällt (Einlage mit mehreren Bauplätzen, R197)'); w.einlage = E.einlage; }
+  else if (E.planMehr) { const t = 'Plan-Bauplatz umfasst weitere Grundstücke (' + E.planMehr.gnr.join(', ') + ') – gerechnet der ganze Plan-Bauplatz ' + Math.round(E.bauplatz) + ' m²; diese Einlage laut Grundbuch ' + Math.round(E.planMehr.m2Live) + ' m²'; z(2, t, E.bauplatz, 'R207', 'gelb'); gelb.push(t); w.planMehr = E.planMehr; rc('R207', 'ja', E.planMehr.gnr.join(', ')); rc('R197', 'nein', 'Live-Bauplatz liegt im Plan-Bauplatz'); rc('R193', 'ja', 'Planfläche; Flächenvergleich entfällt (R207)'); }
   else if (E.grundbuch != null) { rc('R197', 'nein', 'Einlage = ein Plan-Bauplatz'); const q = Math.abs(E.grundbuch - E.bauplatz) / E.bauplatz, ab = q > FLAECHE_GELB, gross = q > VEKTOR_TOL;   // R193: gerechnet mit der Planfläche; über 2 % gelb, über 5 % rot
     z(2, 'Grundbuchfläche (nur Hinweis)' + (gross ? ' – Fläche weicht ' + pz(q) + ' % ab – prüfen' : ab ? ' – weicht mehr als 2 % von der Planfläche ' + E.bauplatz.toFixed(2) + ' m² ab' : ''), E.grundbuch, 'R193', gross ? 'rot' : ab ? 'gelb' : '');
     if (gross) rot.push('Fläche weicht ' + pz(q) + ' % ab – prüfen (Grundbuch ' + Math.round(E.grundbuch) + ' m², Plan ' + Math.round(E.bauplatz) + ' m²; gerechnet mit der Planfläche)'); else if (ab) gelb.push('Grundbuchfläche ' + Math.round(E.grundbuch) + ' m² ↔ Planfläche ' + Math.round(E.bauplatz) + ' m² (gerechnet mit der Planfläche, R193)'); w.flaecheAbw = q; rc('R193', 'ja', 'Planfläche ' + E.bauplatz + ' m², Grundbuch ' + E.grundbuch + ' m²' + (gross ? ' – über 5 %, rot' : '')); } else { rc('R193', 'nein', 'kein Vektor-Abgleich'); rc('R197', 'nein', 'kein Vektor-Abgleich'); }
@@ -370,8 +372,11 @@ export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
 export const ZONE_OHNE_ZEIGEN = 0.05;   // R134 (FIX13, Aufsicht 30.11. 13:55): gelbe Zeile „x % der Fläche ohne Zonen-Layer“ erst ab 5 % – nur Anzeige, zählt nie in den Mittelwert (M35)
 export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
   const k = String(kg).replace(/^0+/, ''), C = [];
-  for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && b.gnr.every(n => gnr.includes(n))) C.push({ pd: d.pd, e: b });
-  if (C.length <= 1) return C[0] || null;
+  for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && b.gnr.every(n => gnr.includes(n))) C.push({ pd: d.pd, e: b, allg: d.allgemein || null });
+  if (C.length === 1) return C[0];
+  if (!C.length) {   // R207 (Eduard 30.11. 20:37): Live-Bauplatz (Einlage) kleiner als der Plan-Bauplatz – z. B. Hofparzelle in anderer Einlage → trotzdem der Plan, nie Stadt-Daten
+    const K = []; for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && gnr.length && gnr.every(n => b.gnr.includes(n)) && adresse && (b.adressen || []).includes(adresse)) K.push({ pd: d.pd, e: b, allg: d.allgemein || null });
+    return K.length === 1 ? { ...K[0], planMehr: { gnr: K[0].e.gnr.filter(n => !gnr.includes(n)), m2Live: flaeche } } : null; }
   // R197 Bauplatz je Hausnummer (GRUNDREGEL Eduard 25.11.): mehrere Plan-Bauplätze in der Grundbuch-Einlage → nur der mit der eingegebenen Hausnummer, nie ein beliebiger; sonst Raster-Leser
   const A = C.filter(c => adresse && (c.e.adressen || []).includes(adresse)); if (A.length !== 1) return null;
   return { ...A[0], einlage: { m2: flaeche, weitere: C.length - 1, weitereM2: C.filter(c => c !== A[0]).reduce((a, c) => a + c.e.m2, 0) } }; }
@@ -397,6 +402,12 @@ export function planZeilen(b, opt = {}) {
         status: !t.text && t.rolle !== 'Straßengrund' ? 'gelb' : 'gruen', tiefe: str ? t.tiefe || [] : null, gemessen: x && !x.plan ? 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl' : null, hinweise: hin }); } }
   return out;
 }
+/* R206 (Eduard 30.11. 20:37): allgemeine Bestimmungen des Textteils je Bauplatz – Nr., Wortlaut, gilt hier ja/nein mit Grund je Teil (aus dem Vektor-Eintrag; gleiche Angaben mehrerer Teile zusammengefasst). */
+export function bestimmungen(b, allg) {
+  if (!b || !allg || !allg.texte) return []; const T = (b.teile || []).filter(t => t.ab && t.ab.length), nrs = [...new Set(T.flatMap(t => t.ab.map(a => a[0])))].sort((x, y) => x.localeCompare(y, 'de', { numeric: true }));
+  return nrs.map(nr => { const je = T.map(t => { const a = t.ab.find(x => x[0] === nr); return a ? { teil: t.name, gilt: !!a[1], grund: (allg.gruende || [])[a[2]] || '' } : null; }).filter(Boolean), gleich = je.every(x => x.gilt === je[0].gilt && x.grund === je[0].grund);
+    return { nr, text: allg.texte[nr] || '', gilt: gleich ? [{ teil: 'alle Teile', gilt: je[0].gilt, grund: je[0].grund }] : je }; });
+}
 export function vektorGrund(V, kg, gnr, flaeche) { const k = String(kg).replace(/^0+/, ''); let grund = 'kein Plan-Bauplatz mit diesen Grundstücken';
   for (const d of V || []) for (const b of d.bauplaetze || []) { if (b.kg !== k || !b.gnr.some(n => gnr.includes(n))) continue;
     if (!b.gnr.every(n => gnr.includes(n))) grund = 'Plan-Bauplatz hat Grundstücke außerhalb des Live-Bauplatzes'; else return null; }
@@ -419,12 +430,14 @@ export function html(r, st) {
   return `<div class="qm"><h3>Rechnung – Grundstückswert (Residualwert)</h3>
 <div class="qm-top">${top}</div>
 ${r.w.unsicher ? `<p class="qm-gelb"><b>Unsicher – Plan prüfen:</b> gelesen, nicht bestätigt (${r.w.unsicher.map(esc).join(' · ')}). Der Grundwert ist ein Richtwert, keine Tatsache.</p>` : ''}
+${r.w.planMehr ? `<p class="qm-emp"><b>Hinweis:</b> ${esc(r.Z.find(x => x.regel === 'R207').t)}</p>` : ''}
 ${r.w.einlage ? `<p class="qm-emp"><b>Hinweis:</b> ${esc(r.Z.find(x => x.regel === 'R197').t)} (${wert(r.Z.find(x => x.regel === 'R197').v)} m²)</p>` : ''}
 ${best ? `<p class="qm-emp"><b>Empfehlung (Endkunde ↔ Investor):</b> ${esc(best.name)} – höchster Grundwert. ${e0(r.w.wnf)} m² Wohnnutzfläche · ${r.w.we} Wohnungen · ${r.w.stpl} Stellplätze${r.w.abloese ? ' (' + r.w.abloese + ' abgelöst)' : ''} · Baukosten ${e0(best.K.bk)} € · Ertrag ${e0(best.ertrag)} €</p>` : ''}
 <div class="qm-ein">${ein('ekAnkauf', d2(st.ekAnkauf * 100), 'Eigenkapital Ankauf', '%')}${ein('ekBau', d2(st.ekBau * 100), 'Eigenkapital Bau', '%')}${ein('zins', d2(st.zins * 100), 'Zins', '%')}${ein('moAnkauf', st.moAnkauf, 'Laufzeit Ankauf', 'Monate')}${ein('moBau', st.moBau, 'Bau', 'Monate')}${ein('gewinn', st.gewinn == null ? '' : d2(st.gewinn * 100), 'Gewinn (leer = Staffel)', '%')}${ein('bau', st.bau, 'Baukosten', '€/m²')}${ein('garageEur', st.garageEur, 'Garage', '€/m²')}${ein('preisVerkauf', st.preisVerkauf == null ? '' : st.preisVerkauf, 'Verkaufspreis', '€/m²')}${ein('preisMiete', st.preisMiete == null ? '' : d2(st.preisMiete), 'Miete', '€/m²')}${ein('rendite', d2(st.rendite * 100), 'Investor-Rendite', '%')}${ein('weg', st.weg, 'Ø Wohnung', 'm²')}</div>
 ${r.rot && r.rot.length ? `<p class="qm-rot qm-rotbox"><b>Prüfen:</b> ${r.rot.map(esc).join(' · ')}</p>` : ''}
 ${r.gelb.length ? `<p class="qm-gelb"><b>Wird geprüft / Annahmen:</b> ${r.gelb.map(esc).join(' · ')}</p>` : ''}
 ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(sek).join('')}
+${r.w.bestimmungen ? `<details><summary><span>Allgemeine Bestimmungen des Plandokuments${r.w.pdNr ? ' ' + esc(r.w.pdNr) : ''} (Textteil)</span></summary><table>${r.w.bestimmungen.map(x => `<tr><td><b>${esc(x.nr)}</b> ${esc(x.text)}</td><td>${x.gilt.map(g => (x.gilt.length > 1 ? esc(g.teil) + ': ' : '') + (g.gilt ? 'gilt hier' : 'gilt hier nicht') + (g.grund ? ' – ' + esc(g.grund) : '')).join('<br>')}</td><td class="qm-r">R206</td></tr>`).join('')}</table></details>` : ''}
 <p class="qm-q">Preise: EHL Wohnungsmarktbericht 2025 (Bezirk), Stellplatz-Miete: Median aus Angebotsmieten. Gesetzeswerte: Gesetzbuch, Stand ${esc(st.gbStand || '')}.</p></div>`;
 }
 /* Skizze Gebäudehöhe aus den Rechnerwerten (Schnitt quer zur Straße, Straße links): Geschoße R112, DG R182, Umriss 45° ab GH (R113/GB-11) */

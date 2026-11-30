@@ -93,6 +93,12 @@ if (process.argv[2] === 'einlage') {   // R197: Zusammenlegen nach Einlagezahl n
   console.log('Hausnummern:', n, '· richtiger Plan-Bauplatz:', ok, '· falsch/kein Treffer:', falsch.length, '· Einlagen mit mehreren Plan-Bauplätzen:', mehr.length); falsch.slice(0, 12).forEach(x => console.log('   ' + x)); mehr.forEach(x => console.log('   EZ ' + x.join(' | ')));
   fs.writeFileSync(HOME + 'rechner_test/ergebnis_einlage.json', JSON.stringify({ n, ok, falsch, mehr }, null, 1)); process.exit(falsch.length ? 1 : 0);
 }
+if (process.argv[2] === 'planmehr') {   // R207: Plan-Bauplätze mit Grundstücken in mehreren Einlagen – Live-Bauplatz = nur die Grundstücke mit Adresse (ohne Hofparzelle) → trotzdem Vektor-Treffer?
+  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), zeilen = []; let n = 0, ok = 0;
+  for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'); if (!/\+/.test(String(p.ez && p.ez.wert))) continue; const live = p.gnr.filter(g => !(p.hofparzellen || []).includes(g));
+    for (const a of p.adressen) { n++; const t = vektorTreffer(V, p.kg, live, 0, a), gut = t && t.planMehr && t.e.adressen.join() === p.adressen.join(); if (gut) ok++; zeilen.push([z.nr, a, live.join(' + '), gut ? 'Vektor, weitere Grundstücke ' + t.planMehr.gnr.join(', ') : 'KEIN Treffer']); } }
+  console.log('R207 Hausnummern:', n, '· Vektor-Treffer:', ok); zeilen.forEach(x => console.log('   ' + x.join(' | '))); process.exit(ok === n ? 0 : 1);
+}
 if (process.argv[2] === 'alle') {
   const bez = +(process.argv[3] || 2), L = ZU(), zaehl = {}, fak = [], falsch = [], kaputt = [], or = {}, sum = { fehl: 0, gerechnet: 0, eck: 0, gelbFak: 0 }, zeilen = [];
   const schlecht = o => Object.entries(o).filter(([k, v]) => typeof v === 'number' && (Number.isNaN(v) || !Number.isFinite(v) || v < 0)).map(([k]) => k);
