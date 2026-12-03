@@ -1,6 +1,6 @@
 {
  "stand": "Live v435 grün, 30.11.2026 (20 Adressen); ab v436: R203 Vektor-Plan grün, Hof-Bauteil nur aus Stadt-Daten mitgerechnet (Darwingasse 6, 8), Darwingasse 35 und Lessinggasse 14 (R207) neu",
- "version": 437,
+ "version": 438,
  "hinweis_wahrheit": "„wahrheit“ / „anzeige“ = Eduards Prüfwerte (wahrheit_darwingasse: pruefwerte.jsonl bestaetigt, anzeige_pruefung_3011.jsonl) – Testwerte nur zum Vergleich im Live-Skript, nie Quelle für Leser oder Rechner",
  "adressen": [
   {"adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²"},

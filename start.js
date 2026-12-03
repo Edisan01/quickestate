@@ -600,6 +600,7 @@ function start() {
   const mapS = () => mapEl.clientWidth || 400;
   const KMIN = 2 ** 17, KMAX = 2 ** 20;   // nie bis zur bunten Übersicht hinaus – immer Detailplan mit roten Linien
   function mapRender() {
+    if (!(M.k >= KMIN)) return;   // FIX17B (Hänger): Karte hat noch keinen Ausschnitt (Startwert k = 1) → nichts zeichnen; sonst läuft die Kachel-Schleife über die ganze Welt (Millionen Bilder, Seite und Rechner hängen)
     const s = mapS(), k = M.k, dpr = Math.min(2, devicePixelRatio || 1), zw = Math.round(Math.log2(k * dpr)), tz = Math.max(12, Math.min(19, zw));   // Plan gibt es bis Stufe 19, Luftbild bis 20
     const css = (x, y) => [(x - M.cx) * k + s / 2, (y - M.cy) * k + s / 2];
     const need = new Set(); let pend = 0;
@@ -635,6 +636,8 @@ function start() {
       const w = 10 + 6.2 * m.nr.length; if (m !== M.akt && belegt.some(b => Math.abs(b[0] - x) < (b[2] + w) / 2 + 2 && Math.abs(b[1] - y) < 17)) return; belegt.push([x, y, w]);
       const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', (x - w / 2).toFixed(1)); r.setAttribute('y', (y - 8).toFixed(1)); r.setAttribute('width', w.toFixed(1)); r.setAttribute('height', 16); r.setAttribute('rx', 3); r.setAttribute('class', 'hn' + (m === M.akt ? ' on' : '')); ovEl.append(r);
       const t = document.createElementNS(NS, 'text'); t.setAttribute('x', x.toFixed(1)); t.setAttribute('y', (y + 3.5).toFixed(1)); t.setAttribute('class', 'hnt'); t.textContent = m.nr; ovEl.append(t); });
+    (M.kenn || []).forEach(m => { const [x, y] = css(...kMerc(m.p[0], m.p[1])), w = Math.max(20, 9 + 7 * m.t.length), r = document.createElementNS(NS, 'rect'), t = document.createElementNS(NS, 'text');   // R210: Kennung des Teils (S, 1, 2 …) im Plan – dieselbe wie in der Karte
+      r.setAttribute('x', (x - w / 2).toFixed(1)); r.setAttribute('y', (y - 10).toFixed(1)); r.setAttribute('width', w); r.setAttribute('height', 20); r.setAttribute('rx', 10); r.setAttribute('class', 'kn'); t.setAttribute('x', x.toFixed(1)); t.setAttribute('y', (y + 4).toFixed(1)); t.setAttribute('class', 'knt'); t.textContent = m.t; ovEl.append(r, t); });
     if (M.pt) { const [x, y] = css(...kMerc(M.pt[0], M.pt[1])), c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.setAttribute('r', 5); c.setAttribute('class', 'ap'); ovEl.append(c); }
     hlUpdate(css); }
   function aufraeumen() {                                                   // alte Zoomstufe erst entfernen, wenn die neue fertig ist
@@ -809,7 +812,34 @@ function start() {
       d.addEventListener('click', e => { if (!e.target.closest('details')) z(); }); d.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('details')) { e.preventDefault(); z(); } });
       const hz = document.createElement('span'); hz.className = 'g-zg'; hz.textContent = 'Im Plan zeigen'; d.append(hz); }
     return d; };
-  const kartenLeeren = () => { $('resFakten').textContent = ''; $('resDeut').textContent = ''; document.querySelectorAll('.g-leg,.g-skiz').forEach(x => x.remove()); M.zon = null; M.zonZiel = null; if (M.hl) { M.hl = null; mapKick(); } };
+  /* R210 Design D (Eduard 30.11. 23:10) – Bausteine der Ergebnisseite. Teil-Karte: Kreis mit Kennung (S, S1 …, 1, 2 …), Widmung groß, Maße darunter, „Besondere Bestimmung“ in derselben Karte.
+     Kachel: Etikett, große Angabe, Zusatz. Kennung = dieselbe in Karte, Plan (Marke) und Skizze, nie „links/rechts“. Aussehen nur über Klassen (CSP style-src 'self'). */
+  const dEl = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+  const kachel = (art, label, gross, sub, mehr, zeig) => { const d = karte('immer d-k ' + (art || ''), gross, sub, mehr, zeig); d.prepend(dEl('p', 'd-kl', label)); return d; };
+  const kachelSetzen = (kl, gross, sub) => { const k = document.querySelector('#resFakten .' + kl); if (!k) return; const t = k.querySelector('.g-ct'); if (gross != null) t.textContent = gross;
+    if (sub != null) { let c = k.querySelector('.g-cx'); if (!c) { c = dEl('p', 'g-cx'); t.after(c); } c.textContent = sub; } };
+  const innenPunkt = ringe => { const fl = R => { const B = bbox(R); return (B[2] - B[0]) * (B[3] - B[1]); }, R = (ringe || []).filter(r => r && r.length > 2).sort((a, b) => fl(b) - fl(a))[0]; if (!R) return null; const B = bbox(R); let best = null, bd = -1;   // Punkt im Teil mit dem größten Abstand zum Rand (Raster 12 × 12) – für die Marke im Plan
+    for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const p = [B[0] + (B[2] - B[0]) * i / 12, B[1] + (B[3] - B[1]) * j / 12]; if (!kDrin(p, R)) continue; const d = Math.min(...R.map((a, k) => kSegAbst(p, a, R[(k + 1) % R.length]))); if (d > bd) { bd = d; best = p; } }
+    return best; };
+  const kennMarken = L => { M.kenn = L.map(x => ({ t: x.t, p: x.p || innenPunkt(x.ringe) })).filter(x => x.p); mapKick(); };
+  let teilOffen = null;
+  function teilKarte(o) { const w = dEl('div', 'd-teil' + (o.art ? ' ' + o.art : '')), b = dEl('button', 'd-tl'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); w.dataset.kenn = o.kenn || '';
+    b.append(dEl('span', 'd-kn', o.kenn || '–'), dEl('span', 'd-tn', o.name + (o.status ? ' (' + o.status + ')' : '')), dEl('span', 'd-tw', o.wid), dEl('span', 'd-ts', (o.sub || []).filter(Boolean).join(' · ')));
+    const bb = dEl('div', 'd-bb'); bb.append(dEl('div', 'd-bl', 'Besondere Bestimmung')); (o.bb && o.bb.length ? o.bb : [{ k: o.bbLeer || 'keine', t: o.bbLeerT || '' }]).forEach(x => { const z = dEl('div', 'd-bz'); z.append(dEl('span', 'd-bk', x.k)); if (x.t) z.append(dEl('span', 'd-bt', x.t)); bb.append(z); });
+    const auf = dEl('div', 'd-auf'); auf.hidden = true; w.append(b, bb, auf);
+    if (o.spez && matchMedia('(hover:hover)').matches) { b.addEventListener('mouseenter', () => vorschau(o.spez)); b.addEventListener('mouseleave', vorschauEnde); }
+    const zu = () => { w.classList.remove('auf'); b.setAttribute('aria-expanded', 'false'); auf.hidden = true; auf.textContent = ''; };
+    const oeffnen = () => { if (teilOffen && teilOffen !== w && teilOffen._zu) teilOffen._zu(); teilOffen = w; w.classList.add('auf'); b.setAttribute('aria-expanded', 'true'); auf.hidden = false; auf.textContent = ''; if (o.detail) o.detail(auf, b); M.hl = null; if (o.spez) zeigen(o.spez, b); };
+    w._zu = zu; w._auf = oeffnen; b.addEventListener('click', () => { if (w.classList.contains('auf')) { zu(); teilOffen = null; M.hl = null; zeigen(null); } else oeffnen(); }); return w; }
+  // Planzeichen einzeln antippen (Widmung, Bauklasse, Höhe, Bauweise, BB, Tiefe) – Erklärung, bei Raster-Lesung der Planausschnitt
+  const chipsIn = (auf, chips, spez, b, lupeFn) => { const det = dEl('div', 'q-det'), cs = dEl('div', 'q-chips'); let akt = null;
+    chips.forEach(c => { const cb = dEl('button', 'q-chip'); cb.type = 'button'; cb.append(dEl('b', '', c.k), dEl('span', '', c.t));
+      cb.addEventListener('click', () => { const an = akt !== cb; cs.querySelectorAll('.q-chip').forEach(x => x.classList.remove('an')); det.textContent = ''; akt = an ? cb : null; M.hl = null;
+        if (an) { cb.classList.add('an'); det.append(dEl('p', '', c.e)); if (c.box && lupeFn) det.append(lupeFn(c.box, c.zone)); if (c.spez || spez) zeigen(c.spez || spez, cb); } else if (spez) zeigen(spez, b); }); cs.append(cb); });
+    auf.append(cs, det); };
+  const preisAdr = () => { const b = document.querySelector('#resPreis .qd-preis'), k = document.querySelector('#resFakten .k-grund .g-ct'); if (!b || b.querySelector('.qd-padr')) return; b.prepend(dEl('div', 'qd-padr', [$('resAddr').textContent.split(',')[0].trim(), k ? k.textContent : ''].filter(Boolean).join(' · '))); };   // R210 Handy: „Darwingasse 19 · 505 m²“ über der großen Zahl
+  const preisInfo = (zahl, unter) => { const p = $('resPreis'), q = dEl('div', 'qm qd'), b = dEl('div', 'qd-preis'); p.textContent = ''; b.append(dEl('div', 'qd-pt', 'Grundwert'), dEl('div', 'qd-pz' + (zahl === '…' ? ' qd-warte' : ''), zahl), dEl('div', 'qd-pu', unter)); q.append(b); p.append(q); preisAdr(); };   // Platzhalter im Preisblock, solange (oder falls) nicht gerechnet wird
+  const kartenLeeren = () => { ['resFakten', 'resDeut', 'resTeile', 'resSkiz', 'resPreis', 'resMaske'].forEach(i => { $(i).textContent = ''; }); document.querySelectorAll('.g-leg').forEach(x => x.remove()); const neu = !!(M.hl || M.kenn || M.zon); M.zon = null; M.zonZiel = null; M.kenn = null; M.teilK = []; teilOffen = null; M.hl = null; if (neu) mapKick(); };   // nur neu zeichnen, wenn im Plan etwas zu entfernen ist
   /* Einkreisen (Eduard 17.11.): Klick auf eine Karte → Stelle im Plan wird wie mit dem Bleistift eingekreist, leiser Bleistift-Ton. Geometrie aus den geprüften Daten. */
   const hlEl = document.createElementNS(NS, 'svg'); hlEl.setAttribute('class', 'g-hl blau'); hlEl.setAttribute('aria-hidden', 'true'); mapEl.append(hlEl);
   const wackel = (cx, cy, rx, ry, seed) => { let q = seed; const rnd = () => (q = (q * 9301 + 49297) % 233280) / 233280, N = 64, st = -2.2 + rnd() * 0.4, L = [];
@@ -852,7 +882,6 @@ function start() {
   /* Planleser (Testmodus ?leser=1): vorberechnete Ergebnisse aus dem Planbild – Stadt-Daten + gelesener Plan müssen übereinstimmen. Kunden sehen das noch nicht. */
   const LESER_TEST = true; let PL = null, plG = null;   // live seit 18.11. (Eduard): Planleser-Ergebnisse, Straßenfront-Regel, Farben
   if (LESER_TEST) hol('planleser/ergebnis.json?v=7').then(r => r.json()).then(d => { PL = {}; Object.values(d).forEach(e => e.gnr.split('+').forEach(n => { PL[e.kg + '_' + n] = e; })); if (plG) zeigeInfo(plG, plG.infoO); }).catch(() => {});
-  const PL_ROLLE = { strasse: 'Straßentrakt', hof: 'Hof', hof_links: 'Hof links', hof_rechts: 'Hof rechts', abtretung: 'Grundabtretung', vorgarten: 'Vorgarten', frei: 'Hinterer Teil' };
   const PL_W = { W: 'Wohngebiet', WGV: 'Wohngebiet – Geschäftsviertel', GB: 'Gemischtes Baugebiet', GBGV: 'Gemischtes Baugebiet – Geschäftsviertel', G: 'Garten' }, PL_BK = { I: [2.5, 9], II: [2.5, 12], III: [9, 16], IV: [12, 21], V: [16, 26] }, PL_BW = { g: 'geschlossene Bauweise', o: 'offene Bauweise', gk: 'gekuppelte Bauweise' };
   const plLang = p => { const bk = PL_BK[p.bauklasse], h = p.hoehe ? parseFloat(p.hoehe.replace(',', '.')) : null;
     return [PL_W[p.widmung] || p.widmung, p.bauklasse ? 'Bauklasse ' + p.bauklasse + (bk ? ' (normal ' + String(bk[0]).replace('.', ',') + '–' + bk[1] + ' m)' : p.bauklasse === 'VI' ? ' (über 26 m)' : '') : '',
@@ -906,7 +935,7 @@ function start() {
     zonPfade(svg, { teile: e.teile, clipId: 'qeSkClip' }, D, 'qeZs');
     const um = document.createElementNS(NS, 'path'); um.setAttribute('d', alle.map(pg => pg.map(D).join('')).join('')); um.setAttribute('class', 'sku'); svg.append(um);
     e.teile.forEach(t => { const r = t.poly[0]; if (!r) return; const P2 = r.map(S), c = P2.reduce((a, q) => [a[0] + q[0] / P2.length, a[1] + q[1] / P2.length], [0, 0]);
-      const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', c[0].toFixed(1)); tx.setAttribute('y', (c[1] + 4).toFixed(1)); tx.setAttribute('class', 'skt'); tx.textContent = zKurz(t); svg.append(tx); });
+      const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', c[0].toFixed(1)); tx.setAttribute('y', (c[1] + 4).toFixed(1)); tx.setAttribute('class', 'skt'); tx.textContent = (t.kenn ? t.kenn + ' · ' : '') + zKurz(t); svg.append(tx); });   // R210: Kennung wie in der Teil-Karte
     const mass = (xa, ya, xb, yb, txt, sen) => { const l = document.createElementNS(NS, 'path'); l.setAttribute('d', 'M' + xa.toFixed(1) + ' ' + ya.toFixed(1) + 'L' + xb.toFixed(1) + ' ' + yb.toFixed(1)); l.setAttribute('class', 'skm'); svg.append(l);
       const t = document.createElementNS(NS, 'text'); t.setAttribute('class', 'skmt'); if (sen) t.setAttribute('transform', 'translate(' + (xa - 5).toFixed(1) + ' ' + ((ya + yb) / 2).toFixed(1) + ') rotate(-90)'); else { t.setAttribute('x', ((xa + xb) / 2).toFixed(1)); t.setAttribute('y', (ya + 12).toFixed(1)); } t.textContent = txt; svg.append(t); };
     const f0 = S(e.front[0]), f1 = S(e.front[1]); mass(Math.min(f0[0], f1[0]), yF + 31, Math.max(f0[0], f1[0]), yF + 31, 'Front ' + L.toFixed(2).replace('.', ',') + ' m');
@@ -923,18 +952,18 @@ function start() {
     if (sum.zx) zl('zx', ZTXT.zx + ' · ca. ' + sum.zx + ' m²', ZERK.zx);
     return box; }
   function planAnzeige(g, e) { document.querySelectorAll('.g-leg,.g-skiz').forEach(x => x.remove()); M.zon = null;
-    if (e) { const sts = seitenStreifen(g, e), ex = Object.assign({}, e, { teile: e.teile.map(t => sts.length && t.rolle === 'strasse' && t.art === 'bebaubar' ? Object.assign({}, t, { poly: t.poly.concat(sts.flatMap(x => x.poly)) }) : t).concat(sts) }); M.zon = { teile: ex.teile, clip: (g.teile || [g]).flatMap(t => t.polys) }; const w = $('resHint'); w.before(legende(g, ex)); $('resDeut').append(skizze(g, ex)); }
+    if (e) { const sts = seitenStreifen(g, e), ex = Object.assign({}, e, { teile: e.teile.map(t => sts.length && t.rolle === 'strasse' && t.art === 'bebaubar' ? Object.assign({}, t, { poly: t.poly.concat(sts.flatMap(x => x.poly)) }) : t).concat(sts) }); M.zon = { teile: ex.teile, clip: (g.teile || [g]).flatMap(t => t.polys) }; const w = $('resHint'); w.before(legende(g, ex)); $('resSkiz').append(skizze(g, ex)); }
     mapKick(); }
-  function planKarten(g, L) { if (!PL) return; const e = (g.teile || [g]).map(t => PL[t.kg + '_' + t.gnr]).find(Boolean); planAnzeige(g, e); if (!e) return;
-    // Steckbrief nach Entwurf 18.11. (Eduard: „auf den ersten Blick das Wichtigste, gut leserlich“): Bebaubar-Zahl, Maße, Widmung je Teil wie in den Rechenbeispielen, Einzelteile beim Antippen, Planausschnitt statt Kreis
-    const z2 = v => v.toFixed(2).replace('.', ','), BWX = { g: 'Haus an Haus, ohne Abstand zu den Nachbarn.', o: 'Das Haus steht frei, mit Abstand zu den Nachbarn links und rechts.', gk: 'Zwei Häuser stehen zusammen an der gemeinsamen Grenze, sonst frei.' };
+  function planKarten(g, L) { if (!PL) return; const e = (g.teile || [g]).map(t => PL[t.kg + '_' + t.gnr]).find(Boolean);
+    const RANG = { strasse: 0, vorgarten: 1, hof: 2, hof_links: 2, hof_rechts: 3, frei: 4, abtretung: 5 }, teile = e ? [...e.teile].sort((a, b) => (RANG[a.rolle] ?? 4) - (RANG[b.rolle] ?? 4)) : [];
+    { const istS = t => t.rolle === 'strasse' && t.art === 'bebaubar', nS = teile.filter(istS).length; let iS = 0, iH = 0; teile.forEach(t => { t.kenn = istS(t) ? (nS > 1 ? 'S' + (++iS) : 'S') : t.art === 'bebaubar' || t.art === 'G' ? String(++iH) : ''; }); }   // R210: Kennung vor Plan und Skizze vergeben
+    planAnzeige(g, e); if (!e) return;
+    // R210: je Teil eine Karte (Widmung wie in den Rechenbeispielen, Planzeichen einzeln beim Antippen mit Planausschnitt); Bebaubar-Zahl, Maße, Vorgarten, Abtretung, Dach als Kacheln
+    const z2 = v => v.toFixed(2).replace('.', ','), BWX = { g: 'Haus an Haus, ohne Abstand zu den Nachbarn.', o: 'Das Haus steht frei, mit Abstand zu den Nachbarn auf beiden Seiten.', gk: 'Zwei Häuser stehen zusammen an der gemeinsamen Grenze, sonst frei.' };
     const WX = { W: 'Hier dürfen Wohnhäuser gebaut werden.', GB: 'Wohnungen und Betriebe sind erlaubt.', WGV: 'Wohngebiet, Erdgeschoss für Geschäfte.', GBGV: 'Gemischtes Baugebiet, Erdgeschoss für Geschäfte.', G: 'Garten – hier darf kein Gebäude stehen.' };
-    const RANG = { strasse: 0, vorgarten: 1, hof: 2, hof_links: 2, hof_rechts: 3, frei: 4, abtretung: 5 }, teile = [...e.teile].sort((a, b) => (RANG[a.rolle] ?? 4) - (RANG[b.rolle] ?? 4));
     const sts = seitenStreifen(g, e), sTr = e.teile.find(t => t.rolle === 'strasse' && t.art === 'bebaubar'), FB = t => ({ zb: 'b', za: 'r', zx: 'n' }[ZART(t)] || 'g');
     const zoneVon = t => t === sTr && sts.length ? [t.poly.concat(sts.flatMap(x => x.poly))] : t.poly.map(r => [r]);
-    const wrap = document.createElement('div'); wrap.className = 'q-steck'; L.append(wrap); M.zonZiel = []; let offen = null;
-    const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
-    const vor = (b, sp) => { if (matchMedia('(hover:hover)').matches) { b.addEventListener('mouseenter', () => vorschau(sp)); b.addEventListener('mouseleave', vorschauEnde); } };
+    const T = $('resTeile'), el = dEl; T.textContent = ''; M.zonZiel = []; M.teilK = [];
     // Planausschnitt: genau das Zeichen aus dem Planbild, gedreht zum Lesen
     const lupe = (box, zone) => { const P = box.map(c => kMerc(c[0], c[1]).map(v => v * 524288)), cx = P.reduce((a, q) => a + q[0], 0) / 4, cy = P.reduce((a, q) => a + q[1], 0) / 4;
       const ed = [0, 1, 2, 3].map(k => [P[(k + 1) % 4][0] - P[k][0], P[(k + 1) % 4][1] - P[k][1]]); let v = ed.reduce((m, q) => Math.hypot(...q) > Math.hypot(...m) ? q : m), sh = Math.min(...ed.map(q => Math.hypot(...q)));
@@ -946,115 +975,93 @@ function start() {
       if (zone) { const zb = bbox(zone.flat(2)), kx = 111320 * Math.cos(cy ? (zb[1] + zb[3]) / 2 * Math.PI / 180 : 0), bc = [(box[0][0] + box[2][0]) / 2, (box[0][1] + box[2][1]) / 2], dx = Math.max(zb[0] - bc[0], 0, bc[0] - zb[2]) * kx, dy = Math.max(zb[1] - bc[1], 0, bc[1] - zb[3]) * 110574, d = Math.hypot(dx, dy);
         if (d > 25) f.append(el('div', 'q-note', 'Steht im Plan ca. ' + Math.round(d / 10) * 10 + ' m weiter – gilt für die ganze Fläche.')); }
       return f; };
-    const zeile = (dot, lab, val, bb, spez, chips, text) => { const w = el('div', 'q-it'), b = el('button', 'q-row'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
-      const d = el('i', 'q-dot'); d.style.background = dot; const t = el('div', 'q-txt'); t.append(el('div', 'q-lab', lab), el('div', 'q-val', val)); if (bb) t.append(el('div', 'q-bb', bb));
-      b.append(d, t, el('span', 'q-chev')); b.querySelector('.q-chev').setAttribute('aria-hidden', 'true'); w.append(b); const auf = el('div', 'q-auf'); w.append(auf); vor(b, spez);
-      let akt = null; const detail = el('div', 'q-det');
-      const zu = () => { w.classList.remove('auf'); b.setAttribute('aria-expanded', 'false'); auf.textContent = ''; akt = null; };
-      const oeffnen = () => { if (offen && offen !== w) offen._zu(); offen = w; w.classList.add('auf'); b.setAttribute('aria-expanded', 'true'); auf.textContent = ''; detail.textContent = '';
-        if (chips && chips.length) { const cs = el('div', 'q-chips'); chips.forEach(c => { const cb = el('button', 'q-chip'); cb.type = 'button'; cb.append(el('b', '', c.k), el('span', '', c.t)); vor(cb, c.spez || spez);
-          cb.addEventListener('click', () => { const an = akt !== cb; cs.querySelectorAll('.q-chip').forEach(x => x.classList.remove('an')); detail.textContent = ''; akt = an ? cb : null; M.hl = null;
-            if (an) { cb.classList.add('an'); detail.append(el('p', '', c.e)); if (c.box) detail.append(lupe(c.box, c.zone)); zeigen(c.spez || spez, cb); } else zeigen(spez, b); }); cs.append(cb); }); auf.append(cs); }
-        if (text) auf.append(el('p', 'q-t', text)); auf.append(detail); M.hl = null; zeigen(spez, b); };
-      w._zu = zu; w._auf = oeffnen; b.addEventListener('click', () => { if (w.classList.contains('auf')) { zu(); offen = null; M.hl = null; zeigen(null); } else oeffnen(); }); return w; };
-    // 1) Bebaubar höchstens + Maße
-    let held = null;
+    // 1) Bebaubar höchstens + Maße (Kacheln)
     if (sTr && e.front && sTr.tiefe && (sTr.plan || {}).bauweise) { const p = sTr.plan, tf = sTr.tiefe.plan, Lf = frontLen(e), A = p.bauweise === 'o' ? abstand(p, tf) : { m: 0 }, br = Math.round((Lf - 2 * A.m) * 100) / 100, net = br * tf, gfl = g.fl || 0;
       const dr = { W: 1, GB: 1 }[p.widmung] && gfl && /^(o|gk)$/.test(p.bauweise) ? Math.min(gfl / 3, { I: 350, II: 700 }[p.bauklasse] || Infinity) : null, bbm = (p.bb_text || '').match(/höchstens (\d+) m² bebaut/), bm = bbm ? +bbm[1] : null;
       const kand = [[net, 'Hausbreite ' + z2(br) + ' m × Tiefe ' + z2(tf) + ' m']].concat(dr ? [[dr, 'Drittel-Regel ' + Math.floor(dr) + ' m²']] : [], bm ? [[bm, p.bb + ' ' + bm + ' m²']] : []), min = Math.min(...kand.map(k => k[0]));
       const sp = { zonen: [sTr.poly.concat(sts.flatMap(x => x.poly))], kreise: [], farbe: 'b' }; g.bebaubar = { m2: Math.floor(min) };
-      held = el('button', 'q-hero'); held.type = 'button'; held.setAttribute('aria-label', 'Bebaubare Fläche im Plan zeigen'); const ht = el('div', 'q-htx'); const andere = e.teile.filter(t => t !== sTr && t.art === 'bebaubar');   // weitere bebaubare Teile (z. B. Hof W I) sind noch nicht eingerechnet – offen sagen statt verschweigen
-      ht.append(el('div', 'q-hl', andere.length ? 'Straßentrakt bebaubar höchstens' : 'Bebaubar höchstens'), el('div', 'q-hz', Math.floor(min) + ' m²'), el('div', 'q-hs', kand.map(k => k[1]).join(' · ') + (andere.length ? ' · ' + andere.map(t => PL_ROLLE[t.rolle] || 'weiterer Teil').join(', ') + ' noch nicht eingerechnet' : '')));
-      held.append(ht, el('i', 'q-hsw')); vor(held, sp); held.addEventListener('click', () => { if (offen) { offen._zu(); offen = null; } M.hl = null; zeigen(sp, held); }); wrap.append(held);
+      const andere = e.teile.filter(t => t !== sTr && t.art === 'bebaubar');   // weitere bebaubare Teile (z. B. Hof W I) sind noch nicht eingerechnet – offen sagen statt verschweigen
+      L.append(kachel('k-beb', andere.length ? 'Straßentrakt bebaubar höchstens' : 'Bebaubar höchstens', Math.floor(min) + ' m²', kand.map(k => k[1]).join(' · ') + (andere.length ? ' · ' + andere.map(t => 'Hoftrakt ' + t.kenn).join(', ') + ' noch nicht eingerechnet' : ''), null, sp));
       // Maße: Front aus dem Kataster (goldenes Maßband), Tiefe als Maßpfeil quer über die blaue Fläche
       const o = e.front[0], kx = Math.cos(o[1] * Math.PI / 180) * 111320, ky = 110574, loc = c => [(c[0] - o[0]) * kx, (c[1] - o[1]) * ky], glo = q => [o[0] + q[0] / kx, o[1] + q[1] / ky];
       const fb_ = loc(e.front[1]), Lg = Math.hypot(...fb_), dd = [fb_[0] / Lg, fb_[1] / Lg], cen = loc(bbox(sTr.poly.flat()).slice(0, 2).map((v, k) => (v + bbox(sTr.poly.flat())[k + 2]) / 2)); let nn = [-dd[1], dd[0]]; if (cen[0] * nn[0] + cen[1] * nn[1] < 0) nn = [dd[1], -dd[0]];
       const ns = sTr.poly[0].map(loc).map(q => q[0] * nn[0] + q[1] * nn[1]), um = Lg / 2, n0 = Math.min(...ns), n1 = n0 + tf, pt = n => glo([dd[0] * um + nn[0] * n, dd[1] * um + nn[1] * n]);
-      const mz = zeile('#C9A96E', 'Maße', 'Front ' + z2(Lf) + ' m · Tiefe ' + z2(tf) + ' m', 'Front aus dem Kataster, Tiefe aus dem Plan', { zonen: [], kreise: [], linien: [{ p: e.front, t: z2(Lf) + ' m' }, { p: [pt(n0), pt(n1)], t: z2(tf) + ' m' }] }, null,
-        'Front: Länge der Grundstücksgrenze an der Straße, aus dem Kataster. Tiefe: so tief darf gebaut werden – Planzahl ' + z2(tf) + ' m (Zahl mit zwei Pfeilen im Plan).'); mz.classList.add('q-solo'); wrap.append(mz); }
-    // 2) Widmung je Teil, wie in den Rechenbeispielen
-    const k1 = el('div', 'q-card'); wrap.append(k1);
-    const NAME = { strasse: 'Widmung Straßentrakt', hof: 'Widmung Hoffläche', hof_links: 'Widmung Hoffläche links', hof_rechts: 'Widmung Hoffläche rechts', vorgarten: 'Vorgarten', frei: 'Hinterer Teil', abtretung: 'Grundabtretung' };
+      L.append(kachel('', 'Maße', 'Front ' + z2(Lf) + ' m · Tiefe ' + z2(tf) + ' m', 'Front aus dem Kataster, Tiefe aus dem Plan', 'Front: Länge der Grundstücksgrenze an der Straße, aus dem Kataster. Tiefe: so tief darf gebaut werden – Planzahl ' + z2(tf) + ' m (Zahl mit zwei Pfeilen im Plan).', { zonen: [], kreise: [], linien: [{ p: e.front, t: z2(Lf) + ' m' }, { p: [pt(n0), pt(n1)], t: z2(tf) + ' m' }] })); }
+    // 2) je Teil eine Karte
+    const NAME = { vorgarten: 'Vorgarten', frei: 'Hinterer Teil', abtretung: 'Grundabtretung' };
     teile.forEach(t => { const p = t.plan || {}, zone = zoneVon(t), sp = { zonen: zone, kreise: [], farbe: FB(t) }, box = a => (t.labels.find(l => a === '*' || (l.teile && l.teile[a])) || {}), bx = a => { const l = box(a); return a === '*' ? l.box : l.teile && l.teile[a]; };
-      const bbT = p.bb ? p.bb + (p.bb_text ? ' · ' + p.bb_text.replace(/^Hier dürfen nur (.+?) \(§[^)]*\) gebaut werden – mit höchstens (\d+) m² bebauter Fläche\.?$/, 'nur $1, max. $2 m² bebaut').replace(/ \([^)]*\)/g, '').replace(/ erlaubt\.?$/, '').replace(/\.$/, '').replace(/^./, c => c.toLowerCase()) : '') : '';
-      let w;
+      const m2 = g.fl && t.anteil != null ? Math.round(t.anteil * g.fl) : t.m2_plan != null ? Math.round(t.m2_plan) : null, m2T = m2 != null ? 'ca. ' + m2.toLocaleString('de-DE') + ' m²' : '', pdT = e.plandokument ? ' Plandokument ' + e.plandokument.nr + '.' : '';
+      const bbL = []; if (p.bb) bbL.push({ k: p.bb, t: p.bb_text || 'Wortlaut steht im Textteil des Plandokuments' + (e.plandokument ? ' ' + e.plandokument.nr : '') }); if (p.bebauung) bbL.push({ k: '[' + p.bebauung + ']', t: 'bebaubarer Anteil laut Plan' });
+      const name = t.rolle === 'strasse' ? 'Straßentrakt' : 'Hoftrakt ' + t.kenn; let w;
       if (t.art === 'bebaubar') { const bk = PL_BK[p.bauklasse], h = p.hoehe ? parseFloat(p.hoehe.replace(',', '.')) : null, ch = [];
         if (p.widmung) ch.push({ k: p.widmung, t: PL_W[p.widmung] || 'Widmung', e: (WX[p.widmung] || 'Die Widmung sagt, was hier gebaut werden darf.') + (p.quelle_widmung === 'stadt' ? ' Quelle: Flächenwidmungsplan der Stadt Wien (amtliche Daten).' : ''), box: p.quelle_widmung === 'stadt' ? null : bx('widmung') || bx('*'), zone });   // Widmung aus den Stadt-Daten, Planbild bestätigt nur (Eduard 18.11.)
         if (p.bauklasse) ch.push({ k: p.bauklasse, t: 'Bauklasse ' + p.bauklasse, e: 'Die Bauklasse legt die Gebäudehöhe fest' + (bk ? ': normal ' + String(bk[0]).replace('.', ',') + ' bis ' + bk[1] + ' m.' : '.'), box: p.quelle_bauklasse === 'stadt' ? null : bx('bauklasse') || bx('*'), zone });
         if (h) ch.push({ k: p.hoehe.replace(' ', ' '), t: 'Höhe begrenzt', e: 'Die Meterzahl im Plan geht vor: höchstens ' + p.hoehe + (bk && h < bk[1] ? ' statt ' + bk[1] + ' m.' : '.'), box: bx('hoehe') || bx('*'), zone });
         if (p.bauweise) ch.push({ k: p.bauweise, t: PL_BW[p.bauweise] || 'Bauweise', e: BWX[p.bauweise] || '', box: bx('bauweise') || bx('*'), zone });
-        if (p.bb) ch.push({ k: p.bb, t: 'Besondere Bestimmung', e: (p.bb_text || 'Zusätzliche Regel für diese Fläche – der Text steht im Plandokument.') + (e.plandokument ? ' Plandokument ' + e.plandokument.nr + '.' : ''), box: bx('bb') || bx('*'), zone });
-        if (t.tiefe) ch.push({ k: z2(t.tiefe.plan) + ' m', t: t.tiefe.art === 'baufenster' ? 'Bebaubare Tiefe' : 'Trakttiefe', e: 'So tief darf gebaut werden – Planzahl mit zwei Pfeilen.' + (t.tiefe.box ? '' : ''), box: t.tiefe.box || null, zone });
+        if (p.bb) ch.push({ k: p.bb, t: 'Besondere Bestimmung', e: (p.bb_text || 'Zusätzliche Regel für diese Fläche – der Text steht im Plandokument.') + pdT, box: bx('bb') || bx('*'), zone });
+        if (t.tiefe) ch.push({ k: z2(t.tiefe.plan) + ' m', t: t.tiefe.art === 'baufenster' ? 'Bebaubare Tiefe' : 'Trakttiefe', e: 'So tief darf gebaut werden – Planzahl mit zwei Pfeilen.', box: t.tiefe.box || null, zone });
         if (t === sTr && sts.length && p.bauweise === 'o' && t.tiefe) { const A = abstand(p, t.tiefe.plan); ch.push({ k: z2(A.m).replace(',00', '') + ' m', t: 'Abstand zum Nachbarn', e: A.ok ? 'Offene Bauweise, Bauklasse I: bis auf die halbe Gebäudehöhe (' + z2(A.gh) + ' m ÷ 2) an die Grenze heran (BO § 79 Abs. 3). Die grünen Streifen bleiben frei.' : 'Offene Bauweise: 6 m zur seitlichen Grenze (BO § 79 Abs. 3). Die grünen Streifen bleiben frei.', spez: { zonen: sts.flatMap(x => x.poly.map(r => [r])), kreise: [], farbe: 'g' } }); }
-        w = zeile('#2F6FC4', NAME[t.rolle] || 'Widmung', (plText(Object.assign({}, p, { bb: null })) || ZTXT[ZART(t)]).replace(/ · .*$/, ''), bbT, sp, ch); }
-      else if (t.art === 'G') { const ch = [{ k: 'G', t: 'gärtnerisch auszugestalten', e: 'Garten oder Grünfläche – hier darf kein Gebäude stehen.', box: bx('*'), zone }]; if (p.bb) ch.push({ k: p.bb, t: 'Besondere Bestimmung', e: (p.bb_text || 'Zusätzliche Regel – der Text steht im Plandokument.') + (e.plandokument ? ' Plandokument ' + e.plandokument.nr + '.' : ''), box: bx('*'), zone });
-        w = zeile('#3E9B57', NAME[t.rolle] || 'Widmung', 'G', bbT || 'gärtnerisch auszugestalten', sp, ch); }
-      else if (t.art === 'vorgarten') { const v = (e.teile.find(x => x.vorgarten) || {}).vorgarten; w = zeile('#3E9B57', 'Vorgarten', v && v.plan ? z2(v.plan) + ' m' : 'nicht bebaubar', 'zwischen Straße und Haus – bleibt frei', sp, null, 'Streifen zwischen Straße und Baufluchtlinie. Garten, Zugang und Zufahrt – aber kein Gebäude.'); }
-      else w = zeile(t.art === 'abtretung' ? '#C8102E' : '#3E9B57', NAME[t.rolle] || ZTXT[ZART(t)], ZTXT[ZART(t)], null, sp, null, ZERK[ZART(t)]);
-      k1.append(w); M.zonZiel.push({ poly: t.poly, open: () => { if (!w.classList.contains('auf')) w._auf(); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }); });
-    sts.forEach(x => { const sw = k1.querySelector('.q-it'); M.zonZiel.unshift({ poly: x.poly, open: () => { if (!sw.classList.contains('auf')) sw._auf(); const c = [...sw.querySelectorAll('.q-chip')].find(b => /Abstand/.test(b.textContent)); if (c && !c.classList.contains('an')) c.click(); } }); });
+        w = teilKarte({ kenn: t.kenn, name, wid: plText(Object.assign({}, p, { bb: null, bebauung: null })) || ZTXT[ZART(t)], sub: [t.tiefe ? 'Tiefe ' + z2(t.tiefe.plan) + ' m' : '', m2T, h ? 'Höhe höchstens ' + p.hoehe : bk ? 'Bauklasse ' + p.bauklasse + ': höchstens ' + bk[1] + ' m' : ''], bb: bbL, bbLeer: 'keine gelesen', spez: sp, detail: (auf, b) => chipsIn(auf, ch, sp, b, lupe) }); T.append(w); M.teilK.push({ kenn: t.kenn, hof: t.rolle !== 'strasse', name }); }
+      else if (t.art === 'G') { const ch = [{ k: 'G', t: 'gärtnerisch auszugestalten', e: 'Garten oder Grünfläche – hier darf kein Gebäude stehen.', box: bx('*'), zone }]; if (p.bb) ch.push({ k: p.bb, t: 'Besondere Bestimmung', e: (p.bb_text || 'Zusätzliche Regel – der Text steht im Plandokument.') + pdT, box: bx('*'), zone });
+        w = teilKarte({ kenn: t.kenn, name, wid: 'G', sub: ['Gärtnerisch auszugestalten', m2T], bb: bbL, bbLeer: 'keine gelesen', spez: sp, detail: (auf, b) => chipsIn(auf, ch, sp, b, lupe) }); T.append(w); M.teilK.push({ kenn: t.kenn, hof: true, name }); }
+      else if (t.art === 'vorgarten') { const v = (e.teile.find(x => x.vorgarten) || {}).vorgarten; w = kachel('', 'Vorgarten', v && v.plan ? z2(v.plan) + ' m' : 'nicht bebaubar', 'zwischen Straße und Haus – bleibt frei', 'Streifen zwischen Straße und Baufluchtlinie. Garten, Zugang und Zufahrt – aber kein Gebäude.', sp); L.append(w); }
+      else { w = kachel(t.art === 'abtretung' ? 'rot-k' : '', NAME[t.rolle] || ZTXT[ZART(t)], ZTXT[ZART(t)], m2T, ZERK[ZART(t)], sp); L.append(w); }
+      M.zonZiel.push({ poly: t.poly, open: () => { if (w._auf) { if (!w.classList.contains('auf')) w._auf(); } else if (!w.classList.contains('an')) zeigen(sp, w); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }); });
+    sts.forEach(x => { const sw = T.querySelector('.d-teil[data-kenn^="S"]'); if (!sw) return; M.zonZiel.unshift({ poly: x.poly, open: () => { if (!sw.classList.contains('auf')) sw._auf(); const c = [...sw.querySelectorAll('.q-chip')].find(b => /Abstand/.test(b.textContent)); if (c && !c.classList.contains('an')) c.click(); } }); });
     const dach = e.plandokument && (e.plandokument.allgemein || []).find(a => /^4,5 m$/.test(a[0]));
-    if (dach) k1.append(zeile('#8A94A6', 'Dach', 'max. 4,5 m', 'über der Gebäudehöhe („First über Traufe“)', { zonen: [], kreise: [] }, null, dach[2] + ' Plandokument ' + e.plandokument.nr + '.'));
+    if (dach) L.append(kachel('', 'Dach', 'max. 4,5 m', 'über der Gebäudehöhe („First über Traufe“)', dach[2] + ' Plandokument ' + e.plandokument.nr + '.'));
     // 3) Straße und Abtretung
-    const k2 = el('div', 'q-card q-mehr'), pl_ = [], sb = e.teile.map(t => t.strassenbreite).find(x => x && x.plan); if (sb) pl_.push(['Straßenbreite', z2(sb.plan) + ' m']);
-    pl_.push(['Grundstück abtreten', e.teile.some(t => t.art === 'abtretung') ? 'Ja' : 'Nein']); checkZeilen(k2, g.umf || {}, pl_); wrap.append(k2); }
-  // Steckbrief für jede Adresse in Wien (Eduard 18.11.): Widmung + Bauklasse je Teil aus den Stadt-Daten, gleiche Darstellung wie mit Planleser; Plandokument-Nummer von der Stadt (WMS SCHNITTMUSTEROGD)
-  // Checkliste wie in Eduards Prüfungsblättern (18.11.): Schutzzone · Wohnzone · (Bausperre) · Straßenbreite · Grundstück abtreten – aus den Stadt-Daten bzw. dem Planleser
-  function checkZeilen(k2, u, plan) { const z = (l, v, x) => { const r = document.createElement('div'); r.className = 'q-mz'; const a = document.createElement('span'); a.textContent = l; const b = document.createElement('b'); b.textContent = v; r.append(a, b); if (x) r.title = x; k2.append(r); };
-    const jn = v => v === undefined ? 'nicht abrufbar' : v ? 'Ja' : 'Nein';
-    z('Schutzzone', u.schutz === undefined ? 'nicht abrufbar' : u.schutz ? 'Ja' + (u.schutz.SLANG ? ' – ' + u.schutz.SLANG : '') : 'Nein'); z('Wohnzone', jn(u.wohnzone)); if (u.sperre) z('Bausperre', 'Ja');
-    { const SP = { 1: 70, 2: 80, 3: 100 }, s = u.spZone; let v;
-      if (s === undefined) v = 'nicht abrufbar'; else if (!s) v = 'nicht gefunden';
-      else if (s.length === 1) v = 'Zone ' + s[0].zone + ' (' + SP[s[0].zone] + ' %) – nur Hinweis';
-      else v = 'Zone ' + s.map(x => x.zone).join(' / ') + ' gemischt (Mittelwert ' + Math.round(s.reduce((a, x) => a + SP[x.zone], 0) / s.length) + ' %) – nur Hinweis';
-      z('Stellplatz-Zone', v, '§ 50a WGarG, Stadt Wien. Gerechnet wird immer mit voller Pflicht (§ 50: 1 Stellplatz je volle 100 m² Wohnnutzfläche). Ein Stellplatzregulativ im Plandokument geht der Zone vor.'); }
-    if (plan) { plan.forEach(([l, v]) => z(l, v)); return; }
-    const r = document.createElement('div'); r.className = 'q-mz q-folgt'; r.textContent = 'Straßenbreite, Besondere Bestimmungen und Grundabtretung stehen nur im Planbild – für diese Adresse liest sie der Planleser noch ein.'; k2.append(r); }
+    const sb = e.teile.map(t => t.strassenbreite).find(x => x && x.plan); if (sb) L.append(kachel('', 'Straßenbreite', z2(sb.plan) + ' m', 'Planzahl'));
+    L.append(kachel('k-abtr', 'Grundstück abtreten', e.teile.some(t => t.art === 'abtretung') ? 'Ja' : 'Nein', 'laut Planbild (Lage der Baulinie)'));
+    kennMarken(teile.filter(t => t.kenn).map(t => ({ t: t.kenn, ringe: t.poly }))); }
   const KLN = { W: 'W', WGV: 'W GV', GB: 'GB', GBGV: 'GB GV', GBBG: 'GBBG', GS: 'GS', IG: 'IG', SO: 'SO' };
-  function stadtSteck(g, L, sZ) {
-    const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }, wrap = el('div', 'q-steck'), k1 = el('div', 'q-card'); wrap.append(k1); L.append(wrap); let offen = null;
-    const vor = (b, sp) => { if (matchMedia('(hover:hover)').matches) { b.addEventListener('mouseenter', () => vorschau(sp)); b.addEventListener('mouseleave', vorschauEnde); } };
-    const zeile = (dot, lab, val, bb, spez, chips, text) => { const w = el('div', 'q-it'), b = el('button', 'q-row'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); const d = el('i', 'q-dot'); d.style.background = dot;
-      const t = el('div', 'q-txt'); t.append(el('div', 'q-lab', lab), el('div', 'q-val', val)); if (bb) t.append(el('div', 'q-bb', bb)); const cv = el('span', 'q-chev'); cv.setAttribute('aria-hidden', 'true'); b.append(d, t, cv); const auf = el('div', 'q-auf'); w.append(b, auf); vor(b, spez);
-      const zu = () => { w.classList.remove('auf'); b.setAttribute('aria-expanded', 'false'); auf.textContent = ''; };
-      const oeffnen = () => { if (offen && offen !== w) offen._zu(); offen = w; w.classList.add('auf'); b.setAttribute('aria-expanded', 'true'); auf.textContent = ''; const det = el('div', 'q-det');
-        if (chips && chips.length) { const cs = el('div', 'q-chips'); let akt = null; chips.forEach(c => { const cb = el('button', 'q-chip'); cb.type = 'button'; cb.append(el('b', '', c.k), el('span', '', c.t)); cs.append(cb);
-          cb.addEventListener('click', () => { const an = akt !== cb; cs.querySelectorAll('.q-chip').forEach(x => x.classList.remove('an')); det.textContent = ''; akt = an ? cb : null; if (an) { cb.classList.add('an'); det.append(el('p', '', c.e)); } }); }); auf.append(cs); }
-        if (text) auf.append(el('p', 'q-t', text)); auf.append(det); M.hl = null; if (spez) zeigen(spez, b); };
-      w._zu = zu; b.addEventListener('click', () => { if (w.classList.contains('auf')) { zu(); offen = null; M.hl = null; zeigen(null); } else oeffnen(); }); return w; };
-    sZ.forEach(z => { const n = (z.vor || 'Straßentrakt').replace(/^Hof/, 'Hoffläche'), bkT = z.bk ? ROEM[z.bk] : '', ch = [{ k: KLN[z.kl] || z.kl, t: WTXT[z.kl].split(' – ')[0], e: WTXT[z.kl].split(' – ')[1].replace(/^./, c => c.toUpperCase()) + (widGF(z.w) ? ' Rund zwei Drittel der neuen Wohnungen müssen geförderter Wohnbau sein.' : '') + ' Quelle: Flächenwidmungsplan der Stadt Wien (amtliche Daten).' }];
+  // Teil-Karten für jede Adresse in Wien (Eduard 18.11., R210): Widmung + Bauklasse je Teil aus den Stadt-Daten – gelb „nicht bestätigt“ (R201), BB „nicht gelesen“; Plandokument-Nummer von der Stadt (WMS SCHNITTMUSTEROGD)
+  function stadtSteck(g, L, sZ) { const T = $('resTeile'), nTr = sZ.filter(z => !z.hof).length, marken = []; T.textContent = ''; M.teilK = []; let iT = 0, iH = 0;
+    sZ.forEach(z => { const kenn = z.hof ? String(++iH) : nTr > 1 ? 'S' + (++iT) : 'S', name = z.hof ? 'Hoftrakt ' + kenn : 'Straßentrakt', spez = { zonen: z.zz.zonen, clip: z.zz.clip, kreise: [], farbe: 'b' };
+      if (z.pts && z.pts.length) { const c = z.pts.reduce((a, p) => [a[0] + p[0] / z.pts.length, a[1] + p[1] / z.pts.length], [0, 0]); marken.push({ t: kenn, p: z.pts.slice().sort((a, b) => Math.hypot(a[0] - c[0], a[1] - c[1]) - Math.hypot(b[0] - c[0], b[1] - c[1]))[0] }); }
+      if (!z.kl) { T.append(teilKarte({ kenn, name, art: 'rot', wid: 'Kein Bauland', sub: [z.w.WIDMUNG_TXT || z.w.WIDMUNGSKLASSE_TXT || '', 'hier darf grundsätzlich nicht gebaut werden'], bbLeer: '–', spez, detail: auf => auf.append(dEl('p', 'q-t', 'Grünland, Parks, Wald, Verkehrsflächen und ähnliche Widmungen sind kein Bauland. Bauen ist dort nur in Ausnahmen erlaubt. Quelle: Stadt-Daten (generalisiert).')) })); M.teilK.push({ kenn, hof: z.hof, name }); return; }
+      const bkT = z.bk ? ROEM[z.bk] : '', ch = [{ k: KLN[z.kl] || z.kl, t: WTXT[z.kl].split(' – ')[0], e: WTXT[z.kl].split(' – ')[1].replace(/^./, c => c.toUpperCase()) + (widGF(z.w) ? ' Rund zwei Drittel der neuen Wohnungen müssen geförderter Wohnbau sein.' : '') + ' Quelle: Flächenwidmungsplan der Stadt Wien (amtliche Daten).' }];
       if (bkT) ch.push({ k: bkT, t: 'Bauklasse ' + bkT, e: z.h ? 'Die Bauklasse erlaubt höchstens ' + z.h[0] + ' m (ca. ' + z.h[1] + ' Geschoße) – aber nur, wenn der Plan keine niedrigere Meterzahl festlegt.' : 'Bauklasse VI: über 26 m.' });
       /* Eduard 23.11. (Pflichtprüfung P1/P2, Linzer Straße 22: Hof 4,5 m statt BK I 9 m, Hof hinten W III 15 m): Höhe in m steht nur im Plan */
       ch.push({ k: 'Höhe ?', t: 'Höhe laut Plan', e: 'Im Plan kann eine eigene Meterzahl stehen (z. B. 4,5 m oder 15 m) – sie gilt vor der Bauklasse. Eine Stadt-Zone kann außerdem mehrere Planbereiche mit verschiedener Höhe enthalten. Für diese Adresse noch nicht gelesen.' });
-      const hofU = /^Hof/.test(z.vor || '');   /* Eduard 18.11.: Hof nur aus Stadt-Daten – G, Bauweise, Höhe stehen nur im Plan → grau + Hinweis */
       /* R201 (Eduard 30.11.): Stadt-Widmung ist generalisiert (M18) und ohne zweiten Beleg aus dem Plan nie Tatsache → gelb „nicht bestätigt“; Stadt-Fläche im Hof ist keine „Widmung Hoffläche“ */
-      const m2T = z.m2 != null ? ' · ' + Math.round(z.m2).toLocaleString('de-AT') + ' m² im Grundstück' : '';
-      k1.append(zeile('#C58A0B', hofU ? 'Stadt-Fläche im ' + n.replace(/^Hoffläche/, 'Hof') + ' (nicht bestätigt)' : 'Widmung ' + n + ' (nicht bestätigt)', ((KLN[z.kl] || z.kl) + ' ' + bkT).trim(), hofU ? 'laut Stadt-Daten (generalisiert)' + m2T + ' · ob dort G (Garten) oder Bauland gilt, steht nur im Plan – nicht gelesen' : 'laut Stadt-Daten (generalisiert)' + m2T + ' · im Plan nicht bestätigt; Höhe in m und Bauweise nicht gelesen', { zonen: z.zz.zonen, clip: z.zz.clip, kreise: [], farbe: 'b' }, ch)); });
-    const k2c = el('div', 'q-card q-mehr'); wrap.append(k2c); checkZeilen(k2c, g.umf || {});
-    const pd = zeile('#8A94A6', 'Plandokument', 'wird abgefragt …', 'Festsetzung der Stadt Wien', null, null, 'Das Plandokument enthält den Plan und die textlichen Bestimmungen (Besondere Bestimmungen). Die Nummer kommt direkt von der Stadt Wien.'); k1.append(pd);
+      const m2T = z.m2 != null ? Math.round(z.m2).toLocaleString('de-DE') + ' m² im Grundstück' : '';
+      T.append(teilKarte({ kenn, name: z.hof ? name + ' · Stadt-Fläche im Hof' : name, status: 'nicht bestätigt', art: 'gelb', wid: ((KLN[z.kl] || z.kl) + ' ' + bkT).trim(), sub: ['laut Stadt-Daten (generalisiert)', m2T, z.hof ? 'ob dort G (Garten) oder Bauland gilt, steht nur im Plan – nicht gelesen' : 'Höhe in m und Bauweise im Plan nicht gelesen'], bbLeer: 'nicht gelesen', bbLeerT: 'steht nur im Plan – für diese Adresse noch nicht gelesen', spez, detail: (auf, b) => chipsIn(auf, ch, spez, b) }));
+      M.teilK.push({ kenn, hof: z.hof, name }); });
+    kennMarken(marken);
+    L.append(kachel('meta breit k-folgt', 'Noch nicht gelesen', 'Straßenbreite · Besondere Bestimmungen · Grundabtretung', 'stehen nur im Planbild – für diese Adresse liest sie der Planleser noch ein.'));
+    const pd = kachel('meta k-pd', 'Plandokument', 'wird abgefragt …', 'Festsetzung der Stadt Wien', 'Das Plandokument enthält den Plan und die textlichen Bestimmungen (Besondere Bestimmungen). Die Nummer kommt direkt von der Stadt Wien.'); L.append(pd);
     const pt = M.pt || (g.polys && g.polys[0] && g.polys[0][0][0]); if (!pt) { pd.remove(); return; }
     const [lon, lat] = pt, url = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [lon - 0.0005, lat - 0.0002, lon + 0.0005, lat + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
     fetch(url).then(r => r.text()).then(t => { const L_ = [...t.matchAll(/<FIELDS\b([^>]*)>/g)].map(m => { const a = k => (m[1].match(new RegExp('\\b' + k + '="([^"]*)"')) || [])[1] || ''; return { nr: a('PLANNUMMER').trim(), art: a('PLANTYP_TXT'), dat: a('KUNDMACHUNG') }; }).filter(x => /^\d{3,5}[A-Z]?$/.test(x.nr));
-      const v = pd.querySelector('.q-val'), bb = pd.querySelector('.q-bb'); if (!L_.length) { pd.remove(); return; } v.textContent = L_.map(x => x.nr).join(' + '); bb.textContent = L_.map(x => (x.art || 'Festsetzung') + (x.dat ? ' vom ' + x.dat : '')).join(' · '); })
+      const v = pd.querySelector('.g-ct'), bb = pd.querySelector('.g-cx'); if (!L_.length) { pd.remove(); return; } v.textContent = L_.map(x => x.nr).join(' + '); bb.textContent = L_.map(x => (x.art || 'Festsetzung') + (x.dat ? ' vom ' + x.dat : '')).join(' · '); planNr(L_.map(x => x.nr).join(' + ')); })
       .catch(() => pd.remove()); }
+  const planNr = nr => { const k = document.querySelector('#resFakten .k-grund'); if (!k || !nr) return; const c = k.querySelector('.g-cx'); if (c) c.textContent = (k.dataset.sub || '') + ' · Plan ' + nr; };   // Kachel „Grundstück“: GNR · Plan
   const BSP = [{ kg: '1657', gnr: '651/12', url: '/beispiel/hochstettergasse-4/?embed=1' }];   // fertig durchgerechnete Beispiele (Eduard 28.11.)
   const bspCheck = g => { const T = g.teile || [g], cols = document.querySelector('#gateRes .g-cols'), b = $('resBsp'); if (!cols || !b) return;
     const hit = T.length === 1 && BSP.find(x => x.gnr === T[0].gnr && String(T[0].kg).replace(/^0+/, '') === x.kg);
     if (hit) { if (b.dataset.u !== hit.url) { b.innerHTML = '<iframe src="' + hit.url + (QV ? '&v=' + QV : '') + '" title="Steckbrief – komplett durchgerechnet" loading="lazy"></iframe>'; b.dataset.u = hit.url; b.firstChild.addEventListener('load', ev => { try { const w = ev.target.contentWindow; w.addEventListener('keydown', e => rollTaste(e, w.document.activeElement)); } catch (x) {} }); } b.hidden = false; cols.style.display = 'none'; }
-    else { b.hidden = true; cols.style.display = ''; } const mb = $('resMaske'); if (mb) mb.hidden = !!hit; };
+    else { b.hidden = true; cols.style.display = ''; } ['resMaske', 'resPreis'].forEach(i => { $(i).hidden = !!hit; }); };
   const bspSend = () => { const f = document.querySelector('#resBsp iframe'), d = M.sel && M.sel._bspE; if (f && d && !$('resBsp').hidden && f.contentWindow) f.contentWindow.postMessage(d, location.origin); };   // Beispielseite rechnet mit den Eingaben des Live-Rechners
   addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.qeBereit) return bspSend(); if (e.origin !== location.origin || !e.data || e.data.qeH == null) return; const f = document.querySelector('#resBsp iframe'); if (f) f.style.height = e.data.qeH + 'px'; });
   const zeigeInfo = (g, o = {}) => { bspCheck(g); const K = (M.kg || {})[g.kg] || g.kg, n = g.teile ? g.teile.length : 1, L = $('resFakten'), D = $('resDeut'), u = g.umf; g.infoO = o; kartenLeeren(); $('resInfo').textContent = '';
     const gelb = [], rot = [];
     const zG = { zonen: (g.teile || [g]).flatMap(t => t.polys), kreise: (g.teile || [g]).map(t => [proben({ polys: t.polys })[0]]) }, alleP = (g.teile || [g]).flatMap(t => t.polys.flatMap(pg => pg[0]));
     const ca = g.amtl === false ? 'ca. ' : '', flQ = g.amtl === false ? ' Fläche aus den Grenzen errechnet – amtlicher Wert gerade nicht abrufbar.' : ' Fläche laut Grundbuch.';
-    L.append(n > 1 ? karte('immer', 'Bauplatz ' + ca + flText(g) + ' m²', 'Grundstücke ' + g.teile.map(t => t.gnr + ' (' + (t.amtl ? '' : 'ca. ') + flText(t) + ' m²)').join(' + '), 'Besteht aus ' + n + ' Grundstücken, die im Grundbuch zusammen geführt werden.' + flQ + ' Ein Bauplatz ist die Fläche, auf der gebaut werden darf. Grundstücke mit derselben Grundbuch-Einlage (EZ) werden gemeinsam geführt und zählen zusammen. Flächen aus dem amtlichen Grundstücksverzeichnis des BEV.', zG)
-      : karte('', 'Grundstück ' + g.gnr + ' · ' + ca + flText(g) + ' m²', 'Ein einzelnes Grundstück.' + flQ, 'Grundstücksnummer und Fläche stammen aus dem amtlichen Grundstücksverzeichnis des Bundesamts für Eich- und Vermessungswesen (BEV) – dieselbe Fläche wie im Grundbuch.', zG));
-    $('resDeut').append(karte('meta kat', 'KG ' + K + (g.ez ? ' · EZ ' + g.ez : ''), '', 'KG = Katastralgemeinde, der Vermessungsbezirk. EZ = Einlagezahl, die Nummer im Grundbuch.'));   // Kataster rechts (Eduard 18.11.)
-    if (!u) L.append(karte('bald', 'Widmung, Schutz und Hochwasser werden geladen …', ''));
+    /* R210 Kacheln: Grundstück · Wohnungen · Stellplätze · Zonen zuerst (Wohnungen und Stellplätze füllt nachRechnung aus dem Rechner-Ergebnis), danach die übrigen Steckbrief-Punkte im gleichen Stil – nichts weggelassen (R202) */
+    { const sub = n > 1 ? 'Grundstücke ' + g.teile.map(t => t.gnr + ' (' + (t.amtl ? '' : 'ca. ') + flText(t) + ' m²)').join(' + ') : g.gnr;
+      const k = kachel('k-grund', n > 1 ? 'Bauplatz' : 'Grundstück', ca + flText(g) + ' m²', sub, n > 1 ? 'Besteht aus ' + n + ' Grundstücken, die im Grundbuch zusammen geführt werden.' + flQ + ' Ein Bauplatz ist die Fläche, auf der gebaut werden darf. Grundstücke mit derselben Grundbuch-Einlage (EZ) werden gemeinsam geführt und zählen zusammen. Flächen aus dem amtlichen Grundstücksverzeichnis des BEV.' : 'Ein einzelnes Grundstück.' + flQ + ' ' + 'Grundstücksnummer und Fläche stammen aus dem amtlichen Grundstücksverzeichnis des Bundesamts für Eich- und Vermessungswesen (BEV) – dieselbe Fläche wie im Grundbuch.', zG);
+      k.dataset.kopf = n > 1 ? 'Bauplatz ' + ca + flText(g) + ' m²' : 'Grundstück ' + g.gnr + ' · ' + ca + flText(g) + ' m²'; k.dataset.sub = sub; L.append(k); }
+    L.append(kachel('k-wohn', 'Wohnungen', '…', 'wird gerechnet'));
+    { const s = u && u.spZone, zt = !u ? '' : s === undefined ? 'Zone nicht abrufbar' : !s || !s.length ? 'Zone nicht gefunden' : 'Zone ' + s.map(x => x.zone).join(' / ') + (s.length > 1 ? ' gemischt' : '');   // Pflicht und Prozentsatz kommen aus der Rechnung (GB-17, GB-18, R134)
+      const k = kachel('k-stell', 'Stellplätze', '…', zt || 'wird gerechnet', 'Pflicht-Stellplätze nach dem Wiener Garagengesetz, vermindert nach der Stellplatz-Zone der Stadt Wien (§ 50a WGarG). Ein Stellplatzregulativ im Plandokument geht der Zone vor. Die Rechnung dazu steht unten bei „So rechnen wir.“ unter Fläche.'); k.dataset.zone = zt; L.append(k); }
+    if (u) { const da = [u.schutz && 'Schutzzone', u.wohnzone && 'Wohnzone', u.sperre && 'Bausperre'].filter(Boolean);
+      const sub = [u.schutz === undefined ? 'Schutzzone nicht abrufbar' : u.schutz ? (u.schutz.SLANG ? 'Schutzzone „' + u.schutz.SLANG + '“' : '') : 'keine Schutzzone', u.wohnzone === undefined ? 'Wohnzone nicht abrufbar' : u.wohnzone ? '' : 'keine Wohnzone', u.sperre === undefined ? 'Bausperre nicht abrufbar' : u.sperre ? '' : 'keine Bausperre'].filter(Boolean).join(' · ');
+      const k = kachel('k-zonen' + (u.schutz || u.sperre ? ' gelb-k' : ''), 'Zonen', da.join(' · ') || 'keine', sub, 'Schutzzone: Gebäude prägen das Stadtbild, Abbruch braucht eine Bewilligung. Wohnzone: Büros und Geschäfte sind nur eingeschränkt erlaubt. Bausperre: Bis der neue Plan gilt, wird nur eingeschränkt bewilligt.', da.length ? { zonen: [u.schutzGeo, u.wzGeo, u.spGeo].filter(Boolean).flatMap(fPolys), clip: g.polys } : null); k.dataset.sub = sub; L.append(k); }
+    if (!u) L.append(kachel('bald', 'Stadt-Daten', 'werden geladen …', 'Widmung, Schutz und Hochwasser'));
     else {
-      if (u.wid === undefined) L.append(karte('meta', 'Widmung gerade nicht abrufbar', 'Bitte im Plan ablesen (rote Schrift) oder später nochmal versuchen.'));
-      else if (!u.wid) { L.append(karte('meta', 'Keine Widmung gefunden', 'Wahrscheinlich Straße oder Verkehrsfläche – bitte im Plan prüfen.')); gelb.push('Keine Widmung gefunden – bitte im Plan prüfen.'); }
+      if (u.wid === undefined) L.append(kachel('meta', 'Widmung', 'nicht abrufbar', 'Bitte im Plan ablesen (rote Schrift) oder später nochmal versuchen.'));
+      else if (!u.wid) { L.append(kachel('meta', 'Widmung', 'keine gefunden', 'Wahrscheinlich Straße oder Verkehrsfläche – bitte im Plan prüfen.')); gelb.push('Keine Widmung gefunden – bitte im Plan prüfen.'); }
       else {
         // Mehrere Widmungen: Zone, die der Adresse (Eingang) am nächsten liegt = Straßentrakt, die übrigen = Hof (Stadt-Daten, Theresiengasse 47)
         let Z = (u.widZonen && u.widZonen.length ? u.widZonen : [{ w: u.wid, geo: u.widGeo, pts: u.widPts }]).filter(z => z.schnitt_m2 != null ? z.schnitt_m2 >= Math.max(5, 0.01 * (u.widZonen || []).reduce((s, x) => s + (x.schnitt_m2 || 0), 0)) : (z.pts.length >= 2 || (u.widZonen || []).length === 1));   // Verschnitt < 5 m² bzw. < 1 % = Randversatz der Datensätze (Gerstlgasse 18: EPK 1,9 m²)
@@ -1066,36 +1073,25 @@ function start() {
         const sZ = [];   // neuer Steckbrief auch ohne Planleser (Eduard 18.11.): Widmung + Bauklasse je Teil aus den Stadt-Daten
         if (Z[0]) { const w0 = Z[0].w; g._st = { kl: widKl(w0), bk: +(String(w0.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0, n: Z.length }; }   // Straßentrakt für die Maske (Eduard 29.11.)
         g._stZ = Z.map((z, zi) => { const kl = widKl(z.w), bk = +(String(z.w.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0; return { code: kl ? ((KLN[kl] || kl) + ' ' + (ROEM[bk] || '')).trim() : 'kein Bauland', bauland: !!kl, bk, gv: /GV/.test(kl || ''), m2: z.schnitt_m2 != null ? Math.round(z.schnitt_m2 * 10) / 10 : null, trakt: z.front || (nFront === 0 && zi === 0) }; });   // R201: Stadt-Flächen im Bauplatz (generalisiert) mit Verschnitt-m²
-        if (!plE) Z.forEach((z, zi) => { const w = z.w, kl = widKl(w), bk = +(String(w.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0, h = BKH[bk];
-          const nH = Z.length - nFront, hi = zi - nFront;
-          const vor = Z.length < 2 ? '' : !LESER_TEST ? (zi === 0 ? 'Straßentrakt: ' : Z.length === 2 ? 'Hof: ' : Z.length === 3 ? (zi === 1 ? 'Hof vorne: ' : 'Hof hinten: ') : 'Hof ' + zi + ': ')
-            : z.front ? (zi === 0 ? 'Straßentrakt: ' : 'Straßentrakt Ecke: ') : nFront === 0 && zi === 0 ? 'Straßentrakt: ' : nH === 1 ? 'Hof: ' : nH === 2 ? (hi === 0 ? 'Hof vorne: ' : 'Hof hinten: ') : 'Hof ' + (hi + 1) + ': ';
-          const bkT = bk === 6 ? 'Bauklasse VI: über 26 m hoch.' : h ? 'Bauklasse ' + ROEM[bk] + ': höchstens ' + h[0] + ' m hoch (ca. ' + h[1] + ' Geschosse) – im Detailplan kann eine niedrigere Grenze stehen.' : '';
-          const gross1 = t => t.charAt(0).toUpperCase() + t.slice(1), zz = { zonen: z.geo ? fPolys(z.geo) : [], clip: g.polys };
-          if (!kl) { L.append(karte('rot', vor + (w.WIDMUNG_TXT || w.WIDMUNGSKLASSE_TXT || 'Kein Bauland'), 'Kein Bauland – hier darf grundsätzlich nicht gebaut werden.', 'Grünland, Parks, Wald, Verkehrsflächen und ähnliche Widmungen sind kein Bauland. Bauen ist dort nur in Ausnahmen erlaubt.', zz)); if (zi === 0) rot.push('Laut Flächenwidmung kein Bauland.'); }
-          else if (LESER_TEST) sZ.push({ vor: vor.replace(/: $/, ''), kl, bk, h, w, zz, m2: z.schnitt_m2 })
-          else L.append(karte('', vor + WTXT[kl].split(' – ')[0], gross1(WTXT[kl].split(' – ')[1]) + (bkT ? ' ' + bkT : '') + (widGF(w) ? ' Rund zwei Drittel der neuen Wohnungen müssen geförderter Wohnbau sein.' : ''), 'Amtlich: „' + (w.WIDMUNG_TXT || w.WIDMUNG) + '“. Die Bauklasse legt die Höhe fest (Wiener Bauordnung § 75). Im Detailplan kann zusätzlich eine eigene Höchstgrenze stehen, z. B. „14m“ – die gilt dann. Das lesen wir im nächsten Schritt aus.', zz));
+        if (!plE) Z.forEach((z, zi) => { const w = z.w, kl = widKl(w), bk = +(String(w.WIDMUNG || '').match(/(\d)\s*$/) || [])[1] || 0, h = BKH[bk];   // R210: je Stadt-Fläche eine Teil-Karte (stadtSteck) – Straßentrakt S / S1 …, Hof 1, 2 …
+          if (!kl && zi === 0) rot.push('Laut Flächenwidmung kein Bauland.');
+          sZ.push({ hof: !(z.front || (nFront === 0 && zi === 0)), kl, bk, h, w, zz: { zonen: z.geo ? fPolys(z.geo) : [], clip: g.polys }, m2: z.schnitt_m2, pts: z.pts || [] });
           if (kl && !h && bk !== 6) gelb.push('Bauklasse nicht ablesbar – bitte im Plan prüfen.'); });
-        if (sZ.length) { stadtSteck(g, L, sZ); gelb.push('Plan noch nicht geprüft: Widmung und Bauklasse kommen aus den Stadt-Daten. Ob im Hof G (Garten) gilt, welche Bauweise und Höhe, steht nur im Plan – für diese Adresse noch nicht gelesen.'); }
+        if (sZ.length) { stadtSteck(g, L, sZ); if (sZ.some(z => z.kl)) gelb.push('Plan noch nicht geprüft: Widmung und Bauklasse kommen aus den Stadt-Daten. Ob im Hof G (Garten) gilt, welche Bauweise und Höhe, steht nur im Plan – für diese Adresse noch nicht gelesen.'); }
         if (Z.length === 1 && u.widRand) gelb.push('Widmung am Rand des Grundstücks abgelesen – bitte im Plan prüfen.'); }
       if (LESER_TEST) { plG = g; planKarten(g, L); }
-      const sch = [];
-      if (u.schutz) { sch.push('Schutzzone' + (u.schutz.SLANG ? ' „' + u.schutz.SLANG + '“' : '')); gelb.push('Schutzzone: Abbruch und Umbau der Fassade brauchen eine Bewilligung, Neues muss ins Stadtbild passen.'); }
-      if (u.wohnzone) sch.push('Wohnzone');
-      if (u.sperre) { sch.push('Bausperre'); gelb.push('Bausperre: Der Plan wird gerade überarbeitet – Bauen ist nur eingeschränkt möglich.'); }
-      const unbek = [u.schutz === undefined && 'Schutzzone', u.wohnzone === undefined && 'Wohnzone', u.sperre === undefined && 'Bausperre'].filter(Boolean);
-      if (!LESER_TEST) L.append(sch.length ? karte('gelb-k', sch.join(' · '), u.schutz ? 'Das Stadtbild ist hier geschützt.' : u.wohnzone ? 'Hier müssen vorwiegend Wohnungen entstehen.' : 'Der Plan wird überarbeitet.', 'Schutzzone: Gebäude prägen das Stadtbild, Abbruch braucht eine Bewilligung. Wohnzone: Büros und Geschäfte sind nur eingeschränkt erlaubt. Bausperre: Bis der neue Plan gilt, wird nur eingeschränkt bewilligt.', { zonen: [u.schutzGeo, u.wzGeo, u.spGeo].filter(Boolean).flatMap(fPolys), clip: g.polys })
-        : karte('gruen-k', 'Keine Schutzzone, Wohnzone oder Bausperre', unbek.length ? unbek.join(', ') + ' gerade nicht abrufbar.' : ''));
-      if (u.hq === undefined) L.append(karte('meta', 'Hochwasser gerade nicht abrufbar', ''));
-      else if (u.hq.length) { const t = u.hq[0]; L.append(karte(t === 'HQ300' ? 'meta' : 'gelb-k', 'Hochwassergebiet ' + t, t === 'HQ30' ? 'Statistisch alle 30 Jahre überflutet.' : t === 'HQ100' ? 'Statistisch alle 100 Jahre überflutet.' : 'Nur bei sehr seltenem Hochwasser (alle 300 Jahre) betroffen.', 'Daten: Hochwasser-Überflutungsflächen des Bundes (LFRZ), Genauigkeit ca. 15 m. Im 30-jährlichen Gebiet braucht ein Neubau zusätzlich eine wasserrechtliche Bewilligung.'));
+      if (u.schutz) gelb.push('Schutzzone: Abbruch und Umbau der Fassade brauchen eine Bewilligung, Neues muss ins Stadtbild passen.');
+      if (u.sperre) gelb.push('Bausperre: Der Plan wird gerade überarbeitet – Bauen ist nur eingeschränkt möglich.');
+      if (u.hq === undefined) L.append(kachel('meta', 'Hochwasser', 'nicht abrufbar', 'gerade keine Antwort – später nochmal versuchen'));
+      else if (u.hq.length) { const t = u.hq[0]; L.append(kachel(t === 'HQ300' ? '' : 'gelb-k', 'Hochwasser', 'Gebiet ' + t, t === 'HQ30' ? 'Statistisch alle 30 Jahre überflutet.' : t === 'HQ100' ? 'Statistisch alle 100 Jahre überflutet.' : 'Nur bei sehr seltenem Hochwasser (alle 300 Jahre) betroffen.', 'Daten: Hochwasser-Überflutungsflächen des Bundes (LFRZ), Genauigkeit ca. 15 m. Im 30-jährlichen Gebiet braucht ein Neubau zusätzlich eine wasserrechtliche Bewilligung.'));
         if (t !== 'HQ300') gelb.push('Hochwassergebiet ' + t + (t === 'HQ30' ? ': zusätzliche wasserrechtliche Bewilligung nötig.' : '.')); }
-      else L.append(karte('gruen-k', 'Kein Hochwassergebiet', 'Auch nicht bei sehr seltenem Hochwasser (300 Jahre). Starkregen ist hier nicht erfasst.'));
-      if (u.baeume === undefined) L.append(karte('meta', 'Bäume gerade nicht abrufbar', ''));
-      else L.append(karte(u.baeume ? '' : 'meta', u.baeume ? u.baeume + (u.baeume === 1 ? ' städtischer Baum' : ' städtische Bäume') + ' direkt am Grundstück' : 'Keine städtischen Bäume direkt am Grundstück',
-        u.baeume ? 'Bei Zufahrt oder Baustelle müssen sie geschützt werden.' : '', 'Erfasst sind nur Bäume der Stadt (Straße, Park). Bäume auf privatem Grund stehen ebenfalls unter Schutz (Wiener Baumschutzgesetz) – Fällen nur mit Bewilligung und Ersatzpflanzung.', u.baeume ? { kreise: u.baumPts.map(c => [c]) } : null));
+      else L.append(kachel('', 'Hochwasser', 'kein Gebiet', 'Auch nicht bei sehr seltenem Hochwasser (300 Jahre). Starkregen ist hier nicht erfasst.'));
+      if (u.baeume === undefined) L.append(kachel('meta', 'Bäume', 'nicht abrufbar', 'gerade keine Antwort – später nochmal versuchen'));
+      else L.append(kachel('', 'Bäume', u.baeume ? u.baeume + (u.baeume === 1 ? ' Baum' : ' Bäume') : 'keine', u.baeume ? 'der Stadt direkt am Grundstück – bei Zufahrt oder Baustelle schützen' : 'keine städtischen Bäume direkt am Grundstück', 'Erfasst sind nur Bäume der Stadt (Straße, Park). Bäume auf privatem Grund stehen ebenfalls unter Schutz (Wiener Baumschutzgesetz) – Fällen nur mit Bewilligung und Ersatzpflanzung.', u.baeume ? { kreise: u.baumPts.map(c => [c]) } : null));
     }
-    if (o.auch && o.auch.length) L.append(karte('', 'Auf diesem Bauplatz auch', o.auch.slice(0, 4).join(', ') + (o.auch.length > 4 ? ' und weitere' : '')));
-    if (o.ohneAdr) L.append(karte('meta', 'Ohne Adresse', 'Diesem Grundstück ist keine Hausnummer zugeordnet.'));
+    if (o.auch && o.auch.length) L.append(kachel('breit', 'Auf diesem Bauplatz auch', o.auch.slice(0, 4).join(', ') + (o.auch.length > 4 ? ' und weitere' : ''), ''));
+    if (o.ohneAdr) L.append(kachel('meta', 'Adresse', 'keine', 'Diesem Grundstück ist keine Hausnummer zugeordnet.'));
+    L.append(kachel('meta kat', 'Kataster', 'KG ' + K, g.ez ? 'EZ ' + g.ez : '', 'KG = Katastralgemeinde, der Vermessungsbezirk. EZ = Einlagezahl, die Nummer im Grundbuch.'));
     const bp = o.hinweis || (g.gross ? 'Diese Grundbuch-Einlage ist sehr groß (' + g.gross + ' Grundstücke) – gezeigt wird nur dieses Grundstück.' : '')
       || (o.auch && o.auch.length ? 'Zu dieser Einlage gehören mehrere Häuser. Ist das wirklich dein Bauplatz?' : '') || (g.fl > 2000 ? 'Der Bauplatz ist ungewöhnlich groß. Ist das wirklich deiner?' : '');
     if (bp) gelb.unshift(bp);
@@ -1107,50 +1103,75 @@ function start() {
     D.append(kopf);
     maskeZeigen(g, u); requestAnimationFrame(ueberlauf);   // R152: Rechner für jeden Bauplatz, auch wenn die Seite schon „bebaubar“ zeigt (vorher blieb dort „Stadt-Daten werden geladen“ stehen)
     if (!u && g.teile) umfeld(g).then(v => { g.umf = v; if (M.sel === g) zeigeInfo(g, g.infoO); }, () => { g.umf = {}; if (M.sel === g) zeigeInfo(g, g.infoO); }); };
-  /* R197 im Kopf (FIX8): Einlage mit mehreren Plan-Bauplätzen → Kopf zeigt den Plan-Bauplatz der Hausnummer (Planfläche, dessen Grundstücke), die Einlage nur als Hinweiszeile */
-  const kopfEinlage = (g, VE) => { const L = $('resFakten'), k0 = L.firstElementChild, t0 = k0 && k0.querySelector('.g-ct'); if (!t0 || !/^Bauplatz /.test(t0.textContent) || !g.teile) return;
-    const eig = g.teile.filter(t => VE.e.gnr.includes(t.gnr)), m2 = Math.round(VE.e.m2).toLocaleString('de-AT'), auch = (g.infoO && g.infoO.auch) || [];
-    const k = karte('immer', 'Bauplatz ' + m2 + ' m²', (eig.length === 1 ? 'Grundstück ' : 'Grundstücke ') + eig.map(t => t.gnr + ' (' + (t.amtl ? '' : 'ca. ') + flText(t) + ' m²)').join(' + ') + ' · Fläche laut Plan', 'Gezeigt wird der Bauplatz dieser Hausnummer laut Plandokument ' + VE.pd + '. Die Grundbuch-Einlage enthält weitere Bauplätze mit eigener Hausnummer – sie zählen nicht mit. Fläche des Bauplatzes aus dem Plan (Kataster-Geometrie), Flächen der Grundstücke aus dem Grundstücksverzeichnis des BEV.', { zonen: eig.flatMap(t => t.polys), kreise: eig.map(t => [proben({ polys: t.polys })[0]]) });
-    const h = document.createElement('p'); h.className = 'g-cx'; h.textContent = 'Einlage' + (g.ez ? ' EZ ' + g.ez : '') + ': ' + g.teile.length + ' Grundstücke, ' + flText(g) + ' m² – umfasst ' + VE.einlage.weitere + (VE.einlage.weitere === 1 ? ' weiteren Bauplatz' : ' weitere Bauplätze') + ' (' + Math.round(VE.einlage.weitereM2).toLocaleString('de-AT') + ' m²)'; k.insertBefore(h, k.querySelector('details'));
+  /* R197 (FIX8): Einlage mit mehreren Plan-Bauplätzen → Kachel „Bauplatz“ zeigt den Plan-Bauplatz der Hausnummer (Planfläche, dessen Grundstücke), die Einlage nur als Hinweiszeile */
+  const kopfEinlage = (g, VE) => { const L = $('resFakten'), k0 = L.querySelector('.k-grund'); if (!k0 || !/^Bauplatz /.test(k0.dataset.kopf || '') || !g.teile) return;
+    const eig = g.teile.filter(t => VE.e.gnr.includes(t.gnr)), m2 = Math.round(VE.e.m2).toLocaleString('de-AT'), auch = (g.infoO && g.infoO.auch) || [], sub = (eig.length === 1 ? 'Grundstück ' : 'Grundstücke ') + eig.map(t => t.gnr + ' (' + (t.amtl ? '' : 'ca. ') + flText(t) + ' m²)').join(' + ') + ' · Fläche laut Plan';
+    const k = kachel('k-grund', 'Bauplatz', m2 + ' m²', sub, 'Gezeigt wird der Bauplatz dieser Hausnummer laut Plandokument ' + VE.pd + '. Die Grundbuch-Einlage enthält weitere Bauplätze mit eigener Hausnummer – sie zählen nicht mit. Fläche des Bauplatzes aus dem Plan (Kataster-Geometrie), Flächen der Grundstücke aus dem Grundstücksverzeichnis des BEV.', { zonen: eig.flatMap(t => t.polys), kreise: eig.map(t => [proben({ polys: t.polys })[0]]) });
+    k.dataset.kopf = 'Bauplatz ' + m2 + ' m²'; k.dataset.sub = sub;
+    const h = dEl('p', 'g-cx', 'Einlage' + (g.ez ? ' EZ ' + g.ez : '') + ': ' + g.teile.length + ' Grundstücke, ' + flText(g) + ' m² – umfasst ' + VE.einlage.weitere + (VE.einlage.weitere === 1 ? ' weiteren Bauplatz' : ' weitere Bauplätze') + ' (' + Math.round(VE.einlage.weitereM2).toLocaleString('de-AT') + ' m²)'); k.insertBefore(h, k.querySelector('details'));
     k0.replaceWith(k);
-    L.querySelectorAll('.g-ct').forEach(x => { if (x.textContent === 'Auf diesem Bauplatz auch') x.textContent = 'In dieser Einlage auch'; });
+    L.querySelectorAll('.d-kl').forEach(x => { if (x.textContent === 'Auf diesem Bauplatz auch') x.textContent = 'In dieser Einlage auch'; });
     $('resDeut').querySelectorAll('.g-pl li').forEach(x => { if (/^Zu dieser Einlage gehören mehrere Häuser/.test(x.textContent)) x.textContent = 'Zu dieser Einlage gehören mehrere Häuser' + (auch.length ? ' (' + auch.slice(0, 4).join(', ') + (auch.length > 4 ? ' und weitere' : '') + ')' : '') + '. Gezeigt und gerechnet wird nur der Bauplatz dieser Hausnummer (' + m2 + ' m²).'; }); };
-  /* R193 im Kopf (FIX9): Planfläche des Bauplatzes ↔ Fläche seiner Grundstücke laut Grundstücksverzeichnis über 2 % → gelber Hinweis mit beiden Flächen */
-  const kopfFlaeche = (g, VE) => { const L = $('resFakten'), k0 = L.firstElementChild; L.querySelectorAll('.qe-flh').forEach(x => x.remove()); if (!k0 || !(VE.e.m2 > 0)) return;
+  /* R193 (FIX9): Planfläche des Bauplatzes ↔ Fläche seiner Grundstücke laut Grundstücksverzeichnis über 2 % → gelbe Hinweis-Kachel mit beiden Flächen */
+  const kopfFlaeche = (g, VE) => { const L = $('resFakten'), k0 = L.querySelector('.k-zonen') || L.querySelector('.k-grund'); L.querySelectorAll('.qe-flh').forEach(x => x.remove()); if (!k0 || !(VE.e.m2 > 0)) return;
     const T = g.teile || [g], eig = T.filter(t => VE.e.gnr.includes(t.gnr)), gb = eig.reduce((a, t) => a + (t.fl || 0), 0); if (!eig.length || !(gb > 0)) return;
-    if (VE.planMehr) { const km = karte('gelb-k immer', 'Plan-Bauplatz umfasst weitere Grundstücke', VE.planMehr.gnr.join(', ') + ' – gezeigt und gerechnet wird der ganze Bauplatz laut Plan (' + Math.round(VE.e.m2).toLocaleString('de-AT') + ' m²).', 'Der Bauplatz laut Plandokument ' + VE.pd + ' besteht aus mehr Grundstücken als diese Grundbuch-Einlage (z. B. eine Hofparzelle in einer anderen Einlage).'); km.classList.add('qe-flh'); k0.after(km); return; }   // R207
+    if (VE.planMehr) { k0.after(kachel('gelb-k qe-flh breit', 'Hinweis', 'Plan-Bauplatz umfasst weitere Grundstücke', VE.planMehr.gnr.join(', ') + ' – gezeigt und gerechnet wird der ganze Bauplatz laut Plan (' + Math.round(VE.e.m2).toLocaleString('de-AT') + ' m²).', 'Der Bauplatz laut Plandokument ' + VE.pd + ' besteht aus mehr Grundstücken als diese Grundbuch-Einlage (z. B. eine Hofparzelle in einer anderen Einlage).')); return; }   // R207
     const q = Math.abs(gb - VE.e.m2) / VE.e.m2; if (q <= 0.02) return;   // R193: Schwelle 2 % (FLAECHE_GELB in maske.js)
-    const r0 = v => Math.round(v).toLocaleString('de-AT'), k = karte('gelb-k immer', 'Fläche laut Plan ' + r0(VE.e.m2) + ' m² · laut Grundstücksverzeichnis ' + r0(gb) + ' m²', 'Weicht ' + (q * 100).toFixed(1).replace('.', ',') + ' % ab – gerechnet wird mit der Planfläche. Bitte prüfen.', 'Planfläche = Fläche des Bauplatzes aus dem Plandokument ' + VE.pd + ' (Kataster-Geometrie). Grundstücksverzeichnis = amtliche Fläche (BEV) ' + (eig.length === 1 ? 'des Grundstücks ' : 'der Grundstücke ') + eig.map(t => t.gnr).join(', ') + '. Über 2 % Unterschied zeigen wir beide Flächen.');
-    k.classList.add('qe-flh'); k0.after(k); };
-  /* R202 / R203 / R204 im Kopf: bei Vektor-Treffer zeigt der Kopf je Teil den vollen Planinhalt aus dem Plandokument (amtlich → grün), bei Ecken je Front; Höhe wie in der Rechnung.
-     Zeilen aufklappbar (Erklärung der Planzeichen, Differenz zu Stadt-Daten) und „im Plan zeigen“ (Umriss des Teils). Die Stadt-Zeilen (generalisiert) entfallen. */
-  const kopfPlan = (VE, Mk, D, EV) => { const k1 = document.querySelector('#resFakten .q-steck .q-card'); if (!k1) return null;
-    let bkMax = null, hoehen = [];
+    const r0 = v => Math.round(v).toLocaleString('de-AT');
+    k0.after(kachel('gelb-k qe-flh breit', 'Hinweis', 'Fläche laut Plan ' + r0(VE.e.m2) + ' m² · laut Grundstücksverzeichnis ' + r0(gb) + ' m²', 'Weicht ' + (q * 100).toFixed(1).replace('.', ',') + ' % ab – gerechnet wird mit der Planfläche. Bitte prüfen.', 'Planfläche = Fläche des Bauplatzes aus dem Plandokument ' + VE.pd + ' (Kataster-Geometrie). Grundstücksverzeichnis = amtliche Fläche (BEV) ' + (eig.length === 1 ? 'des Grundstücks ' : 'der Grundstücke ') + eig.map(t => t.gnr).join(', ') + '. Über 2 % Unterschied zeigen wir beide Flächen.')); };
+  /* R202 / R203 / R204 / R210: bei Vektor-Treffer je Teil eine Karte mit dem vollen Planinhalt aus dem Plandokument (amtlich → grün), bei Ecken je Front (S1, S2 …); Höhe wie in der Rechnung;
+     Besondere Bestimmung mit Wortlaut aus dem Textteil (bb_texte.json) in derselben Karte, %-Angabe ebenso. Karte aufklappbar (Erklärung der Planzeichen, Differenz zu Stadt-Daten), Klick zeigt den Umriss im Plan. Die Stadt-Karten (generalisiert) entfallen. */
+  const kopfPlan = (VE, Mk, D, EV, BB) => { let bkMax = null, hoehen = [];
     try { const w = (D.gb.eintraege.find(e => e.id === 'GB-06') || {}).werte || {}, RO = { I: 1, II: 2, III: 3, IV: 4, V: 5 }; bkMax = {}; Object.keys(w).forEach(k => { if (RO[k] && Array.isArray(w[k])) bkMax[RO[k]] = w[k][1]; });   // GB-06 Höchstmaß je Bauklasse
       const r = Mk.rechne(JSON.parse(JSON.stringify(EV)), D, {}); hoehen = (r.fluegel || []).map(f => ({ name: f.name, gh: f.gh, grund: f.grund, hof: !!f.hof })); } catch (e) { hoehen = []; }
     const Z = Mk.planZeilen(VE.e, { bkMax, hoehen }); if (!Z.length) return null;
-    k1.querySelectorAll('.qe-plz').forEach(x => x.remove()); [...k1.querySelectorAll('.q-it')].forEach(x => { const l = x.querySelector('.q-lab'); if (l && /^(Widmung |Stadt-Fläche )/.test(l.textContent)) x.remove(); });
-    const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }; let offen = null;
-    Z.slice().reverse().forEach(z => { const w = el('div', 'q-it qe-plz'), r = el('button', 'q-row'), d = el('i', 'q-dot'), t = el('div', 'q-txt'), auf = el('div', 'q-auf'), cv = el('span', 'q-chev'); r.type = 'button'; r.setAttribute('aria-expanded', 'false'); cv.setAttribute('aria-hidden', 'true');
-      d.style.background = z.status === 'gruen' ? '#3E7B2A' : '#C58A0B';
-      t.append(el('div', 'q-lab', z.titel + (z.status === 'gruen' ? '' : ' (nicht bestätigt)')), el('div', 'q-val', z.wert), el('div', 'q-bb', [z.zusatz, 'laut Plandokument ' + VE.pd].filter(Boolean).join(' · ')));
-      if (z.gemessen) { const g_ = el('div', 'q-bb', '● ' + z.gemessen); g_.style.color = '#8A5F00'; t.append(g_); }   // gemessen = gelb (Beleg-Regel), die Zeile selbst bleibt Plan = grün
-      (z.hinweise || []).forEach(h => t.append(el('div', 'q-bb', h)));
-      const spez = z.ring && z.ring.length ? { zonen: [z.ring], kreise: [], farbe: 'b' } : null, zu = () => { w.classList.remove('auf'); r.setAttribute('aria-expanded', 'false'); auf.textContent = ''; };
-      w._zu = zu; r.addEventListener('click', () => { if (w.classList.contains('auf')) { zu(); offen = null; M.hl = null; zeigen(null); return; } if (offen && offen !== w) offen._zu(); offen = w; w.classList.add('auf'); r.setAttribute('aria-expanded', 'true'); auf.textContent = '';
-        auf.append(el('p', 'q-t', (z.erklaerung ? z.erklaerung + '. ' : '') + 'Quelle: Plandokument ' + VE.pd + ' (Vektor-Plan der Stadt Wien) – das ist der Plan selbst.' + (spez ? '' : ' Umriss dieses Teils liegt nicht vor.'))); M.hl = null; if (spez) zeigen(spez, r); });
-      r.append(d, t, cv); w.append(r, auf); k1.prepend(w); });
+    const T = $('resTeile'), de = (v, n = 2) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }), nTr = Z.filter(z => z.rolle === 'Trakt').length; T.textContent = ''; M.zonZiel = []; M.teilK = []; teilOffen = null;
+    document.querySelectorAll('#resFakten .k-pd, #resFakten .k-strg, #resFakten .k-folgt').forEach(x => x.remove());
+    const bbW = nr => { const b = (BB && BB.status === 'ok' ? BB.liste : []).find(x => x.nr === nr && String(x.pd) === String(VE.pd)); return b ? b.text : null; }, gruppen = new Map();
+    Z.forEach(z => { const spez = z.ring && z.ring.length ? { zonen: [z.ring], kreise: [], farbe: 'b' } : null, str = z.rolle === 'Trakt';
+      if (!str && z.rolle !== 'Hof') { $('resFakten').append(kachel('k-strg', z.titel, z.wert, [z.zusatz, 'laut Plandokument ' + VE.pd].filter(Boolean).join(' · '), null, spez)); return; }   // Straßengrund vor der Baulinie: kein Teil zum Bauen → Kachel
+      const f = str ? (hoehen.find(x => !x.hof && z.strasse && x.name.includes(z.strasse)) || (hoehen.filter(x => !x.hof).length === 1 ? hoehen.find(x => !x.hof) : null)) : hoehen.find(x => x.hof && x.name === z.name);
+      const marken = [...new Set([...(z.bb || []), ...((z.wert || '').match(/\bBB\d*\b/g) || [])])].filter((n, i, A) => !(n === 'BB' && A.length > 1));
+      const bb = marken.map(n => ({ k: n, t: bbW(n) || (n === 'BB' ? 'Nummer im Plan nicht gelesen – Wortlaut im Textteil des Plandokuments ' + VE.pd : 'Wortlaut im Textteil des Plandokuments ' + VE.pd + ' nicht erfasst') }));
+      if (z.proz) bb.push({ k: z.proz, t: 'höchstens ' + z.proz.replace(/[\[\]]/g, '').trim() + ' bebaubar' });
+      const wid = (z.proz ? (z.wert || '').replace(z.proz, '') : z.wert || '').replace(/\s*\bBB\d*\b/g, '').replace(/\s*\[[^\]]*\]/g, '').trim() || 'nicht gelesen', gT = /^G\b/.test(wid), tf = z.tiefe && z.tiefe.length === 1 ? z.tiefe[0] : null, hT = z.hoehe != null ? de(z.hoehe, z.hoehe % 1 ? 1 : 0) : '';
+      const sub = [tf ? 'Tiefe ' + de(tf.m) + ' m' : '', gT ? 'Gärtnerisch auszugestalten' : '', z.m2 != null ? de(z.m2, 0) + ' m²' + (/\(Trakt gesamt\)/.test(z.zusatz || '') ? ' (Trakt gesamt)' : '') : '', z.bebMax != null ? 'davon bebaubar ' + de(z.bebMax, 1) + ' m²' : '', f && f.gh != null ? 'Höhe höchstens ' + de(f.gh) + ' m' : hT ? 'Höhe höchstens ' + hT + ' m' : ''];
+      const name = str ? z.titel : 'Hoftrakt ' + z.kenn;
+      const w = teilKarte({ kenn: z.kenn, name, status: z.status === 'gruen' ? '' : 'nicht bestätigt', art: z.status === 'gruen' ? '' : 'gelb', wid, sub, bb, spez, detail: auf => { const P = (t, kl) => auf.append(dEl('p', 'q-t' + (kl ? ' ' + kl : ''), t));
+        if (z.erklaerung) P(z.erklaerung + '.'); if (f && f.gh != null && f.grund) P('Gebäudehöhe höchstens ' + de(f.gh) + ' m: ' + f.grund + '.'); if (z.bkHoehe) P('Höhenbeschränkung im Plan: höchstens ' + hT + ' m ' + z.bkHoehe + '.');
+        (z.hinweise || []).forEach(h => P(h + '.')); if (z.gemessen) P('● ' + z.gemessen + '.', 'd-gem');   // gemessen = gelb (Beleg-Regel), die Karte selbst bleibt Plan = grün
+        P('Quelle: Plandokument ' + VE.pd + ' (Vektor-Plan der Stadt Wien) – das ist der Plan selbst.' + (spez ? '' : ' Umriss dieses Teils liegt nicht vor.')); } });
+      T.append(w); M.teilK.push({ kenn: z.kenn, hof: !str, name, strasse: nTr > 1 || (z.tiefe && z.tiefe.length === 1 && Z.filter(x => x.rolle === 'Trakt').length > 1) ? z.strasse : '', fname: z.name });
+      if (z.ring && z.ring.length) { M.zonZiel.push({ poly: z.ring, open: () => { if (!w.classList.contains('auf')) w._auf(); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }); if (!gruppen.has(z.ring)) gruppen.set(z.ring, []); gruppen.get(z.ring).push(z.kenn); } });
+    M.zon = M.zon || { teile: [], clip: [] };   // Klick in den Plan öffnet die Karte des Teils (wie beim Raster-Leser)
+    kennMarken([...gruppen].map(([ring, K]) => ({ t: K.length > 1 ? K[0] + '–' + K[K.length - 1] : K[0], ringe: ring })));
+    planNr(VE.pd);
+    // Karte „Punkte zum Prüfen“: der Hinweis „Plan noch nicht geprüft“ stammt aus dem Stadt-Daten-Weg und gilt bei gelesenem Vektor-Plan nicht mehr
+    const kp = document.querySelector('#resDeut .g-card.gelb'); if (kp) { kp.querySelectorAll('.g-pl li').forEach(li => { if (/^Plan noch nicht geprüft/.test(li.textContent)) li.remove(); }); const n = kp.querySelectorAll('.g-pl li').length, t = kp.querySelector('.g-ct');
+      if (!n) { kp.className = 'g-card gruen'; t.textContent = 'Keine Auffälligkeiten'; const ul = kp.querySelector('.g-pl'); if (ul) ul.remove(); kp.append(dEl('p', 'g-cx', 'Plan gelesen (Plandokument ' + VE.pd + ').')); } else t.textContent = n === 1 ? 'Ein Punkt zum Prüfen' : n + ' Punkte zum Prüfen'; }
     return Z; };
+  /* R210: nach jeder Rechnung die Kacheln Wohnungen · Stellplätze · Straßenbreite füllen und die Skizzen Gebäudehöhe je Teil (R196) unter den Plan legen – mit derselben Kennung wie die Karten. Werte nur aus dem Rechner-Ergebnis. */
+  const nachRechnung = (g, r, Mk, quelle) => { if (M.sel !== g) return; preisAdr(); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
+    if (!r || !r.ok || r.leer) { kachelSetzen('k-wohn', '–', 'keine Rechnung'); kachelSetzen('k-stell', '–', null); return; }
+    kachelSetzen('k-wohn', String(r.w.we), de0(r.w.wnf) + ' m² Verkaufsfläche');
+    const ks = document.querySelector('#resFakten .k-stell'); if (ks) kachelSetzen('k-stell', r.w.pflicht + ' Pflicht', [ks.dataset.zone ? ks.dataset.zone + (r.w.zonePct != null && /^Zone \d/.test(ks.dataset.zone) ? ' · ' + Math.round(r.w.zonePct * 100) + ' %' : '') : '', r.w.stpl + ' in der Garage', r.w.abloese ? r.w.abloese + ' abgelöst' : ''].filter(Boolean).join(' · '));
+    const sb = (r.fluegel || []).map(f => f.sb).find(v => v > 0), kz = document.querySelector('#resFakten .k-zonen'); if (kz && sb) kachelSetzen('k-zonen', null, [kz.dataset.sub, 'Straße ' + z2(sb) + ' m' + (quelle === 'raster' ? ' (gemessen)' : '')].filter(Boolean).join(' · '));
+    const K = M.teilK || [], hofK = K.filter(k => k.hof), trK = K.filter(k => !k.hof), Rg = r.Rg.filter(x => !x.name.startsWith('Eck')).sort((a, b) => !!a.f.hof - !!b.f.hof), nHof = Rg.filter(x => x.f.hof).length; let iH = 0;
+    Rg.forEach(x => { const k = x.f.hof ? (hofK.find(q => q.fname === x.f.name) || (hofK.length === nHof && !hofK.some(q => q.fname) ? hofK[iH] : null)) : (trK.find(q => q.strasse && x.f.name.includes(q.strasse)) || (trK.length === 1 ? trK[0] : null)); if (x.f.hof) iH++;
+      const box = dEl('div', 'qm d-gh'), t = dEl('p', 'qm-skt'), sv = dEl('div'); if (k) t.append(dEl('span', 'd-kn klein', k.kenn)); t.append(document.createTextNode((k ? k.name : x.name) + ' · Skizze Gebäudehöhe')); sv.innerHTML = Mk.schnitt(r, x); box.append(t, sv); S.append(box); });
+    if (quelle === 'raster') { const f = (r.fluegel || []).find(x => !x.hof), ts = document.querySelector('#resTeile .d-teil[data-kenn="S"] .d-ts'); if (f && ts) { ts.dataset.b = ts.dataset.b || ts.textContent;   // Raster-Weg: Tiefe (gemessen) und Höhe (aus der Bauklasse) der Rechnung an die Karte S
+        ts.textContent = [ts.dataset.b, f.tiefe ? 'Tiefe ' + z2(f.tiefe) + ' m (gemessen)' : '', f.gh ? 'Höhe höchstens ' + z2(f.gh) + ' m (wie gerechnet)' : ''].filter(Boolean).join(' · '); } } };
   /* Maske Typ L50 für jedes Grundstück (Eduard 29.11.): Rechnung 1–10 automatisch; Eingänge aus Kataster, Stadt-Daten und Planleser, alles nicht Geprüfte „vorläufig“ */
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
-    if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1;   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
-    if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; return; }
-    const vekP = Promise.all([import('./maske.js?v=20'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1; preisInfo('…', 'Grundwert wird gerechnet …');
+    const keine = h => { box.innerHTML = h; preisInfo('–', 'Keine Rechnung für dieses Grundstück – der Grund steht unten.'); nachRechnung(g, null); };   // R210: Preisblock und Kacheln sagen es auch, wenn nicht gerechnet wird   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
+    if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; preisInfo('…', 'Stadt-Daten werden geladen …'); return; }
+    const vekP = Promise.all([import('./maske.js?v=21'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
-    const st = g._st; if (!VE0 && (!st || !st.kl)) { box.innerHTML = '<p class="g-cx">Rechnung: keine Bauland-Widmung gefunden – hier wird nicht gerechnet.</p>'; return; }
-    if (!VE0 && (!['W', 'WGV', 'GB', 'GBGV'].includes(st.kl) || !BKH[st.bk])) { box.innerHTML = '<p class="g-cx">Rechnung nur für Wohn- und gemischtes Baugebiet mit Bauklasse I–V. Hier: ' + (KLN[st.kl] || st.kl) + ' ' + (ROEM[st.bk] || '') + ' – keine Rechnung.</p>'; return; }
+    const st = g._st; if (!VE0 && (!st || !st.kl)) { keine('<p class="g-cx">Rechnung: keine Bauland-Widmung gefunden – hier wird nicht gerechnet.</p>'); return; }
+    if (!VE0 && (!['W', 'WGV', 'GB', 'GBGV'].includes(st.kl) || !BKH[st.bk])) { keine('<p class="g-cx">Rechnung nur für Wohn- und gemischtes Baugebiet mit Bauklasse I–V. Hier: ' + (KLN[st.kl] || st.kl) + ' ' + (ROEM[st.bk] || '') + ' – keine Rechnung.</p>'); return; }
     box.textContent = 'Rechnung wird erstellt – der Planleser liest Straßenbreite und Trakttiefe …';
     const p0 = proben(g)[0], pdUrl = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [p0[0] - 0.0005, p0[1] - 0.0002, p0[0] + 0.0005, p0[1] + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
     // BB-Schritt (Eduard 29.11.): Plandokument bekannt + bei uns erfasst → BB abrufen; sonst rot „nicht geprüft“
@@ -1163,17 +1184,17 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=20').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=21').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
-      if (MD.fehler) { box.innerHTML = '<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'; return; }   // Teil 1: Datei fehlt/kaputt → rot
+      if (MD.fehler) { keine('<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'); return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
-      if (VE) { document.querySelectorAll('#gateRes .q-hero').forEach(x => x.remove());   // R194: bei Vektor-Treffer entfällt die Karte „bebaubar höchstens“ des Raster-Lesers
+      if (VE) { document.querySelectorAll('#gateRes .k-beb').forEach(x => x.remove());   // R194: bei Vektor-Treffer entfällt die Karte „bebaubar höchstens“ des Raster-Lesers
         const bz = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], f2 = v => v == null ? '–' : v.toFixed(2).replace('.', ','), EV = { ...VE.e.E, masse: 'vektor', bezirk: bz ? +bz : null, ...(VE.einlage ? { einlage: VE.einlage } : VE.planMehr ? { planMehr: VE.planMehr } : { grundbuch: g.fl }), pd: VE.pd, bestimmungen: Mk.bestimmungen(VE.e, VE.allg),   /* R207 · R206 */ ...(u.spZone && u.spZone.length > 1 ? { zonen: u.spZone.map(x => x.zone) } : {}) };   // R193: gerechnet mit der Planfläche, Grundbuchfläche nur Hinweis-Zeile
         const HV = ['Maße aus dem Plandokument ' + VE.pd + ' (Vektor, Planzahlen)', 'Raster-Leser zum Vergleich: Straßenbreite ' + f2(rast.sb) + ' m · Trakttiefe ' + f2(rast.tiefe) + ' m'];
         if (VE.einlage) kopfEinlage(g, VE);   // R197
         kopfFlaeche(g, VE);   // R193
-        { const pzl = kopfPlan(VE, Mk, MD.D, EV); if (pzl) box.dataset.plan = JSON.stringify(pzl.map(({ ring, ...z }) => z)); }   // R202 / R203 / R204
-        box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV }; bspSend(); Mk.zeige(box, EV, HV, MD.D); requestAnimationFrame(ueberlauf); return; }
+        { const pzl = kopfPlan(VE, Mk, MD.D, EV, BB); if (pzl) box.dataset.plan = JSON.stringify(pzl.map(({ ring, ...z }) => z)); }   // R202 / R203 / R204
+        box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV }; bspSend(); Mk.zeige(box, EV, HV, MD.D, { oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'vektor') }); requestAnimationFrame(ueberlauf); return; }
       box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
@@ -1194,13 +1215,13 @@ function start() {
       const spz = u.spZone && u.spZone.length ? u.spZone.slice().sort((a, b) => b.anteil - a.anteil) : null; const spL = spz ? spz.map(x => x.zone) : null;   // R134 FIX12: nur echte Zonen; Punkte ohne Zonen-Layer nur als Anteil für den Hinweis
       if (spL && spL.length > 1) H.push('Stellplatz-Zonen ' + spL.join(' / ') + ' gemischt – gerechnet mit dem Mittelwert der Prozentsätze (§ 50a Abs. 4 WGarG)');   // R134, GB-46
       const bezM = ($('resAddr').textContent.match(/\b1(\d\d)\d Wien/) || [])[1], tiefeM = R.tiefe && R.tiefe.tiefe || 0;
-      if (!tiefeM) { box.innerHTML = '<p class="g-cx">Rechnung: Trakttiefe im Plan nicht gelesen – wird geprüft, keine Rechnung.</p>'; return; }
+      if (!tiefeM) { keine('<p class="g-cx">Rechnung: Trakttiefe im Plan nicht gelesen – wird geprüft, keine Rechnung.</p>'); return; }
       if (BB.status === 'ok') { const B1 = BB.liste.filter(b => b.anteil > 0), off = BB.liste.some(b => b.anteil == null), nE = B1.filter(b => !Mk.bbWirkt(b) && (b.wk || []).some(w => w.feld !== 'nur_hinweis'));
         if (nE.length) H.unshift('<b class="rot">' + nE.map(b => b.nr).join(', ') + ' betrifft das Grundstück – Wirkung nicht eingerechnet, prüfen.</b>');
         if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
-      if (!front) { box.innerHTML = '<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'; return; }
-      const EIN = Mk.hofAusStadt(Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), hofEigen); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D);
+      if (!front) { keine('<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'); return; }
+      const EIN = Mk.hofAusStadt(Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), hofEigen); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D, { oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'raster') });
       requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch(mitV('kataster/kg.json')).then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gateFix && gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite; FIX16: nur im festen Fenster – im losen Fenster dreht das Rad die Seite weiter

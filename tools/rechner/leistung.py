@@ -21,7 +21,7 @@ EIGEN = urllib.parse.urlsplit(basis).netloc
 INIT = """window.__lt = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lt.push({ s: e.startTime, d: e.duration }); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}"""
 FERTIG = """() => { const m = document.getElementById('resMaske'), b = document.querySelector('#resBsp iframe'), bs = document.getElementById('resBsp'); let f = false;
   if (b && bs && !bs.hidden) { try { f = !!b.contentDocument.querySelector('.qm-top'); } catch (e) {} }
-  if (m && !m.hidden) f = f || !!m.querySelector('.qm-top') || /keine Rechnung|nicht gelesen|nicht gefunden|wird nicht gerechnet|nicht möglich/.test(m.textContent);
+  if (m && !m.hidden) f = f || !!document.querySelector('#resPreis .qm-top, #resMaske .qm-top') || /keine Rechnung|nicht gelesen|nicht gefunden|wird nicht gerechnet|nicht möglich/.test(m.textContent);
   return f; }"""
 
 

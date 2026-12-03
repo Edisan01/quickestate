@@ -385,6 +385,9 @@ export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
    Gelb nur, was gemessen ist (Trakttiefe ohne Planzahl) oder fehlt. R204: Höhe in m im Plantext = Höhenbeschränkung (statt Bauklassen-Höchstmaß aus GB-06).
    opt.bkMax = Höchstmaße je Bauklasse (GB-06), opt.hoehen = Flügel der Rechnung ({ name, gh, grund, hof }) für die Höhe im Kopf. */
 const PLAN_WORT = { W: 'Wohngebiet', GB: 'Gemischtes Baugebiet', GV: 'Geschäftsviertel (Erdgeschoß Geschäft)', G: 'gärtnerische Ausgestaltung (nicht bebaubar)', g: 'geschlossene Bauweise', o: 'offene Bauweise', gk: 'gekuppelte Bauweise', ogk: 'offene oder gekuppelte Bauweise', gr: 'Gruppenbauweise' };
+/* R210 Kennung je Teil – dieselbe in Karte, Plan und Skizze: Straßentrakt „S“ (mehrere Straßen/Trakte: S1, S2 …), Hof-Teile 1, 2, 3 … (Nummer aus dem Plan-Namen „Hof 2“, sonst Reihenfolge). Nie „links/rechts“. */
+export function kennSetzen(Z) { const tr = Z.filter(z => z.rolle === 'Trakt'), hf = Z.filter(z => z.rolle === 'Hof'); tr.forEach((z, i) => { z.kenn = tr.length > 1 ? 'S' + (i + 1) : 'S'; });
+  const nr = hf.map((z, i) => { const m = /(\d+)\s*$/.exec(z.name || ''); return m ? +m[1] : i + 1; }), eind = new Set(nr).size === nr.length; hf.forEach((z, i) => { z.kenn = String(eind ? nr[i] : i + 1); }); return Z; }
 export function planZeilen(b, opt = {}) {
   const de = (v, n = 2) => Number(v).toLocaleString('de-AT', { minimumFractionDigits: n, maximumFractionDigits: n }), T = (b && b.teile) || [], nTr = T.filter(t => t.rolle === 'Trakt').length, RZ = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }, HO = opt.hoehen || [], out = [];
   const erkl = t => { const L = []; (t.text || '').split(/\s+/).forEach(w => { if (PLAN_WORT[w]) L.push(w + ' = ' + PLAN_WORT[w]); else if (RZ[w]) L.push(w + ' = Bauklasse ' + w); else if (/^BB\d*$/.test(w)) L.push(w + ' = Besondere Bestimmung laut Textteil des Plandokuments'); });
@@ -393,14 +396,14 @@ export function planZeilen(b, opt = {}) {
     const bkM = opt.bkMax && t.bk ? opt.bkMax[RZ[t.bk]] : null; if (t.hoehe != null && bkM != null && t.hoehe < bkM) zus.push('Gebäudehöhe höchstens ' + de(t.hoehe, t.hoehe % 1 ? 1 : 0) + ' m (statt ' + de(bkM, 0) + ' m laut BK ' + t.bk + ')');   // R204
     if (t.m2 != null) zus.push(de(t.m2, 0) + ' m²' + (str && t.tiefe && t.tiefe.length > 1 ? ' (Trakt gesamt)' : '')); if (t.proz && t.bebMax != null) zus.push('höchstens ' + de(t.bebMax, 1) + ' m² bebaubar'); if (t.bb && t.bb.length && !t.bb.every(n => (t.text || '').includes(n))) zus.push(t.bb.join(', '));
     if (t.grund && /Stadt|Beleg/.test(t.grund)) hin.push('Differenz zu Stadt-Daten: ' + (t.stadt && t.stadt.code ? 'Stadt-Fläche „' + t.stadt.code + '“' + (t.stadt.m2 != null ? ' ' + de(t.stadt.m2, 0) + ' m²' : '') : 'keine eigene Stadt-Fläche') + ' – der Plan gilt');   // R203: nur Hinweis
-    const basis = { wert: t.text ? t.text + (t.proz ? ' ' + t.proz : '') : t.rolle === 'Straßengrund' ? 'kein Bauplatz' : 'nicht gelesen', rolle: t.rolle, proz: t.proz || null, bebMax: t.bebMax != null ? t.bebMax : null, hoehe: t.hoehe != null ? t.hoehe : null, erklaerung: erkl(t), ring: t.ring || null };
+    const basis = { wert: t.text ? t.text + (t.proz ? ' ' + t.proz : '') : t.rolle === 'Straßengrund' ? 'kein Bauplatz' : 'nicht gelesen', rolle: t.rolle, proz: t.proz || null, bebMax: t.bebMax != null ? t.bebMax : null, hoehe: t.hoehe != null ? t.hoehe : null, erklaerung: erkl(t), ring: t.ring || null, name: t.name || '', m2: t.m2 != null ? t.m2 : null, bb: t.bb || [], bkHoehe: t.hoehe != null && bkM != null && t.hoehe < bkM ? 'statt ' + de(bkM, 0) + ' m laut Bauklasse ' + t.bk : null };   // R210: Angaben einzeln für die Teil-Karte
     const hoehe = name => { const f = HO.find(x => x.name === name && !!x.hof === !str) || (str && HO.filter(x => !x.hof).length === 1 ? HO.find(x => !x.hof) : null); return f && f.gh != null && !(t.hoehe != null && bkM != null && t.hoehe < bkM && Math.abs(f.gh - t.hoehe) < 0.005) ? 'Gebäudehöhe ' + (str ? 'an der Straße ' : '') + 'höchstens ' + de(f.gh) + ' m' + (f.grund ? ' (' + f.grund + ')' : '') : null; };   // (f) Höhe aus Bauklasse / § 75(4) / Planhöhe wie in der Rechnung
     if (str && t.tiefe && t.tiefe.length > 1) {   // Ecke / mehrere Fronten: je Front voller Plantext + Trakttiefe (Darwingasse 35)
-      t.tiefe.forEach(x => { const h = hoehe(x.strasse); out.push({ ...basis, titel: 'Straßentrakt ' + (nTr > 1 ? t.name + ' ' : '') + (x.strasse || ''), zusatz: ['Trakttiefe ' + de(x.m) + ' m', ...zus, h].filter(Boolean).join(' · '), status: t.text ? 'gruen' : 'gelb', tiefe: [x], gemessen: x.plan ? null : 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl an dieser Front', hinweise: hin }); });
+      t.tiefe.forEach(x => { const h = hoehe(x.strasse); out.push({ ...basis, titel: 'Straßentrakt ' + (nTr > 1 ? t.name + ' ' : '') + (x.strasse || ''), zusatz: ['Trakttiefe ' + de(x.m) + ' m', ...zus, h].filter(Boolean).join(' · '), status: t.text ? 'gruen' : 'gelb', tiefe: [x], strasse: x.strasse || '', hoeheT: h, gemessen: x.plan ? null : 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl an dieser Front', hinweise: hin }); });
     } else { const x = str && t.tiefe && t.tiefe[0], h = hoehe(t.name);
       out.push({ ...basis, titel: str ? (nTr > 1 ? 'Straßentrakt ' + t.name : 'Straßentrakt') : t.rolle === 'Hof' ? t.name : t.rolle === 'Straßengrund' ? 'Straßengrund (vor der Baulinie)' : t.name, zusatz: [x ? 'Trakttiefe ' + de(x.m) + ' m' : null, ...zus, h].filter(Boolean).join(' · '),
-        status: !t.text && t.rolle !== 'Straßengrund' ? 'gelb' : 'gruen', tiefe: str ? t.tiefe || [] : null, gemessen: x && !x.plan ? 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl' : null, hinweise: hin }); } }
-  return out;
+        status: !t.text && t.rolle !== 'Straßengrund' ? 'gelb' : 'gruen', tiefe: str ? t.tiefe || [] : null, strasse: (x && x.strasse) || '', hoeheT: h, gemessen: x && !x.plan ? 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl' : null, hinweise: hin }); } }
+  kennSetzen(out); return out;
 }
 /* R206 (Eduard 30.11. 20:37): allgemeine Bestimmungen des Textteils je Bauplatz – Nr., Wortlaut, gilt hier ja/nein mit Grund je Teil (aus dem Vektor-Eintrag; gleiche Angaben mehrerer Teile zusammengefasst). */
 export function bestimmungen(b, allg) {
@@ -420,26 +423,51 @@ const e0 = v => Math.round(v).toLocaleString('de-AT'), d2 = v => v.toLocaleStrin
 export const zahl = s => { let t = String(s).replace(/\s/g, '').replace(/[€%]/g, ''); if (/,/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); const v = parseFloat(t); return isNaN(v) ? null : v; };   // „2.85“ = 2,85 (Fehler M12 behoben)
 const TITEL = ['', 'Allgemeine Infos', 'Widmung auswerten', 'Gebäudehöhe', 'Nutzfläche · Garage · Stellplätze', 'Zeitplan', 'Kosten ohne Grund', 'Ertrag', 'Wert der Liegenschaft', 'Zusammenfassung'];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export function html(r, st) {
-  if (!r.ok) return `<div class="qm"><h3>Rechnung</h3><p class="qm-or">Keine Rechnung: ${esc(r.orange)}</p></div>`;
-  if (r.leer) return `<div class="qm"><h3>Rechnung – Grundstückswert (Residualwert)</h3><div class="qm-top"><div><span>Grundwert</span><b>–</b><span>${esc(r.leer)}</span></div></div><p class="qm-gelb"><b>Wird geprüft:</b> ${r.gelb.map(esc).join(' · ')}</p></div>`;
-  const best = r.Vn.find(v => v.id === r.w.empfehlung), wert = v => typeof v === 'number' ? (Number.isInteger(v) ? e0(v) : d2(v)) : esc(v);
-  const top = r.Vn.length ? r.Vn.map(v => `<div class="${v === best ? 'qm-best' : v.id === 'c' ? 'qm-sep' : ''}"><span>${esc(v.name)}</span><b>${v.fehl ? '0 €' : e0(v.grundwert) + ' €'}</b><span>Grundwert${r.w.unsicher ? ' (unsicher – Plan prüfen)' : ''} · ${v.fehl ? 'Fehlbetrag ' + e0(v.fehl) + ' €' : v.ohneGewinn ? 'ohne Bauträgergewinn' : 'Gewinn ' + pz(v.g) + ' % = ' + e0(v.gewinn) + ' €'}</span><span>GIK ${v.fehl ? 'bei Grundwert 0 ' : ''}${e0(v.gik)} € · Kreditkosten ${e0(v.f1 + v.f2)} €</span>${v.id === 'c' && v.halten && v.halten.ekRendite != null ? '<span>Rendite auf EK ' + pz(v.halten.ekRendite) + ' % · nicht direkt vergleichbar</span>' : ''}</div>`).join('') : '<div><span>Grundwert</span><b>Preis fehlt</b></div>';
-  const ein = (k, v, lbl, einh) => `<label>${lbl} <input data-k="${k}" value="${v}" inputmode="decimal"> ${einh}</label>`;
-  const sek = g => { const L = r.Z.filter(x => x.g === g); return L.length ? `<details${g === 9 ? ' open' : ''}><summary><span>${g} ${TITEL[g]}</span></summary><table>${L.map(x => `<tr class="${x.amp ? 'qm-' + x.amp : ''}"><td>${esc(x.t)}</td><td>${wert(x.v)}</td><td class="qm-r">${esc(x.regel)}</td></tr>`).join('')}</table>${g === 3 ? r.Rg.filter(x => !x.name.startsWith('Eck')).map(x => `<p class="qm-skt">Skizze Gebäudehöhe · ${esc(x.name)}</p>` + schnitt(r, x)).join('') : ''}</details>` : ''; };
-  return `<div class="qm"><h3>Rechnung – Grundstückswert (Residualwert)</h3>
-<div class="qm-top">${top}</div>
-${r.w.unsicher ? `<p class="qm-gelb"><b>Unsicher – Plan prüfen:</b> gelesen, nicht bestätigt (${r.w.unsicher.map(esc).join(' · ')}). Der Grundwert ist ein Richtwert, keine Tatsache.</p>` : ''}
-${r.w.planMehr ? `<p class="qm-emp"><b>Hinweis:</b> ${esc(r.Z.find(x => x.regel === 'R207').t)}</p>` : ''}
-${r.w.einlage ? `<p class="qm-emp"><b>Hinweis:</b> ${esc(r.Z.find(x => x.regel === 'R197').t)} (${wert(r.Z.find(x => x.regel === 'R197').v)} m²)</p>` : ''}
-${best ? `<p class="qm-emp"><b>Empfehlung (Endkunde ↔ Investor):</b> ${esc(best.name)} – höchster Grundwert. ${e0(r.w.wnf)} m² Wohnnutzfläche · ${r.w.we} Wohnungen · ${r.w.stpl} Stellplätze${r.w.abloese ? ' (' + r.w.abloese + ' abgelöst)' : ''} · Baukosten ${e0(best.K.bk)} € · Ertrag ${e0(best.ertrag)} €</p>` : ''}
-<div class="qm-ein">${ein('ekAnkauf', d2(st.ekAnkauf * 100), 'Eigenkapital Ankauf', '%')}${ein('ekBau', d2(st.ekBau * 100), 'Eigenkapital Bau', '%')}${ein('zins', d2(st.zins * 100), 'Zins', '%')}${ein('moAnkauf', st.moAnkauf, 'Laufzeit Ankauf', 'Monate')}${ein('moBau', st.moBau, 'Bau', 'Monate')}${ein('gewinn', st.gewinn == null ? '' : d2(st.gewinn * 100), 'Gewinn (leer = Staffel)', '%')}${ein('bau', st.bau, 'Baukosten', '€/m²')}${ein('garageEur', st.garageEur, 'Garage', '€/m²')}${ein('preisVerkauf', st.preisVerkauf == null ? '' : st.preisVerkauf, 'Verkaufspreis', '€/m²')}${ein('preisMiete', st.preisMiete == null ? '' : d2(st.preisMiete), 'Miete', '€/m²')}${ein('rendite', d2(st.rendite * 100), 'Investor-Rendite', '%')}${ein('weg', st.weg, 'Ø Wohnung', 'm²')}</div>
-${r.rot && r.rot.length ? `<p class="qm-rot qm-rotbox"><b>Prüfen:</b> ${r.rot.map(esc).join(' · ')}</p>` : ''}
-${r.gelb.length ? `<p class="qm-gelb"><b>Wird geprüft / Annahmen:</b> ${r.gelb.map(esc).join(' · ')}</p>` : ''}
-${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(sek).join('')}
-${r.w.bestimmungen ? `<details><summary><span>Allgemeine Bestimmungen des Plandokuments${r.w.pdNr ? ' ' + esc(r.w.pdNr) : ''} (Textteil)</span></summary><table>${r.w.bestimmungen.map(x => `<tr><td><b>${esc(x.nr)}</b> ${esc(x.text)}</td><td>${x.gilt.map(g => (x.gilt.length > 1 ? esc(g.teil) + ': ' : '') + (g.gilt ? 'gilt hier' : 'gilt hier nicht') + (g.grund ? ' – ' + esc(g.grund) : '')).join('<br>')}</td><td class="qm-r">R206</td></tr>`).join('')}</table></details>` : ''}
-<p class="qm-q">Preise: EHL Wohnungsmarktbericht 2025 (Bezirk), Stellplatz-Miete: Median aus Angebotsmieten. Gesetzeswerte: Gesetzbuch, Stand ${esc(st.gbStand || '')}.</p></div>`;
+/* R210 Design D (Eduard 30.11. 23:10): Preisblock oben (große Zahl + 3 Verwertungen, Empfehlung markiert und vorgewählt), „So rechnen wir.“ als 6 aufklappbare Zeilen.
+   Die Gliederung 1–9 liegt vollständig in den Zeilen – jede Zeile der Rechnung genau einmal, Zeilen einer Verwertung („a) …“) nur bei der gewählten. Nur Anzeige: keine Zahl der Rechnung wird hier geändert;
+   einzige abgeleitete Anzeige-Zahl ist „€ je m² Grund“ (Grundwert ÷ Bauplatz). Styles über Klassen (CSP style-src 'self'), nie inline. */
+const pkt = v => Math.round(v).toLocaleString('de-DE'), mio = v => Math.abs(v) >= 1e6 ? '≈ ' + (v / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' Mio €' : pkt(v) + ' €';
+const WEG = { a: ['Endkunden', 'Grundwert bei Verkauf an Endkunden', 'Endkunden'], b: ['Investor', 'Grundwert bei Verkauf an Investor', 'Investor'], c: ['Selbst vermieten', 'Grundwert beim Selbst-Vermieten', 'Vermieten'] };
+const SCHRITT = [['flaeche', 'Fläche'], ['ertrag', 'Ertrag'], ['baukosten', 'Baukosten'], ['finanz', 'Finanzierung'], ['gewinn', 'Gewinn'], ['grundwert', 'Grundwert']];
+const EIN = { flaeche: ['weg'], ertrag: ['preisVerkauf', 'preisMiete', 'rendite'], baukosten: ['bau', 'garageEur'], finanz: ['ekAnkauf', 'ekBau', 'zins', 'moAnkauf', 'moBau'], gewinn: ['gewinn'], grundwert: [] };
+const schrittVon = x => x.g <= 4 ? 'flaeche' : x.g === 7 ? 'ertrag' : x.g === 5 ? 'finanz' : x.g === 6 ? (/Eigenkapital Bau|Finanzierung Bau/.test(x.t) ? 'finanz' : 'baukosten') : x.g === 8 ? (/Finanzierung Ankauf/.test(x.t) ? 'finanz' : /Gewinn/.test(x.t) ? 'gewinn' : 'grundwert') : 'grundwert';
+export const wegVon = (r, ui) => r.Vn.find(v => v.id === (ui && ui.v)) || r.Vn.find(v => v.id === r.w.empfehlung) || r.Vn[0] || null;   // gewählte Verwertung, sonst die Empfehlung (R158)
+export function htmlTeile(r, st, ui = {}, hinweise = []) {
+  const kopf = '<div class="qm qd">', hw = hinweise || [];
+  if (!r.ok) return { oben: '', unten: `${kopf}<p class="qm-or">Keine Rechnung: ${esc(r.orange)}</p></div>` };
+  if (r.leer) return { oben: `${kopf}<div class="qd-preis"><div class="qd-pt">Grundwert</div><div class="qd-pz">–</div><div class="qd-pu">${esc(r.leer)}</div><div class="qm-top qd-wege" hidden></div></div></div>`, unten: `${kopf}<p class="qm-gelb"><b>Wird geprüft:</b> ${r.gelb.map(esc).join(' · ')}</p></div>` };
+  const best = r.Vn.find(v => v.id === r.w.empfehlung), V = wegVon(r, ui), wert = v => typeof v === 'number' ? (Number.isInteger(v) ? e0(v) : d2(v)) : esc(v), offen = ui.offen || new Set();
+  const gw = v => v.fehl ? '0 €' : pkt(v.grundwert) + ' €', traegtNicht = v => (v.id === 'a' ? 'Der Verkaufserlös' : 'Die Miete') + ' trägt den Grundpreis hier nicht';
+  const unter = v => [v.fehl ? traegtNicht(v) : v.ohneGewinn ? 'ohne Bauträgergewinn' : r.w.bauplatz > 0 ? 'rund ' + pkt(v.grundwert / r.w.bauplatz) + ' € je m² Grund' : '', r.w.unsicher ? 'unsicher – Plan prüfen' : ''].filter(Boolean).join(' · ');
+  const preis = V ? `<div class="qd-preis"><div class="qd-pt">${esc((WEG[V.id] || [0, V.name])[1])}</div><div class="qd-pz">${gw(V)}</div><div class="qd-pu">${V === best ? '<span class="qd-pm">Empfohlen · </span>' : ''}${esc(unter(V))}</div>
+<div class="qm-top qd-wege" role="group" aria-label="Verwertung wählen">${r.Vn.map(v => `<button type="button" class="qd-weg${v === V ? ' an' : ''}" data-v="${v.id}" data-n="${esc(v.name)}" aria-pressed="${v === V}"><span class="qd-wl"><span class="qd-lang">${esc((WEG[v.id] || [v.name])[0])}</span><span class="qd-kurz">${esc((WEG[v.id] || [0, 0, v.name])[2])}</span></span><b>${gw(v)}</b><i>${v === best ? 'Empfohlen' : ''}</i></button>`).join('')}</div></div>`
+    : '<div class="qd-preis"><div class="qd-pt">Grundwert</div><div class="qd-pz">Preis fehlt</div><div class="qm-top qd-wege" hidden></div></div>';
+  const rotH = hw.filter(h => /class="rot"/.test(h)), restH = hw.filter(h => !/class="rot"/.test(h));
+  const oben = `${kopf}${preis}
+${r.w.unsicher ? `<p class="qm-gelb qd-hin"><b>Unsicher – Plan prüfen:</b> gelesen, nicht bestätigt (${r.w.unsicher.map(esc).join(' · ')}). Der Grundwert ist ein Richtwert, keine Tatsache.</p>` : ''}
+${r.rot && r.rot.length ? `<p class="qm-rot qm-rotbox qd-hin"><b>Prüfen:</b> ${r.rot.map(esc).join(' · ')}</p>` : ''}
+${rotH.length ? `<p class="qm-rotbox qd-hin">${rotH.join(' · ')}</p>` : ''}
+${r.w.planMehr ? `<p class="qm-emp qd-hin"><b>Hinweis:</b> ${esc(r.Z.find(x => x.regel === 'R207').t)}</p>` : ''}
+${r.w.einlage ? `<p class="qm-emp qd-hin"><b>Hinweis:</b> ${esc(r.Z.find(x => x.regel === 'R197').t)} (${wert(r.Z.find(x => x.regel === 'R197').v)} m²)</p>` : ''}</div>`;
+  const LBL = { ekAnkauf: ['Eigenkapital Ankauf', '%', d2(st.ekAnkauf * 100)], ekBau: ['Eigenkapital Bau', '%', d2(st.ekBau * 100)], zins: ['Zins', '%', d2(st.zins * 100)], moAnkauf: ['Laufzeit Ankauf', 'Monate', st.moAnkauf], moBau: ['Laufzeit Bau', 'Monate', st.moBau], gewinn: ['Gewinn (leer = Staffel)', '%', st.gewinn == null ? '' : d2(st.gewinn * 100)], bau: ['Baukosten', '€/m²', st.bau], garageEur: ['Garage', '€/m²', st.garageEur], preisVerkauf: ['Verkaufspreis', '€/m²', st.preisVerkauf == null ? '' : st.preisVerkauf], preisMiete: ['Miete', '€/m²', st.preisMiete == null ? '' : d2(st.preisMiete)], rendite: ['Investor-Rendite', '%', d2(st.rendite * 100)], weg: ['Ø Wohnung', 'm²', st.weg] };
+  const ein = k => `<label>${LBL[k][0]} <input data-k="${k}" value="${LBL[k][2]}" inputmode="decimal"> ${LBL[k][1]}</label>`;
+  const meine = x => { const m = /^([abc])\) [^:]+: /.exec(x.t); return !m || !V || m[1] === V.id; }, kurz = t => t.replace(/^[abc]\) [^:]+: /, '');
+  const zeile = x => `<tr class="${x.amp ? 'qm-' + x.amp : ''}"><td>${esc(kurz(x.t))}</td><td>${wert(x.v)}</td><td class="qm-r">${esc(x.regel)}</td></tr>`;
+  const skizzen = ui.ohneSkizze ? '' : r.Rg.filter(x => !x.name.startsWith('Eck')).map(x => `<p class="qm-skt">Skizze Gebäudehöhe · ${esc(x.name)}</p>` + schnitt(r, x)).join('');
+  const WERT = V ? { flaeche: pkt(r.w.wnf) + ' m²', ertrag: mio(V.ertrag), baukosten: mio(V.K.bk), finanz: mio(V.f1 + V.f2), gewinn: V.ohneGewinn ? 'ohne' : pz(V.g) + ' %', grundwert: gw(V) } : {};
+  const SATZ = V ? { flaeche: `${pkt(r.w.wnf)} m² Verkaufsfläche (Wohnnutzfläche) · ${r.w.we} Wohnungen · ${r.w.stpl} Stellplätze${r.w.abloese ? ' (' + r.w.abloese + ' abgelöst)' : ''}.`, ertrag: `${esc(V.name)}: ${esc(V.ertragTxt || '')}.`, baukosten: `Wohnen ${pkt(st.bau)} €/m² · Garage ${pkt(st.garageEur)} €/m² · Baukosten ${pkt(V.K.bk)} €, mit Nebenkosten ${pkt(V.K.en)} € (Errichtung).`,
+    finanz: `Kreditkosten Ankauf ${pkt(V.f1)} € + Bau ${pkt(V.f2)} € · Eigenkapital ${d2(st.ekAnkauf * 100)} % Ankauf und ${d2(st.ekBau * 100)} % Bau · Zins ${d2(st.zins * 100)} %.`, gewinn: V.ohneGewinn ? 'Selbst vermieten: ohne Bauträgergewinn' + (V.halten && V.halten.ekRendite != null ? ' · Rendite auf Eigenkapital ' + pz(V.halten.ekRendite) + ' % – nicht direkt vergleichbar.' : '.') : `Bauträgergewinn ${pz(V.g)} % auf die Gesamtinvestition = ${pkt(V.gewinn)} €.`,
+    grundwert: `Ertrag minus alle Kosten minus Gewinn = was das Grundstück wert ist. Gesamtinvestition (GIK) ${V.fehl ? 'bei Grundwert 0 ' : ''}${pkt(V.gik)} €${V.fehl ? ' · Fehlbetrag ' + pkt(V.fehl) + ' €' : ''}.` } : {};
+  const reihe = (id, titel, wertT, innen, auf) => `<div class="qd-s${auf ? ' auf' : ''}" data-s="${id}"><button type="button" class="qd-sk" aria-expanded="${!!auf}"><span class="qd-st">${titel}</span><span class="qd-sw">${wertT}</span><span class="qd-sz" aria-hidden="true">${auf ? '−' : '+'}</span></button><div class="qd-sd"${auf ? '' : ' hidden'}>${innen}</div></div>`;
+  const schritt = ([id, titel]) => { const L = r.Z.filter(x => schrittVon(x) === id && meine(x)), G = [...new Set(L.map(x => x.g))].sort((a, b) => a - b);
+    return reihe(id, titel, WERT[id] || '', `<p class="qd-satz">${SATZ[id] || ''}</p>${EIN[id].length ? `<div class="qm-ein">${EIN[id].map(ein).join('')}</div>` : ''}${G.map(g => `<h4>${g} ${TITEL[g]}</h4><table>${L.filter(x => x.g === g).map(zeile).join('')}</table>${g === 3 ? skizzen : ''}`).join('')}`, offen.has(id)); };
+  const best9 = r.w.bestimmungen && r.w.bestimmungen.length ? reihe('bestimmungen', `Allgemeine Bestimmungen des Plandokuments${r.w.pdNr ? ' ' + esc(r.w.pdNr) : ''}`, r.w.bestimmungen.length + ' Punkte', `<p class="qd-satz">Textteil des Plandokuments: gilt je Teil, soweit er zutrifft.</p><table>${r.w.bestimmungen.map(x => `<tr><td><b>${esc(x.nr)}</b> ${esc(x.text)}</td><td>${x.gilt.map(g => (x.gilt.length > 1 ? esc(g.teil) + ': ' : '') + (g.gilt ? 'gilt hier' : 'gilt hier nicht') + (g.grund ? ' – ' + esc(g.grund) : '')).join('<br>')}</td><td class="qm-r">R206</td></tr>`).join('')}</table>`, offen.has('bestimmungen')) : '';
+  const annN = r.gelb.length + restH.length, ann = annN ? reihe('annahmen', 'Annahmen und offene Punkte', String(annN), `${r.gelb.length ? `<p class="qm-gelb"><b>Wird geprüft / Annahmen:</b> ${r.gelb.map(esc).join(' · ')}</p>` : ''}${restH.length ? `<p class="qm-gelb"><b>Vorläufig:</b> ${restH.join(' · ')}</p>` : ''}`, offen.has('annahmen')) : '';
+  const unten = `${kopf}<div class="qd-schritte">${SCHRITT.map(schritt).join('')}</div>${best9 || ann ? `<div class="qd-schritte qd-neben">${best9}${ann}</div>` : ''}
+<p class="qm-q">Richtwert nach Residualwertverfahren · Bauordnung für Wien · keine Rechts- oder Anlageberatung. Preise: EHL Wohnungsmarktbericht 2025 (Bezirk), Stellplatz-Miete: Median aus Angebotsmieten. Gesetzeswerte: Gesetzbuch, Stand ${esc(st.gbStand || '')}.</p></div>`;
+  return { oben, unten };
 }
+export function html(r, st, ui, hinweise) { const t = htmlTeile(r, st, ui, hinweise); return t.oben + t.unten; }
 /* Skizze Gebäudehöhe aus den Rechnerwerten (Schnitt quer zur Straße, Straße links): Geschoße R112, DG R182, Umriss 45° ab GH (R113/GB-11) */
 export function schnitt(r, reg) {   // R196: je Flügel/Baukörper; ohne Angabe der erste Straßenflügel
   const g = reg || (r.Rg && (r.Rg.find(x => !x.f.hof) || r.Rg[0])); if (!r.ok || !g) return '';
@@ -459,14 +487,20 @@ export function schnitt(r, reg) {   // R196: je Flügel/Baukörper; ohne Angabe 
 export function zeige(box, E, hinweise, D, opt = {}) {
   const st = { ekAnkauf: STD.ekAnkauf, ekBau: STD.ekBau, zins: STD.zins, moAnkauf: STD.moAnkauf, moBau: STD.moBau, gewinn: null, bau: STD.bau, garageEur: STD.garageEur, preisVerkauf: null, preisMiete: null, rendite: STD.rendite, weg: E.weg || STD.weg, gbStand: D && D.gb ? D.gb.stand : '' };
   const PCT = ['ekAnkauf', 'ekBau', 'zins', 'gewinn', 'rendite'];
-  function render() {
-    let r; try { r = rechne({ ...E, weg: st.weg }, D, { zins: st.zins, ekAnkauf: st.ekAnkauf, ekBau: st.ekBau, moAnkauf: st.moAnkauf, moBau: st.moBau, gewinn: st.gewinn, rendite: st.rendite, preisVerkauf: st.preisVerkauf, preisMiete: st.preisMiete, P: { bau: st.bau, garageEur: st.garageEur } }); }
-    catch (e) { box.innerHTML = '<div class="qm"><p class="qm-rot">Rechnung nicht möglich: ' + esc(e.message) + '</p></div>'; return; }
-    if (r.ok && st.preisVerkauf == null) { st.preisVerkauf = r.w.preisVerkauf; st.preisMiete = r.w.preisMiete; }
-    if (opt.nach) opt.nach(r);
-    box.innerHTML = html(r, st) + (hinweise && hinweise.length ? '<p class="qm-gelb"><b>Vorläufig:</b> ' + hinweise.join(' · ') + '</p>' : '');
+  const ui = { v: null, offen: new Set(), ohneSkizze: !!opt.ohneSkizze }, oben = opt.oben || null; let r = null;   // R210: gewählte Verwertung + offene Zeilen bleiben über jede Neuberechnung
+  const fehler = t => { if (oben) oben.textContent = ''; box.innerHTML = '<div class="qm"><p class="qm-rot">Rechnung nicht möglich: ' + esc(t) + '</p></div>'; };
+  function zeichne() { const t = htmlTeile(r, st, ui, hinweise); if (oben) { oben.innerHTML = t.oben; box.innerHTML = t.unten; } else box.innerHTML = t.oben + t.unten;
+    const wo = oben ? [oben, box] : [box];
+    wo.forEach(w => w.querySelectorAll('.qd-weg').forEach(b => b.addEventListener('click', () => { if (ui.v === b.dataset.v) return; ui.v = b.dataset.v; zeichne(); const n = (oben || box).querySelector('.qd-weg.an'); if (n) n.focus({ preventScroll: true }); })));   // Klick wechselt große Zahl, Untertitel und „So rechnen wir.“
+    box.querySelectorAll('.qd-sk').forEach(b => b.addEventListener('click', () => { const s = b.parentElement, auf = !s.classList.contains('auf'), id = s.dataset.s; s.classList.toggle('auf', auf); b.setAttribute('aria-expanded', auf); s.querySelector('.qd-sd').hidden = !auf; s.querySelector('.qd-sz').textContent = auf ? '−' : '+'; if (auf) ui.offen.add(id); else ui.offen.delete(id); }));
     box.querySelectorAll('[data-k]').forEach(x => x.addEventListener('change', () => { const k = x.dataset.k, v = zahl(x.value); if (v == null && k !== 'gewinn') { x.classList.add('qm-fehler'); return; }
-      st[k] = v == null ? null : PCT.includes(k) ? v / 100 : v; const off = [...box.querySelectorAll('details')].map(d => d.open); render(); box.querySelectorAll('details').forEach((d, i) => { d.open = !!off[i]; }); }));
+      st[k] = v == null ? null : PCT.includes(k) ? v / 100 : v; render(); }));
+    if (opt.nach) opt.nach(r, ui); }
+  function render() {
+    try { r = rechne({ ...E, weg: st.weg }, D, { zins: st.zins, ekAnkauf: st.ekAnkauf, ekBau: st.ekBau, moAnkauf: st.moAnkauf, moBau: st.moBau, gewinn: st.gewinn, rendite: st.rendite, preisVerkauf: st.preisVerkauf, preisMiete: st.preisMiete, P: { bau: st.bau, garageEur: st.garageEur } }); }
+    catch (e) { fehler(e.message); return; }
+    if (r.ok && st.preisVerkauf == null) { st.preisVerkauf = r.w.preisVerkauf; st.preisMiete = r.w.preisMiete; }
+    zeichne();
   }
   render();
 }
