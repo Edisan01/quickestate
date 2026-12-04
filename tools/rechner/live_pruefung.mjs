@@ -17,11 +17,18 @@ async function playwright() {
 const eur = t => { const m = String(t || '').replace(/[^\d-]/g, ''); return m === '' ? null : +m; };
 const pw = await playwright(), chromium = pw.chromium || (pw.default && pw.default.chromium), br = await chromium.launch(), zeilen = []; let rotN = 0;
 // Stadt-Budget (A5): QE_HAR=<datei> spielt aufgenommene Stadt-Antworten ab – nur gegen den lokalen Stand, nie gegen live; ohne Aufnahme fragt die Seite die Stadt wie live
-const hars = basis.startsWith('http://127.0.0.1:') ? String(process.env.QE_HAR || '').split(',').filter(f => f && fs.existsSync(f)) : [], har = hars.length ? hars.map(f => path.basename(f)).join(', ') : null, ctx = await br.newContext(); if (hars.length) await ctx.routeFromHAR(hars[0], { url: /^https:\/\//, notFound: 'abort' }); for (const f of hars.slice(1)) await ctx.routeFromHAR(f, { url: /^https:\/\//, notFound: 'fallback' });   // zuletzt angemeldete Aufnahme wird zuerst gefragt, die erste bricht Unbekanntes ab
+const hars = basis.startsWith('http://127.0.0.1:') ? String(process.env.QE_HAR || '').split(',').filter(f => f && fs.existsSync(f)) : [], har = hars.length ? hars.map(f => path.basename(f)).join(', ') : null, ctx = await br.newContext();
+/* Schnelle Wiedergabe (FIX17B, 04.12.2026): die Aufnahmen werden EINMAL gelesen (URL → Antwort), jeder Abruf ist dann ein Griff in die Tabelle. Vorher ging jeder Abruf durch bis zu 160 MB Aufnahme (routeFromHAR) – sehr langsam.
+   Gleiche Regel wie bisher: gleiche URL (GET) → aufgenommene Antwort, spätere Aufnahme gewinnt, nicht Aufgenommenes wird abgebrochen (keine Stadt-Abfrage). */
+if (hars.length) { const A = new Map(); for (const f of hars) { for (const e of JSON.parse(fs.readFileSync(f, 'utf8')).log.entries) { const q = e.request, r = e.response, c = r.content || {}; if (q.method !== 'GET' || !/^https:\/\//.test(q.url) || !(r.status > 0) || c.text == null) continue;
+      const kopf = { 'access-control-allow-origin': '*' }; for (const h of r.headers || []) if (/^(content-type|access-control-allow-origin)$/i.test(h.name)) kopf[h.name.toLowerCase()] = h.value; A.set(q.url, { status: r.status, headers: kopf, text: c.text, b64: c.encoding === 'base64' }); } }
+  await ctx.route(/^https:\/\//, route => { const q = route.request(), a = q.method() === 'GET' ? A.get(q.url()) : null; return a ? route.fulfill({ status: a.status, headers: a.headers, body: a.b64 ? Buffer.from(a.text, 'base64') : a.text }) : route.abort(); }); }
+/* Hartes Zeitlimit je Adresse (FIX17B): hängt eine Seite, beendet sich das Skript samt Browser – nichts läuft weiter. */
+const LIMIT_S = 60; let wache = null; const wacheStellen = adr => { clearTimeout(wache); wache = setTimeout(() => { console.log('ZEITLIMIT ' + LIMIT_S + ' s bei „' + adr + '“ – abgebrochen, Browser beendet'); try { br.process() && br.process().kill('SIGKILL'); } catch (e) {} process.exit(3); }, LIMIT_S * 1000); };
 const nur = String(process.env.QE_NUR || '').split(',').map(x => x.trim()).filter(x => ADR.test(x)); if (nur.length) L.adressen = L.adressen.filter(a => nur.includes(a.adresse));   // QE_NUR="Adresse 1,Adresse 2": nur diese Adressen der Liste
 for (const A of L.adressen) {
   if (!ADR.test(A.adresse)) { zeilen.push({ A, rot: ['Adresse ungültig'] }); rotN++; continue; }
-  const pg = await ctx.newPage(), fehler = [], abruf = [];
+  wacheStellen(A.adresse); const pg = await ctx.newPage(), fehler = [], abruf = [];
   pg.on('console', m => { if (m.type() === 'error') fehler.push(m.text().slice(0, 120)); });
   pg.on('pageerror', e => fehler.push(String(e).slice(0, 120)));
   pg.on('requestfailed', r => abruf.push(r.url().slice(0, 100)));
@@ -30,14 +37,14 @@ for (const A of L.adressen) {
     for (const f of pg.frames()) { if (!f.url().startsWith(basis)) continue;
       const x = await f.evaluate(() => { const t = e => (e ? e.textContent : '').replace(/\s+/g, ' ').trim(), q = s => [...document.querySelectorAll(s)];
         return { werte: q('.qm-top > div, .qm-top > button').map(d => ({ name: d.dataset.n || t(d.querySelector('span')), wert: t(d.querySelector('b')) })),   // ab v438 (R210): Verwertungen sind Knöpfe mit data-n; bis v437 Kästen
-          hinweise: [...q('.qm-rotbox').map(e => 'ROT ' + t(e)), ...q('p.qm-gelb').filter(e => /^Unsicher/.test(t(e))).map(() => 'gelb: Unsicher – Plan prüfen (R201)'), ...q('.qm-emp').filter(e => /^Hinweis:/.test(t(e))).map(t), ...q('.qm-or').map(t), ...q('#resFakten .qe-flh .g-ct').map(e => 'Kopf gelb: ' + t(e)), ...q('.qm-gelb').map(e => /ohne Kursbeispiel/.test(t(e)) ? 'gelb: ohne Kursbeispiel – nach Gesetz' : '').filter(Boolean)],
+          hinweise: [...q('.qm-rotbox').map(e => 'ROT ' + t(e)), ...q('.qm-rothin').map(e => 'Warnung: ' + t(e)),   /* qm-rotbox = Rechnung meldet „Prüfen“ (zählt als ROT); qm-rothin = roter Vorläufig-Hinweis der Seite (z. B. BB nicht geprüft), ab v438 oben statt in der gelben Zeile */ ...q('p.qm-gelb').filter(e => /^Unsicher/.test(t(e))).map(() => 'gelb: Unsicher – Plan prüfen (R201)'), ...q('.qm-emp').filter(e => /^Hinweis:/.test(t(e))).map(t), ...q('.qm-or').map(t), ...q('#resFakten .qe-flh .g-ct').map(e => 'Kopf gelb: ' + t(e)), ...q('.qm-gelb').map(e => /ohne Kursbeispiel/.test(t(e)) ? 'gelb: ohne Kursbeispiel – nach Gesetz' : '').filter(Boolean)],
           kopf: (document.querySelector('#resFakten .k-grund') || { dataset: {} }).dataset.kopf || t(document.querySelector('#resFakten .g-card .g-ct')), quelle: (document.getElementById('resMaske') || { dataset: {} }).dataset.quelle || null, felder: (document.getElementById('resMaske') || { dataset: {} }).dataset.felder || null, plan: (document.getElementById('resMaske') || { dataset: {} }).dataset.plan || null,
           version: (q('script[src*="start.js"]')[0] || { getAttribute: () => null }).getAttribute('src') }; }).catch(() => null);
       if (!x) continue; if (x.werte.length) o.werte = x.werte; x.hinweise.forEach(h => { if (!o.hinweise.includes(h)) o.hinweise.push(h); }); o.kopf = o.kopf || x.kopf || null; o.quelle = o.quelle || x.quelle; if (x.felder && !o.felder) { try { o.felder = JSON.parse(x.felder); } catch (e) { o.felder = null; } } if (x.plan && !o.plan) { try { o.plan = JSON.parse(x.plan); } catch (e) { o.plan = null; } } o.version = o.version || x.version; }
     return o; };
   let o = { werte: [] };
   try { await pg.goto(basis + '/?adresse=' + encodeURIComponent(A.adresse), { waitUntil: 'load', timeout: 60000 });
-    for (let i = 0; i < 45 && !(o.werte.length || (o.hinweise || []).some(h => /^Keine Rechnung/.test(h))); i++) { await pg.waitForTimeout(2000); o = await lies(); }
+    for (let i = 0; i < 20 && !(o.werte.length || (o.hinweise || []).some(h => /^Keine Rechnung/.test(h))); i++) { await pg.waitForTimeout(2000); o = await lies(); }
     await pg.waitForTimeout(2000); o = await lies(); } catch (e) { fehler.push('Aufruf: ' + String(e).slice(0, 100)); }
   await pg.close();
   const ist = ['Endkunden', 'Investor', 'Halten'].map(n => { const w = (o.werte || []).find(v => v.name.includes(n)); return w ? eur(w.wert) : null; }), rot = [];
@@ -57,9 +64,9 @@ for (const A of L.adressen) {
   if (A.anzeige) { const Z = o.plan || []; feld = feld || []; for (const w of A.anzeige) { const tr = /^Trakt/.test(w.teil), kand = Z.filter(z => (z.rolle === 'Trakt') === tr), passt = z => z.wert.startsWith(w.plantext) || z.wert.replace(/BB\d+/, 'BB').startsWith(w.plantext), wort = (w.teil.match(/^Trakt ([A-ZÄÖÜ][\p{L}-]+)/u) || [])[1], t = (wort && kand.find(z => passt(z) && z.titel.includes(wort))) || kand.find(passt), f = [];   // bei Ecken die Zeile der genannten Front
       if (!Z.length) f.push('Kopf zeigt keinen Planinhalt' + (o.quelle === 'raster' ? ' (Raster-Weg, Plandokument nicht gelesen' + (o.felder && o.felder.widmungTrakt ? '; Stadt: ' + o.felder.widmungTrakt.wert : '') + ')' : '')); else if (!t) f.push('Plantext fehlt'); else { if (w.trakttiefe_m != null && !(t.tiefe || []).some(x => x.m === w.trakttiefe_m)) f.push('Trakttiefe ' + w.trakttiefe_m.toFixed(2) + ' fehlt'); if (w.hoehe_m != null && !t.wert.includes(String(w.hoehe_m).replace('.', ',') + ' m')) f.push('Höhe fehlt'); if (w.prozent != null && !t.wert.includes(w.prozent + ' %')) f.push('% fehlt'); if (w.bauweise && !new RegExp(' ' + w.bauweise + '( |$)').test(t.wert)) f.push('Bauweise fehlt'); }
       feld.push([w.teil, w.plantext + (w.trakttiefe_m != null ? ' · Tiefe ' + w.trakttiefe_m.toFixed(2) : ''), t ? t.wert + (t.zusatz ? ' · ' + t.zusatz : '') : kand.map(z => z.wert).join(' / ') || '–', f.length ? 'rot' : t.status === 'gruen' ? 'grün' : 'gelb', f.length ? f.join('; ') : t.status === 'gruen' ? 'vollständig, laut Plandokument (amtlich, R203)' + (t.gemessen ? ' – Trakttiefe gemessen' : '') : 'vollständig, nicht bestätigt']); } }
-  if (rot.length) rotN++; zeilen.push({ A, o, ist, rot, fehler, abruf, feld }); await new Promise(r => setTimeout(r, 1000));
+  if (rot.length) rotN++; zeilen.push({ A, o, ist, rot, fehler, abruf, feld }); if (!hars.length) await new Promise(r => setTimeout(r, 1000));   // höflich warten nur, wenn wirklich die Stadt gefragt wird
 }
-await ctx.close(); await br.close();
+clearTimeout(wache); await ctx.close(); await br.close();
 const z = v => v == null ? '–' : v.toLocaleString('de-AT'), kurz = t => t.length > 110 ? t.slice(0, 107) + '…' : t, ver = [...new Set(zeilen.map(x => x.o && x.o.version).filter(Boolean))].join(', ');
 const jetzt = new Date(), zeit = jetzt.toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }), ziel = basis.startsWith('https://') ? 'live' : 'lokal', aus = [];
 aus.push('Live-Prüfung ' + basis + ' · ' + (ver || 'Version nicht gelesen') + ' · Soll-Stand ' + L.stand + ' · ' + jetzt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC', '');

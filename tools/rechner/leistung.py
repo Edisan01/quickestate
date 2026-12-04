@@ -4,7 +4,7 @@ Je Adresse: Zeit bis Ergebnis, lange Aufgaben (> 50 ms) mit der Funktion, die da
 Ablauf „bedienen“: Fenster groß/klein (Vollbild an/aus) 3×, danach neue Adresse über das Formular, 5× Adresse wechseln, „Andere Adresse“, Zurück-Taste – nach jedem Schritt Probe, ob die Seite reagiert.
 Aufruf: python3 tools/rechner/leistung.py <basis> <ausgabe.json> [--har datei[,datei]] [--nur "A,B"] [--ohne-bedienen]
 basis = https://quickestate.at oder http://127.0.0.1:<port>. Adressen aus tools/rechner/live_adressen.json. Aufnahme (HAR) nur gegen lokal."""
-import json, os, re, sys, time, urllib.parse
+import base64, json, os, re, signal, sys, time, urllib.parse
 from playwright.sync_api import sync_playwright
 
 basis, ausgabe = sys.argv[1].rstrip('/'), sys.argv[2]
@@ -17,6 +17,34 @@ nur = [x.strip() for x in arg('--nur').split(',') if ADR.match(x.strip())]
 if nur: adressen = [a for a in adressen if a in nur]
 hars = [f for f in arg('--har').split(',') if f and os.path.exists(f)] if basis.startswith('http://127.0.0.1') else []
 EIGEN = urllib.parse.urlsplit(basis).netloc
+
+# Hartes Zeitlimit je Schritt (FIX17B, 04.12.2026): hängt eine Seite, beendet sich das Skript samt Browser – nichts läuft weiter.
+LIMIT_S = 60
+os.setpgrp()
+def _zeitlimit(*_):
+    print('ZEITLIMIT %d s – abgebrochen, Browser beendet' % LIMIT_S, flush=True)
+    try: os.killpg(os.getpgrp(), signal.SIGTERM)
+    except Exception: pass
+    os._exit(3)
+signal.signal(signal.SIGALRM, _zeitlimit)
+wache = lambda: signal.alarm(LIMIT_S)
+
+
+def wiedergabe(ctx, dateien):
+    """Schnelle Wiedergabe: Aufnahmen einmal lesen (URL → Antwort), dann je Abruf ein Griff in die Tabelle (vorher ging jeder Abruf durch bis zu 160 MB Aufnahme).
+    Gleiche URL (GET) → aufgenommene Antwort, spätere Aufnahme gewinnt, nicht Aufgenommenes wird abgebrochen (keine Stadt-Abfrage)."""
+    A = {}
+    for f in dateien:
+        for e in json.load(open(f, encoding='utf-8'))['log']['entries']:
+            q, r = e['request'], e['response']; c = r.get('content', {})
+            if q['method'] != 'GET' or not q['url'].startswith('https://') or r.get('status', 0) <= 0 or c.get('text') is None: continue
+            kopf = {h['name'].lower(): h['value'] for h in r.get('headers', []) if h['name'].lower() in ('content-type', 'access-control-allow-origin')}; kopf.setdefault('access-control-allow-origin', '*')
+            A[q['url']] = (r['status'], kopf, base64.b64decode(c['text']) if c.get('encoding') == 'base64' else c['text'].encode('utf-8'))
+    def h(route):
+        a = A.get(route.request.url) if route.request.method == 'GET' else None
+        if a is None: route.abort()
+        else: route.fulfill(status=a[0], headers=a[1], body=a[2])
+    ctx.route(re.compile(r'^https://'), h)
 
 INIT = """window.__lt = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lt.push({ s: e.startTime, d: e.duration }); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}"""
 FERTIG = """() => { const m = document.getElementById('resMaske'), b = document.querySelector('#resBsp iframe'), bs = document.getElementById('resBsp'); let f = false;
@@ -62,7 +90,7 @@ def lebt(pg):
     return {'ok': True, 'ms': round((time.time() - t) * 1000)}
 
 
-def warte_ergebnis(pg, grenze=90):
+def warte_ergebnis(pg, grenze=40):
     t = time.time()
     while time.time() - t < grenze:
         try:
@@ -75,11 +103,9 @@ def warte_ergebnis(pg, grenze=90):
 aus = {'basis': basis, 'zeit': time.strftime('%Y-%m-%d %H:%M'), 'aufnahme': [os.path.basename(h) for h in hars], 'adressen': [], 'bedienen': []}
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 1280, 'height': 800})
-    if hars:
-        ctx.route_from_har(hars[0], url=re.compile(r'^https://'), not_found='abort')
-        for h in hars[1:]: ctx.route_from_har(h, url=re.compile(r'^https://'), not_found='fallback')
+    if hars: wiedergabe(ctx, hars)
     for a in adressen:
-        pg, log = seite(ctx); cdp = ctx.new_cdp_session(pg); cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 500}); cdp.send('Profiler.start')
+        wache(); pg, log = seite(ctx); cdp = ctx.new_cdp_session(pg); cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 500}); cdp.send('Profiler.start')
         t0 = time.time(); pg.goto(basis + '/?adresse=' + urllib.parse.quote(a), wait_until='domcontentloaded'); erg = warte_ergebnis(pg); t_erg = round((time.time() - t0) * 1000) if erg is not None else None
         pg.wait_for_timeout(1500); prof = cdp.send('Profiler.stop')['profile']
         nav_us = pg.evaluate('() => performance.timeOrigin') * 1000; lt = pg.evaluate('() => window.__lt || []')
@@ -95,7 +121,7 @@ with sync_playwright() as p:
         pg.close(); json.dump(aus, open(ausgabe, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         if not hars: time.sleep(1)
     if '--ohne-bedienen' not in sys.argv and len(adressen) >= 2:
-        pg, log = seite(ctx); cdp = ctx.new_cdp_session(pg); schritt = lambda name, extra=None: (aus['bedienen'].append({'schritt': name, **lebt(pg), 'lange_ms': max([round(x['d']) for x in pg.evaluate('() => { const l = window.__lt || []; window.__lt = []; return l; }')] or [0]), 'fehler': log['fehler'][:], **(extra or {})}), log['fehler'].clear(), print('  bedienen:', json.dumps(aus['bedienen'][-1], ensure_ascii=False)[:230], flush=True))
+        wache(); pg, log = seite(ctx); cdp = ctx.new_cdp_session(pg); schritt = lambda name, extra=None: (wache(), aus['bedienen'].append({'schritt': name, **lebt(pg), 'lange_ms': max([round(x['d']) for x in pg.evaluate('() => { const l = window.__lt || []; window.__lt = []; return l; }')] or [0]), 'fehler': log['fehler'][:], **(extra or {})}), log['fehler'].clear(), print('  bedienen:', json.dumps(aus['bedienen'][-1], ensure_ascii=False)[:230], flush=True))
         pg.goto(basis + '/?adresse=' + urllib.parse.quote(adressen[0]), wait_until='domcontentloaded'); schritt('Start ' + adressen[0], {'ergebnis_ms': warte_ergebnis(pg)})
         for i in range(3):
             pg.set_viewport_size({'width': 2560, 'height': 1440}); pg.wait_for_timeout(700); schritt('Vollbild an %d' % (i + 1), {'karte_passt': pg.evaluate("() => { const m = document.getElementById('resMap'), v = (document.getElementById('resOv').getAttribute('viewBox') || '').split(' ')[2]; return !m.clientWidth || Math.abs(m.clientWidth - (+v)) <= 2; }")})
@@ -106,7 +132,7 @@ with sync_playwright() as p:
                 if not pg.evaluate("() => document.getElementById('gateRes').hidden"): pg.click('#resBack', timeout=5000); pg.wait_for_timeout(200)   # Nutzer-Weg: „Andere Adresse“ → tippen → „Prüfen“
                 pg.fill('#gateAddr', a, timeout=5000); pg.wait_for_timeout(150); t = time.time(); pg.click('#gateForm .g-b', timeout=5000)
                 ok = None
-                while time.time() - t < 60:
+                while time.time() - t < 40:
                     ra = pg.evaluate("() => (document.getElementById('resAddr') || {}).textContent || ''")
                     if a.split(',')[0].lower() in ra.lower() and not pg.evaluate("() => document.getElementById('gateRes').hidden") and pg.evaluate(FERTIG): ok = round((time.time() - t) * 1000); break
                     pg.wait_for_timeout(100)
@@ -119,7 +145,7 @@ with sync_playwright() as p:
         try: pg.go_back(timeout=8000, wait_until='domcontentloaded'); pg.wait_for_timeout(1500); schritt('Zurück-Taste', {'url': pg.url[:90], 'heap_mb': round(cdp.send('Runtime.getHeapUsage')['usedSize'] / 1e6, 1) if pg.url.startswith('http') else None})
         except Exception as e: schritt('Zurück-Taste', {'ausnahme': str(e)[:160]})
         pg.close()
-    ctx.close(); b.close()
+    signal.alarm(0); ctx.close(); b.close()
 json.dump(aus, open(ausgabe, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 E = [z['ergebnis_ms'] for z in aus['adressen'] if z['ergebnis_ms'] is not None]
 print('Adressen %d · Ergebnis max %s ms · längste Aufgabe %d ms · über 500 ms: %d Adressen · über 200 ms: %d Aufgaben · Konsole-Fehler %d' % (len(aus['adressen']), max(E or [0]), max([z['laengste_ms'] for z in aus['adressen']] or [0]), sum(1 for z in aus['adressen'] if z['laengste_ms'] > 500), sum(1 for z in aus['adressen'] for x in z['lange_aufgaben'] if x['dauer_ms'] > 200), sum(len(z['fehler']) for z in aus['adressen'])))

@@ -1166,7 +1166,7 @@ function start() {
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1; preisInfo('…', 'Grundwert wird gerechnet …');
     const keine = h => { box.innerHTML = h; preisInfo('–', 'Keine Rechnung für dieses Grundstück – der Grund steht unten.'); nachRechnung(g, null); };   // R210: Preisblock und Kacheln sagen es auch, wenn nicht gerechnet wird   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; preisInfo('…', 'Stadt-Daten werden geladen …'); return; }
-    const vekP = Promise.all([import('./maske.js?v=21'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=22'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(() => null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
@@ -1184,8 +1184,11 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=21').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
-    lauf.then(([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=22').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    lauf.then(async ([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
+      /* „€ je m² Grund“ (Eduard 04.12.2026): geteilt wird durch die Grundstücksfläche laut Grundbuch (BEV-Grundstücksverzeichnis) aller Grundstücke des gerechneten Bauplatzes – nie durch die Planfläche. Fehlt eine Fläche → keine Zahl (A1). */
+      let grundFl = null; if (VE) { const FL = await mitTimeout(flAmt((g.teile || [g])[0].kg), 3000, {}), F = VE.e.gnr.map(n => FL && FL[n]); if (M.sel !== g || lauf_nr !== box._nr) return; grundFl = F.length && F.every(v => v > 0) ? F.reduce((a, v) => a + v, 0) : null; }
+      else grundFl = g.amtl === false ? null : g.fl; box.dataset.grundfl = grundFl == null ? '' : String(grundFl);
       if (MD.fehler) { keine('<p class="g-cx qm-rot">Rechnung nicht möglich: Gesetzbuch / Marktdaten nicht geladen.</p>'); return; }   // Teil 1: Datei fehlt/kaputt → rot
       const rast = { sb: R && R.strasse && R.strasse.breite || null, tiefe: R && R.tiefe && R.tiefe.tiefe || null, front: R && R.front && R.front.laenge || null }; box.dataset.raster = JSON.stringify(rast);
       if (VE) { document.querySelectorAll('#gateRes .k-beb').forEach(x => x.remove());   // R194: bei Vektor-Treffer entfällt die Karte „bebaubar höchstens“ des Raster-Lesers
@@ -1194,7 +1197,7 @@ function start() {
         if (VE.einlage) kopfEinlage(g, VE);   // R197
         kopfFlaeche(g, VE);   // R193
         { const pzl = kopfPlan(VE, Mk, MD.D, EV, BB); if (pzl) box.dataset.plan = JSON.stringify(pzl.map(({ ring, ...z }) => z)); }   // R202 / R203 / R204
-        box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV }; bspSend(); Mk.zeige(box, EV, HV, MD.D, { oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'vektor') }); requestAnimationFrame(ueberlauf); return; }
+        box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV, qeGF: grundFl }; bspSend(); Mk.zeige(box, EV, HV, MD.D, { grundFl, oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'vektor') }); requestAnimationFrame(ueberlauf); return; }
       box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
@@ -1221,7 +1224,7 @@ function start() {
         if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
       if (!front) { keine('<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'); return; }
-      const EIN = Mk.hofAusStadt(Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), hofEigen); g._bspE = { qeE: EIN, qeH2: H }; bspSend(); Mk.zeige(box, EIN, H, MD.D, { oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'raster') });
+      const EIN = Mk.hofAusStadt(Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), hofEigen); g._bspE = { qeE: EIN, qeH2: H, qeGF: grundFl }; bspSend(); Mk.zeige(box, EIN, H, MD.D, { grundFl, oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'raster') });
       requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch(mitV('kataster/kg.json')).then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gateFix && gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite; FIX16: nur im festen Fenster – im losen Fenster dreht das Rad die Seite weiter
