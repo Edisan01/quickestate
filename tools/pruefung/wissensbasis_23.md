@@ -263,3 +263,10 @@ Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120, 234
 Noch nicht automatisch: Pipeline R211/R212 existiert noch nicht als Code; Seite und Datei färben 34 Teile verschieden.
 Soll der Seitenprüfung 13.12. 21:31 (Eduard): Alliiertenstraße 12, Darwingasse 17, Darwingasse 35 (R213/R214), Lessinggasse 14 (R217) neu, Herkunft je Wert in `soll_herkunft`; Seitenprüfung lokal 22 von 22 grün, Konsole 0.
 R217 Nachtrag 13.12. 21:57: Zusatz „kleinste stimmige Zahl“ von Eduard bestätigt; Zeile „Erschließung: n Stiegenhäuser“ erscheint immer bei mehr als einem Stiegenhaus (69 von 69, vorher fehlte sie bei 8 Pendel-Fällen), kein Wert geändert. Offen: Wohnungszahl kippt an der Rundung Ø 80 m² (Darwingasse 17). Kurs 120/120, 234/234, Seitenprüfung 22/22.
+
+## Eine Ampel je Teil, nur aus der Datei (13.12.2026 22:08, lokal eingecheckt, kein Push) – R218, R219
+Befund: Die Seite färbte je Teil selbst (grün, sobald Plantext da; „gemessen“ als gelbe Zeile), die Paket-Datei trug eine andere Ampel – 34 Teile verschieden.
+Entscheidung (Eduard 13.12. 21:36): Ampel entsteht nur bei der Paket-Erzeugung; Seite, Karte, 3D lesen sie. Vektor = amtlich → grün auch für Straßengrund, G geerbt, Widmung ohne Bauklasse, Trakttiefe Planzahl ↔ Koordinaten (R218) und Trakttiefe aus der Vektor-Linie gemessen (R219) – jeweils mit Hinweis-Text.
+Wirkung PD 8166: gelb 81 → 0 Teile, grün 544 (138 399 m²); Datei ↔ Seite ↔ Karte 0 Unterschiede; kein Rechenwert geändert. Pakete vor R219 werden verweigert (M36). Seite lokal v441.
+Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120, 234/234, Seitenprüfung 22/22.
+Noch nicht automatisch: Raster-Weg bleibt gelb (R201); Soll-Version der Seitenprüfung (438) von Hand.

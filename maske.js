@@ -414,8 +414,8 @@ export function hofAusStadt(E, teile) {
    Gerechnet wird mit der Planfläche; die Grundbuchfläche ist nur Hinweis (über 2 % Abweichung gelb, in rechne()). */
 export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
 export const ZONE_OHNE_ZEIGEN = 0.05;   // R134 (FIX13, Aufsicht 30.11. 13:55): gelbe Zeile „x % der Fläche ohne Zonen-Layer“ erst ab 5 % – nur Anzeige, zählt nie in den Mittelwert (M35)
-/* M36 (Eduard 13.12.2026 20:58): eine Wahrheit je Datei. Ein Vektor-Paket ohne `regelstand` oder mit Stand unter R203 (Ampel vor „Vektor-Plan ist amtlich“) wird NICHT gelesen – Fehlermeldung statt Anzeige. */
-export const PAKET_MIN = 203;   // R203
+/* M36 (Eduard 13.12.2026 20:58): eine Wahrheit je Datei. Ein Vektor-Paket ohne `regelstand` oder mit Stand unter PAKET_MIN (Ampel nach altem Regelstand) wird NICHT gelesen – Fehlermeldung statt Anzeige. */
+export const PAKET_MIN = 219;   // R218/R219 (Eduard 13.12.2026 21:36): die Seite liest die Ampel nur aus der Datei – Pakete vor R219 tragen sie nach altem Stand
 export function paketFehler(d) { const m = /^R(\d+)$/.exec(String((d && d.regelstand) || '')), wer = 'Vektor-Paket' + (d && d.pd ? ' PD ' + d.pd : '');
   return !d || !Array.isArray(d.bauplaetze) ? wer + ' ist nicht lesbar' : !m ? wer + ' ohne Regelstand – veraltete Datei, wird nicht verwendet' : +m[1] < PAKET_MIN ? wer + ' hat Regelstand ' + d.regelstand + ' (vor R' + PAKET_MIN + ') – veraltete Datei, wird nicht verwendet' : null; }
 export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
@@ -431,7 +431,8 @@ export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
   return { ...A[0], einlage: { m2: flaeche, weitere: C.length - 1, weitereM2: C.filter(c => c !== A[0]).reduce((a, c) => a + c.e.m2, 0) } }; }
 /* R202 / R203 / R204 (Eduard 30.11.): Kopf-Zeilen je Teil aus dem Vektor-Eintrag – voller Planinhalt, jeder Teil einzeln; bei Ecken je Front eine Zeile mit vollem Plantext und Trakttiefe.
    R203: Was im Vektor-Plandokument steht, IST der Plan (amtlich) → grün. Stadt-Daten sind nur Kontrolle: Abweichung als Hinweis „Differenz zu Stadt-Daten“, Ampel bleibt grün.
-   Gelb nur, was gemessen ist (Trakttiefe ohne Planzahl) oder fehlt. R204: Höhe in m im Plantext = Höhenbeschränkung (statt Bauklassen-Höchstmaß aus GB-06).
+   R218 (Eduard 13.12.2026 21:36): die Farbe je Teil kommt NUR aus dem Feld `ampel` der Paket-Datei – hier wird nie umgefärbt; fehlt das Feld, gilt gelb. Hinweise der Datei (`hinweis`) bleiben als Text sichtbar.
+   R219: Trakttiefe ohne Planzahl = aus der Planlinie gemessen → Hinweis, kein Gelb. R204: Höhe in m im Plantext = Höhenbeschränkung (statt Bauklassen-Höchstmaß aus GB-06).
    opt.bkMax = Höchstmaße je Bauklasse (GB-06), opt.hoehen = Flügel der Rechnung ({ name, gh, grund, hof }) für die Höhe im Kopf. */
 const PLAN_WORT = { W: 'Wohngebiet', GB: 'Gemischtes Baugebiet', GV: 'Geschäftsviertel (Erdgeschoß Geschäft)', G: 'gärtnerische Ausgestaltung (nicht bebaubar)', g: 'geschlossene Bauweise', o: 'offene Bauweise', gk: 'gekuppelte Bauweise', ogk: 'offene oder gekuppelte Bauweise', gr: 'Gruppenbauweise' };
 /* R210 Kennung je Teil – dieselbe in Karte, Plan und Skizze: Straßentrakt „S“ (mehrere Straßen/Trakte: S1, S2 …), Hof-Teile 1, 2, 3 … (Nummer aus dem Plan-Namen „Hof 2“, sonst Reihenfolge). Nie „links/rechts“. */
@@ -444,14 +445,18 @@ export function planZeilen(b, opt = {}) {
   for (const t of T) { const str = t.rolle === 'Trakt', zus = [], hin = [];
     const bkM = opt.bkMax && t.bk ? opt.bkMax[RZ[t.bk]] : null; if (t.hoehe != null && bkM != null && t.hoehe < bkM) zus.push('Gebäudehöhe höchstens ' + de(t.hoehe, t.hoehe % 1 ? 1 : 0) + ' m (statt ' + de(bkM, 0) + ' m laut BK ' + t.bk + ')');   // R204
     if (t.m2 != null) zus.push(de(t.m2, 0) + ' m²' + (str && t.tiefe && t.tiefe.length > 1 ? ' (Trakt gesamt)' : '')); if (t.proz && t.bebMax != null) zus.push('höchstens ' + de(t.bebMax, 1) + ' m² bebaubar'); if (t.bb && t.bb.length && !t.bb.every(n => (t.text || '').includes(n))) zus.push(t.bb.join(', '));
-    if (t.hinweis || (t.grund && /Stadt|Beleg/.test(t.grund))) hin.push('Differenz zu Stadt-Daten: ' + (t.stadt && t.stadt.code ? 'Stadt-Fläche „' + t.stadt.code + '“' + (t.stadt.m2 != null ? ' ' + de(t.stadt.m2, 0) + ' m²' : '') : 'keine eigene Stadt-Fläche') + ' – der Plan gilt');   // R203: nur Hinweis
+    const hT = String(t.hinweis || '').split(/;\s*/).filter(Boolean), amp = t.ampel === 'gruen' || t.ampel === 'rot' ? t.ampel : 'gelb';   // R218: Ampel aus der Datei
+    if (hT.some(h => /^m² ohne 2\. Beleg/.test(h)) || (t.grund && /Stadt|Beleg/.test(t.grund))) hin.push('Differenz zu Stadt-Daten: ' + (t.stadt && t.stadt.code ? 'Stadt-Fläche „' + t.stadt.code + '“' + (t.stadt.m2 != null ? ' ' + de(t.stadt.m2, 0) + ' m²' : '') : 'keine eigene Stadt-Fläche') + ' – der Plan gilt');   // R203: nur Hinweis
+    const jeFront = h => { const m = /^Trakttiefe (.*) aus Planlinie gemessen/.exec(h); return !!m && (t.tiefe || []).some(x => !x.plan && (x.strasse || '?') === m[1]); };   // diese Front zeigt die gemessene Tiefe schon mit Zahl (`gemessen`)
+    [...new Set(hT.filter(h => !/^m² ohne 2\. Beleg/.test(h) && !jeFront(h)))].forEach(h => hin.push(h));   // R218: übrige Hinweise der Datei im Wortlaut
+    if (amp !== 'gruen' && t.grund) hin.push(t.grund);
     const basis = { wert: t.text ? t.text + (t.proz ? ' ' + t.proz : '') : t.rolle === 'Straßengrund' ? 'kein Bauplatz' : 'nicht gelesen', rolle: t.rolle, proz: t.proz || null, bebMax: t.bebMax != null ? t.bebMax : null, hoehe: t.hoehe != null ? t.hoehe : null, erklaerung: erkl(t), ring: t.ring || null, name: t.name || '', m2: t.m2 != null ? t.m2 : null, bb: t.bb || [], bkHoehe: t.hoehe != null && bkM != null && t.hoehe < bkM ? 'statt ' + de(bkM, 0) + ' m laut Bauklasse ' + t.bk : null };   // R210: Angaben einzeln für die Teil-Karte
     const hoehe = name => { const f = HO.find(x => x.name === name && !!x.hof === !str) || (str && HO.filter(x => !x.hof).length === 1 ? HO.find(x => !x.hof) : null); return f && f.gh != null && !(t.hoehe != null && bkM != null && t.hoehe < bkM && Math.abs(f.gh - t.hoehe) < 0.005) ? 'Gebäudehöhe ' + (str ? 'an der Straße ' : '') + 'höchstens ' + de(f.gh) + ' m' + (f.grund ? ' (' + f.grund + ')' : '') : null; };   // (f) Höhe aus Bauklasse / § 75(4) / Planhöhe wie in der Rechnung
     if (str && t.tiefe && t.tiefe.length > 1) {   // Ecke / mehrere Fronten: je Front voller Plantext + Trakttiefe (Darwingasse 35)
-      t.tiefe.forEach(x => { const h = hoehe(x.strasse); out.push({ ...basis, titel: 'Straßentrakt ' + (nTr > 1 ? t.name + ' ' : '') + (x.strasse || ''), zusatz: ['Trakttiefe ' + de(x.m) + ' m', ...zus, h].filter(Boolean).join(' · '), status: t.text ? 'gruen' : 'gelb', tiefe: [x], strasse: x.strasse || '', hoeheT: h, gemessen: x.plan ? null : 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl an dieser Front', hinweise: hin }); });
+      t.tiefe.forEach(x => { const h = hoehe(x.strasse); out.push({ ...basis, titel: 'Straßentrakt ' + (nTr > 1 ? t.name + ' ' : '') + (x.strasse || ''), zusatz: ['Trakttiefe ' + de(x.m) + ' m', ...zus, h].filter(Boolean).join(' · '), status: amp, tiefe: [x], strasse: x.strasse || '', hoeheT: h, gemessen: x.plan ? null : 'Trakttiefe ' + de(x.m) + ' m aus der Planlinie gemessen – im Plan keine Maßzahl an dieser Front', hinweise: hin }); });
     } else { const x = str && t.tiefe && t.tiefe[0], h = hoehe(t.name);
       out.push({ ...basis, titel: str ? (nTr > 1 ? 'Straßentrakt ' + t.name : 'Straßentrakt') : t.rolle === 'Hof' ? t.name : t.rolle === 'Straßengrund' ? 'Straßengrund (vor der Baulinie)' : t.name, zusatz: [x ? 'Trakttiefe ' + de(x.m) + ' m' : null, ...zus, h].filter(Boolean).join(' · '),
-        status: !t.text && t.rolle !== 'Straßengrund' ? 'gelb' : 'gruen', tiefe: str ? t.tiefe || [] : null, strasse: (x && x.strasse) || '', hoeheT: h, gemessen: x && !x.plan ? 'Trakttiefe ' + de(x.m) + ' m gemessen – im Plan keine Maßzahl' : null, hinweise: hin }); } }
+        status: amp, tiefe: str ? t.tiefe || [] : null, strasse: (x && x.strasse) || '', hoeheT: h, gemessen: x && !x.plan ? 'Trakttiefe ' + de(x.m) + ' m aus der Planlinie gemessen – im Plan keine Maßzahl' : null, hinweise: hin }); } }
   kennSetzen(out); return out;
 }
 /* R206 (Eduard 30.11. 20:37): allgemeine Bestimmungen des Textteils je Bauplatz – Nr., Wortlaut, gilt hier ja/nein mit Grund je Teil (aus dem Vektor-Eintrag; gleiche Angaben mehrerer Teile zusammengefasst). */

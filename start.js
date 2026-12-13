@@ -1129,7 +1129,7 @@ function start() {
     document.querySelectorAll('#resFakten .k-pd, #resFakten .k-strg, #resFakten .k-folgt').forEach(x => x.remove());
     const bbW = nr => { const b = (BB && BB.status === 'ok' ? BB.liste : []).find(x => x.nr === nr && String(x.pd) === String(VE.pd)); return b ? b.text : null; }, gruppen = new Map();
     Z.forEach(z => { const spez = z.ring && z.ring.length ? { zonen: [z.ring], kreise: [], farbe: 'b' } : null, str = z.rolle === 'Trakt';
-      if (!str && z.rolle !== 'Hof') { $('resFakten').append(kachel('k-strg', z.titel, z.wert, [z.zusatz, 'laut Plandokument ' + VE.pd].filter(Boolean).join(' · '), null, spez)); return; }   // Straßengrund vor der Baulinie: kein Teil zum Bauen → Kachel
+      if (!str && z.rolle !== 'Hof') { $('resFakten').append(kachel('k-strg', z.titel, z.wert, [z.zusatz, 'laut Plandokument ' + VE.pd, ...(z.hinweise || [])].filter(Boolean).join(' · '), null, spez)); return; }   // Straßengrund vor der Baulinie: kein Teil zum Bauen → Kachel
       const f = str ? (hoehen.find(x => !x.hof && z.strasse && x.name.includes(z.strasse)) || (hoehen.filter(x => !x.hof).length === 1 ? hoehen.find(x => !x.hof) : null)) : hoehen.find(x => x.hof && x.name === z.name);
       const marken = [...new Set([...(z.bb || []), ...((z.wert || '').match(/\bBB\d*\b/g) || [])])].filter((n, i, A) => !(n === 'BB' && A.length > 1));
       const bb = marken.map(n => ({ k: n, t: bbW(n) || (n === 'BB' ? 'Nummer im Plan nicht gelesen – Wortlaut im Textteil des Plandokuments ' + VE.pd : 'Wortlaut im Textteil des Plandokuments ' + VE.pd + ' nicht erfasst') }));
@@ -1139,7 +1139,7 @@ function start() {
       const name = str ? z.titel : 'Hoftrakt ' + z.kenn;
       const w = teilKarte({ kenn: z.kenn, name, status: z.status === 'gruen' ? '' : 'nicht bestätigt', art: z.status === 'gruen' ? '' : 'gelb', wid, sub, bb, spez, detail: auf => { const P = (t, kl) => auf.append(dEl('p', 'q-t' + (kl ? ' ' + kl : ''), t));
         if (z.erklaerung) P(z.erklaerung + '.'); if (f && f.gh != null && f.grund) P('Gebäudehöhe höchstens ' + de(f.gh) + ' m: ' + f.grund + '.'); if (z.bkHoehe) P('Höhenbeschränkung im Plan: höchstens ' + hT + ' m ' + z.bkHoehe + '.');
-        (z.hinweise || []).forEach(h => P(h + '.')); if (z.gemessen) P('● ' + z.gemessen + '.', 'd-gem');   // gemessen = gelb (Beleg-Regel), die Karte selbst bleibt Plan = grün
+        (z.hinweise || []).forEach(h => P(h + '.')); if (z.gemessen) P(z.gemessen + '.');   // R219: aus der Planlinie gemessen = Hinweis, kein Gelb – die Farbe kommt nur aus der Datei (R218)
         P('Quelle: Plandokument ' + VE.pd + ' (Vektor-Plan der Stadt Wien) – das ist der Plan selbst.' + (spez ? '' : ' Umriss dieses Teils liegt nicht vor.')); } });
       T.append(w); M.teilK.push({ kenn: z.kenn, hof: !str, name, strasse: nTr > 1 || (z.tiefe && z.tiefe.length === 1 && Z.filter(x => x.rolle === 'Trakt').length > 1) ? z.strasse : '', fname: z.name });
       if (z.ring && z.ring.length) { M.zonZiel.push({ poly: z.ring, open: () => { if (!w.classList.contains('auf')) w._auf(); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }); if (!gruppen.has(z.ring)) gruppen.set(z.ring, []); gruppen.get(z.ring).push(z.kenn); } });
@@ -1166,7 +1166,7 @@ function start() {
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1; preisInfo('…', 'Grundwert wird gerechnet …');
     const keine = h => { box.innerHTML = h; preisInfo('–', 'Keine Rechnung für dieses Grundstück – der Grund steht unten.'); nachRechnung(g, null); };   // R210: Preisblock und Kacheln sagen es auch, wenn nicht gerechnet wird   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; preisInfo('…', 'Stadt-Daten werden geladen …'); return; }
-    const vekP = Promise.all([import('./maske.js?v=23'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=24'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(e => e && e.paket ? { paketFehler: e.message } : null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;
@@ -1185,7 +1185,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=23').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=24').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(async ([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
       /* „€ je m² Grund“ (Eduard 04.12.2026): geteilt wird durch die Grundstücksfläche laut Grundbuch (BEV-Grundstücksverzeichnis) aller Grundstücke des gerechneten Bauplatzes – nie durch die Planfläche. Fehlt eine Fläche → keine Zahl (A1). */
       let grundFl = null; if (VE) { const FL = await mitTimeout(flAmt((g.teile || [g])[0].kg), 3000, {}), F = VE.e.gnr.map(n => FL && FL[n]); if (M.sel !== g || lauf_nr !== box._nr) return; grundFl = F.length && F.every(v => v > 0) ? F.reduce((a, v) => a + v, 0) : null; }
