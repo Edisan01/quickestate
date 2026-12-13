@@ -3,7 +3,7 @@
    Keine neue Geometrie – nur die Werte, die der Rechner heute liefert (Footprint-Rechtecke je Ebene, FOK-Höhen).
    Three.js lokal (lib/three.module.min.js, CSP self). Orbit-Steuerung selbst, keine Bibliothek. */
 import * as THREE from '../../lib/three.module.min.js';
-import { rechne, geometrie, pruefeDaten } from '../../maske.js';
+import { rechne, geometrie, pruefeDaten, paketFehler } from '../../maske.js';
 
 const ADRESSE = new URLSearchParams(location.search).get('adr') || 'Darwingasse 7';
 const $ = s => document.querySelector(s);
@@ -20,7 +20,7 @@ const C = { voll: 0xf6f3ec, dg: 0xEFE6D6, gv: 0xd9e4ef, terrasse: 0x8d96a0, gart
 async function main() {
   // --- Daten laden (Gesetzbuch, Markt) + Bauplatz Darwingasse 7 ---
   const D = pruefeDaten({ gb: await jget('/daten/gesetzbuch.json'), ehl: await jget('/daten/markt/ehl_2025.json'), spm: await jget('/daten/markt/stellplatz_miete.json') });
-  const pd = await jget('/daten/vektor/pd8166.json');
+  const pd = await jget('/daten/vektor/pd8166.json'); { const f = paketFehler(pd); if (f) throw new Error(f); }   // M36: veraltetes Paket wird nicht gezeigt
   const b = pd.bauplaetze.find(x => (x.adressen || []).some(a => a.startsWith(ADRESSE)));
   const trakt = b.teile.find(t => t.rolle === 'Trakt' || /Trakt/.test(t.name || ''));
 

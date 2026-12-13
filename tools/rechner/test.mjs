@@ -1,10 +1,11 @@
 /* Prüfläufe Rechner v4 (Auftrag RECHNER-GESETZBUCH Teil 3). Kurs-Testwerte liegen außerhalb des Repos.
    node tools/rechner/test.mjs kurs [pfad/kurs.json]   → Modus „kurs“ exakt + Modus „geltend“ mit Abweichungen */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { rechne, pruefeDaten, zahl, vektorTreffer, vektorGrund, schnitt, html } from '../../maske.js';
+import { rechne, pruefeDaten, zahl, vektorTreffer, vektorGrund, schnitt, html, paketFehler } from '../../maske.js';
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 export const D = pruefeDaten({ gb: J(R + '/daten/gesetzbuch.json'), ehl: J(R + '/daten/markt/ehl_2025.json'), spm: J(R + '/daten/markt/stellplatz_miete.json') });
 export const HOME = os.homedir() + '/qe_planbilder/';
+const VJ = f => { const d = J(f), e = paketFehler(d); if (e) { console.error('ABBRUCH (M36): ' + e); process.exit(2); } return d; };   // Vektor-Paket nur mit Regelstand ≥ R203
 export function wert(r, k) {   // benannter Wert aus dem Ergebnis
   const lv = n => r.G.find(g => g.name === n || g.name.startsWith(n + ' '));
   if (k === 'gh') return r.fluegel[0].gh; if (k === 'first') return r.Rg[0].dMax; if (k === 'balkonJeGeschoss') return r.G[1].balkW; if (k === 'nfSumme') return r.G.reduce((a, g) => a + g.net, 0);
@@ -63,7 +64,7 @@ if (process.argv[2] === 'eck') {
   const f = Z.filter(x => x.pflicht && Math.abs(x.dA) > 1).length; console.log(f ? 'FEHLER ' + f : 'ECK_OK Geometrie ± 1 %'); process.exit(f ? 1 : 0);
 }
 if (process.argv[2] === 'vektor') {   // 234-Lauf über daten/vektor/pd….json = gleiche Werte wie aus den Paketen
-  const V = J(R + '/daten/vektor/' + process.argv[3]), L = ZU(), ab = []; let gleich = 0, mehrDG = 0;
+  const V = VJ(R + '/daten/vektor/' + process.argv[3]), L = ZU(), ab = []; let gleich = 0, mehrDG = 0;
   for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'), e = V.bauplaetze.find(b => b.kg === String(p.kg).replace(/^0+/, '') && p.gnr.every(g => b.gnr.includes(g)));
     if (!e) { ab.push(z.bauplatz + ': kein Eintrag'); continue; }
     const a = rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, {}), b = rechne({ ...JSON.parse(JSON.stringify(e.E)), bezirk: 2 }, D, {}), alt = a.ok ? rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, { P: { dgGeschoss: 3.0, dgTop: 3.2 } }) : null;
@@ -73,7 +74,7 @@ if (process.argv[2] === 'vektor') {   // 234-Lauf über daten/vektor/pd….json 
   console.log('Vektor-Datei = Pakete:', gleich, 'von', L.length, '· mehr DG als mit R182 alt (3,00/3,20):', mehrDG); ab.slice(0, 10).forEach(x => console.log('   ' + x)); process.exit(ab.length ? 1 : 0);
 }
 if (process.argv[2] === 'live') {   // alle Bauplätze wie live: Zuordnung R193 (Grundstücke des Pakets, Fläche laut Grundstücksverzeichnis) → Rechner; Ergebnisblock bei allen?
-  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), c = { vorlage: 0, nachGesetz: 0, ohneBaumasse: 0, ueber5: 0, gelb2: 0, keinBlock: 0 }, liste = [], kaputt = [];
+  const V = [VJ(R + '/daten/vektor/' + process.argv[3])], L = ZU(), c = { vorlage: 0, nachGesetz: 0, ohneBaumasse: 0, ueber5: 0, gelb2: 0, keinBlock: 0 }, liste = [], kaputt = [];
   for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'), gnr = [...new Set([...p.gnr, ...(p.hofparzellen || [])])], fl = p.grundstueck.gst_verzeichnis_m2.wert, t = vektorTreffer(V, p.kg, gnr, fl);
     if (!t) { c.keinBlock++; liste.push([z.nr, z.bauplatz, 'kein Vektor-Treffer: ' + vektorGrund(V, p.kg, gnr, fl)]); continue; }
     const r = rechne({ ...JSON.parse(JSON.stringify(t.e.E)), masse: 'vektor', bezirk: 2, grundbuch: fl }, D, {}), h = html(r, { ekAnkauf: .2, ekBau: .2, zins: .0285, moAnkauf: 45, moBau: 24, gewinn: null, bau: 3000, garageEur: 1500, preisVerkauf: 1, preisMiete: 1, rendite: .04, weg: 80, gbStand: '' });
@@ -85,7 +86,7 @@ if (process.argv[2] === 'live') {   // alle Bauplätze wie live: Zuordnung R193 
   fs.writeFileSync(HOME + 'rechner_test/ergebnis_live.json', JSON.stringify({ c, liste, kaputt }, null, 1)); process.exit(c.keinBlock || kaputt.length ? 1 : 0);
 }
 if (process.argv[2] === 'einlage') {   // R197: Zusammenlegen nach Einlagezahl nachstellen → bekommt jede Hausnummer ihren eigenen Plan-Bauplatz?
-  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), P = L.map(z => ({ z, p: J(HOME + z.ordner + '/paket.json') })), EZ = {}, falsch = [], mehr = []; let ok = 0, n = 0;
+  const V = [VJ(R + '/daten/vektor/' + process.argv[3])], L = ZU(), P = L.map(z => ({ z, p: J(HOME + z.ordner + '/paket.json') })), EZ = {}, falsch = [], mehr = []; let ok = 0, n = 0;
   for (const { p } of P) { const k = p.kg + '|' + (p.ez && p.ez.wert); (EZ[k] = EZ[k] || { gnr: new Set(), fl: 0, bp: [] }); [...p.gnr, ...(p.hofparzellen || [])].forEach(g => EZ[k].gnr.add(g)); EZ[k].fl += p.grundstueck.gst_verzeichnis_m2.wert; EZ[k].bp.push(p.adressen.join(' = ')); }
   for (const { z, p } of P) { const e = (p.ez && p.ez.wert) ? EZ[p.kg + '|' + p.ez.wert] : { gnr: new Set([...p.gnr, ...(p.hofparzellen || [])]), fl: p.grundstueck.gst_verzeichnis_m2.wert, bp: [1] };
     for (const a of p.adressen) { n++; const t = vektorTreffer(V, p.kg, [...e.gnr], e.fl, a), gut = t && t.e.adressen.join() === p.adressen.join(); if (gut) { ok++; if (t.einlage) { const r = rechne({ ...JSON.parse(JSON.stringify(t.e.E)), masse: 'vektor', bezirk: 2, einlage: t.einlage }, D, {}); if (!r.ok || !r.Z.some(x => /Einlage umfasst weitere/.test(x.t))) falsch.push(a + ': Hinweis-Zeile fehlt'); } } else falsch.push(a + ': ' + (t ? 'falscher Plan-Bauplatz ' + t.e.adressen.join(' = ') : 'kein eindeutiger Treffer → Raster-Leser')); } }
@@ -94,7 +95,7 @@ if (process.argv[2] === 'einlage') {   // R197: Zusammenlegen nach Einlagezahl n
   fs.writeFileSync(HOME + 'rechner_test/ergebnis_einlage.json', JSON.stringify({ n, ok, falsch, mehr }, null, 1)); process.exit(falsch.length ? 1 : 0);
 }
 if (process.argv[2] === 'planmehr') {   // R207: Plan-Bauplätze mit Grundstücken in mehreren Einlagen – Live-Bauplatz = nur die Grundstücke mit Adresse (ohne Hofparzelle) → trotzdem Vektor-Treffer?
-  const V = [J(R + '/daten/vektor/' + process.argv[3])], L = ZU(), zeilen = []; let n = 0, ok = 0;
+  const V = [VJ(R + '/daten/vektor/' + process.argv[3])], L = ZU(), zeilen = []; let n = 0, ok = 0;
   for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'); if (!/\+/.test(String(p.ez && p.ez.wert))) continue; const live = p.gnr.filter(g => !(p.hofparzellen || []).includes(g));
     for (const a of p.adressen) { n++; const t = vektorTreffer(V, p.kg, live, 0, a), gut = t && t.planMehr && t.e.adressen.join() === p.adressen.join(); if (gut) ok++; zeilen.push([z.nr, a, live.join(' + '), gut ? 'Vektor, weitere Grundstücke ' + t.planMehr.gnr.join(', ') : 'KEIN Treffer']); } }
   console.log('R207 Hausnummern:', n, '· Vektor-Treffer:', ok); zeilen.forEach(x => console.log('   ' + x.join(' | '))); process.exit(ok === n ? 0 : 1);

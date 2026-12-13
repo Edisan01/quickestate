@@ -404,7 +404,12 @@ export function hofAusStadt(E, teile) {
    Gerechnet wird mit der Planfläche; die Grundbuchfläche ist nur Hinweis (über 2 % Abweichung gelb, in rechne()). */
 export const VEKTOR_TOL = 0.05, FLAECHE_GELB = 0.02;   // R193
 export const ZONE_OHNE_ZEIGEN = 0.05;   // R134 (FIX13, Aufsicht 30.11. 13:55): gelbe Zeile „x % der Fläche ohne Zonen-Layer“ erst ab 5 % – nur Anzeige, zählt nie in den Mittelwert (M35)
+/* M36 (Eduard 13.12.2026 20:58): eine Wahrheit je Datei. Ein Vektor-Paket ohne `regelstand` oder mit Stand unter R203 (Ampel vor „Vektor-Plan ist amtlich“) wird NICHT gelesen – Fehlermeldung statt Anzeige. */
+export const PAKET_MIN = 203;   // R203
+export function paketFehler(d) { const m = /^R(\d+)$/.exec(String((d && d.regelstand) || '')), wer = 'Vektor-Paket' + (d && d.pd ? ' PD ' + d.pd : '');
+  return !d || !Array.isArray(d.bauplaetze) ? wer + ' ist nicht lesbar' : !m ? wer + ' ohne Regelstand – veraltete Datei, wird nicht verwendet' : +m[1] < PAKET_MIN ? wer + ' hat Regelstand ' + d.regelstand + ' (vor R' + PAKET_MIN + ') – veraltete Datei, wird nicht verwendet' : null; }
 export function vektorTreffer(V, kg, gnr, flaeche, adresse) {
+  for (const d of V || []) { const f = paketFehler(d); if (f) { const e = new Error(f); e.paket = true; throw e; } }
   const k = String(kg).replace(/^0+/, ''), C = [];
   for (const d of V || []) for (const b of d.bauplaetze || []) if (b.kg === k && b.gnr.every(n => gnr.includes(n))) C.push({ pd: d.pd, e: b, allg: d.allgemein || null });
   if (C.length === 1) return C[0];
@@ -429,7 +434,7 @@ export function planZeilen(b, opt = {}) {
   for (const t of T) { const str = t.rolle === 'Trakt', zus = [], hin = [];
     const bkM = opt.bkMax && t.bk ? opt.bkMax[RZ[t.bk]] : null; if (t.hoehe != null && bkM != null && t.hoehe < bkM) zus.push('Gebäudehöhe höchstens ' + de(t.hoehe, t.hoehe % 1 ? 1 : 0) + ' m (statt ' + de(bkM, 0) + ' m laut BK ' + t.bk + ')');   // R204
     if (t.m2 != null) zus.push(de(t.m2, 0) + ' m²' + (str && t.tiefe && t.tiefe.length > 1 ? ' (Trakt gesamt)' : '')); if (t.proz && t.bebMax != null) zus.push('höchstens ' + de(t.bebMax, 1) + ' m² bebaubar'); if (t.bb && t.bb.length && !t.bb.every(n => (t.text || '').includes(n))) zus.push(t.bb.join(', '));
-    if (t.grund && /Stadt|Beleg/.test(t.grund)) hin.push('Differenz zu Stadt-Daten: ' + (t.stadt && t.stadt.code ? 'Stadt-Fläche „' + t.stadt.code + '“' + (t.stadt.m2 != null ? ' ' + de(t.stadt.m2, 0) + ' m²' : '') : 'keine eigene Stadt-Fläche') + ' – der Plan gilt');   // R203: nur Hinweis
+    if (t.hinweis || (t.grund && /Stadt|Beleg/.test(t.grund))) hin.push('Differenz zu Stadt-Daten: ' + (t.stadt && t.stadt.code ? 'Stadt-Fläche „' + t.stadt.code + '“' + (t.stadt.m2 != null ? ' ' + de(t.stadt.m2, 0) + ' m²' : '') : 'keine eigene Stadt-Fläche') + ' – der Plan gilt');   // R203: nur Hinweis
     const basis = { wert: t.text ? t.text + (t.proz ? ' ' + t.proz : '') : t.rolle === 'Straßengrund' ? 'kein Bauplatz' : 'nicht gelesen', rolle: t.rolle, proz: t.proz || null, bebMax: t.bebMax != null ? t.bebMax : null, hoehe: t.hoehe != null ? t.hoehe : null, erklaerung: erkl(t), ring: t.ring || null, name: t.name || '', m2: t.m2 != null ? t.m2 : null, bb: t.bb || [], bkHoehe: t.hoehe != null && bkM != null && t.hoehe < bkM ? 'statt ' + de(bkM, 0) + ' m laut Bauklasse ' + t.bk : null };   // R210: Angaben einzeln für die Teil-Karte
     const hoehe = name => { const f = HO.find(x => x.name === name && !!x.hof === !str) || (str && HO.filter(x => !x.hof).length === 1 ? HO.find(x => !x.hof) : null); return f && f.gh != null && !(t.hoehe != null && bkM != null && t.hoehe < bkM && Math.abs(f.gh - t.hoehe) < 0.005) ? 'Gebäudehöhe ' + (str ? 'an der Straße ' : '') + 'höchstens ' + de(f.gh) + ' m' + (f.grund ? ' (' + f.grund + ')' : '') : null; };   // (f) Höhe aus Bauklasse / § 75(4) / Planhöhe wie in der Rechnung
     if (str && t.tiefe && t.tiefe.length > 1) {   // Ecke / mehrere Fronten: je Front voller Plantext + Trakttiefe (Darwingasse 35)

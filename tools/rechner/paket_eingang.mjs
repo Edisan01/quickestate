@@ -35,7 +35,12 @@ export function teileAnzeige(p) {
   return (p.teile || []).map(t => { const pr = String(W(t.prozent) || ''), pz = (pr.match(/\[?\s*\d+\s*%\s*\]?/) || [])[0] || null, bb = W(t.bb), fl = t.fluegel || [];
     const o = { name: W(t.name), rolle: W(t.rolle), text: W(t.text_plan) || null, m2: W(t.m2), ampel: W(t.ampel) || null };
     if (W(t.bk)) o.bk = W(t.bk); if (/\d/.test(String(W(t.hoehe_plan) || '')) && W(t.hoehe_m) != null) o.hoehe = W(t.hoehe_m);   // R204: Höhe in m steht im Plantext
-    if (o.ampel !== 'gruen' && W(t.ampel_grund)) o.grund = W(t.ampel_grund); if (W(t.stadt_code_unter_teil) || W(t.m2_stadt) != null) o.stadt = { code: W(t.stadt_code_unter_teil) || null, m2: W(t.m2_stadt) != null ? W(t.m2_stadt) : null };   // R203: Stadt-Daten nur Kontrolle
+    if (o.ampel !== 'gruen' && W(t.ampel_grund)) o.grund = W(t.ampel_grund);
+    /* R203 (Eduard 30.11. 20:21) + R110: Vektor-Plan = amtlich; m² aus Koordinaten = erkannt. „m² ohne 2. Beleg …“ (Stadt-Daten nur Kontrolle) ist kein Ampel-Grund, sondern Hinweis.
+       Bleibt kein anderer Grund, ist der Teil grün. Übrige Gründe (Trakttiefe gemessen – R191, G geerbt – R18, Straßengrund, Widmung ohne Bauklasse) bleiben gelb. */
+    if (o.grund) { const teil = String(o.grund).split(/;\s*/).filter(Boolean), hin = teil.filter(g => /^m² ohne 2\. Beleg/.test(g)), rest = teil.filter(g => !/^m² ohne 2\. Beleg/.test(g));
+      if (hin.length) { o.hinweis = hin.join('; '); if (rest.length) o.grund = rest.join('; '); else { delete o.grund; if (o.ampel === 'gelb') o.ampel = 'gruen'; } } }
+    if (W(t.stadt_code_unter_teil) || W(t.m2_stadt) != null) o.stadt = { code: W(t.stadt_code_unter_teil) || null, m2: W(t.m2_stadt) != null ? W(t.m2_stadt) : null };   // R203: Stadt-Daten nur Kontrolle
     if (Array.isArray(t.allg_bestimmungen) && t.allg_bestimmungen.length) o._ab = t.allg_bestimmungen.map(a => ({ nr: a.nr, gilt: !!a.gilt, grund: a.grund || '' }));   // R206: allgemeine Bestimmungen des Textteils je Teil
     if (Array.isArray(t._ringe) && t._ringe.length) o._ringe31256 = t._ringe;   // Umriss des Teils im Plan (EPSG:31256) – vektor_bauen rechnet in Länge/Breite um
     if (pz) { o.proz = pz.replace(/\s+/g, ' ').trim(); if (t.bebaubar_max_m2 != null) o.bebMax = W(t.bebaubar_max_m2); }
