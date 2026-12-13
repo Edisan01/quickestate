@@ -504,7 +504,7 @@ function start() {
     gMsg.textContent = ''; M.marks = []; M.akt = null; nummernZeigen(); zeigeBox();
     requestAnimationFrame(() => { zoomAuf(bbox(g.polys.flatMap(pg => pg[0])), 0.5); grundstueckZeigen(g, ' · über Grundstücksnummer gesucht', pt); }); }
   // Reiter Adresse | Grundstück – immer nur eine Suchart aktiv
-  const MODI = { adr: { ph: 'Stephansplatz 1, 1010 Wien', lab: 'Adresse in Wien' }, gst: { ph: 'Katastralgemeinde + Nr., z. B. Jedlesee 675', lab: 'Katastralgemeinde und Grundstücksnummer' } };
+  const MODI = { adr: { ph: 'Straße und Hausnummer, z. B. Darwingasse 9', lab: 'Adresse in Wien' }, gst: { ph: 'Katastralgemeinde + Nr., z. B. Jedlesee 675', lab: 'Katastralgemeinde und Grundstücksnummer' } };
   document.querySelectorAll('.g-tabs [role=tab]').forEach(t => t.addEventListener('click', () => { const m = t.dataset.m; if (m === modus) return; modus = m; ++wahlN;
     document.querySelectorAll('.g-tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', x === t)); gIn.value = ''; gMsg.textContent = ''; sugZeigen([]);
     gIn.placeholder = MODI[m].ph; document.querySelector('label[for=gateAddr]').textContent = MODI[m].lab; gIn.setAttribute('inputmode', 'text');

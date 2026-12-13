@@ -62,6 +62,38 @@ export function flaecheUmfang(rects) {
   for (let i = 0; i < C.length; i++) for (let k = 0; k < C[i].length; k++) if (C[i][k]) { const w = X[i + 1] - X[i], h = Y[k + 1] - Y[k]; a += w * h; if (!at(i - 1, k)) u += h; if (!at(i + 1, k)) u += h; if (!at(i, k - 1)) u += w; if (!at(i, k + 1)) u += w; }
   return { a, u };
 }
+/* Geometrie-Schnittstelle (R196): liest NUR das fertige Ergebnis von rechne() (Rg + P) und gibt die
+   Footprint-Rechtecke je Geschoß mit FOK-Höhen heraus – dieselben Werte wie maske(L)/schnitt(), nichts neu
+   gerechnet. Für den 3D-Prototyp. Ändert keine Zahl im Rechner (rein additiv). */
+export function geometrie(r) {
+  if (!r || !r.ok) return null;
+  const P = r.P, EPS = 1e-9;
+  // Restfläche eines Rechtecks minus Löcher (ex) als Liste achsparalleler Rechtecke – gleiches Gitter wie flaecheUmfang
+  const rest = (base, ex) => {
+    const xs = new Set([base.x0, base.x1]), ys = new Set([base.y0, base.y1]);
+    (ex || []).forEach(b => { xs.add(Math.max(base.x0, Math.min(base.x1, b.x0))); xs.add(Math.max(base.x0, Math.min(base.x1, b.x1))); ys.add(Math.max(base.y0, Math.min(base.y1, b.y0))); ys.add(Math.max(base.y0, Math.min(base.y1, b.y1))); });
+    const X = [...xs].sort((a, b) => a - b), Y = [...ys].sort((a, b) => a - b), ins = (b, x, y) => x > b.x0 + EPS && x < b.x1 - EPS && y > b.y0 + EPS && y < b.y1 - EPS, out = [];
+    for (let i = 0; i < X.length - 1; i++) { let run = null;   // Zeilen waagrecht zusammenfassen (weniger Meshes)
+      for (let k = 0; k < Y.length - 1; k++) { const x = (X[i] + X[i + 1]) / 2, y = (Y[k] + Y[k + 1]) / 2, voll = x > base.x0 && x < base.x1 && y > base.y0 && y < base.y1 && !(ex || []).some(e => ins(e, x, y));
+        if (voll) run = run ? (run.y1 = Y[k + 1], run) : { x0: X[i], x1: X[i + 1], y0: Y[k], y1: Y[k + 1] }; else if (run) { out.push(run); run = null; } }
+      if (run) out.push(run); }
+    return out;
+  };
+  const wings = r.Rg.map(rg => {
+    const n = rg.nV + rg.tops.length, lv = [];
+    for (let L = 0; L < n; L++) {
+      if (L < rg.nV) { const z0 = L ? rg.eg + (L - 1) * P.geschoss : 0, z1 = L ? z0 + P.geschoss : rg.eg;
+        lv.push({ L, art: 'voll', z0, z1, rects: [{ x0: rg.x0, x1: rg.x1, y0: rg.y0, y1: rg.y1 }] }); }
+      else { const k = L - rg.nV, top = rg.tops[k], z0 = rg.decke + k * P.dgGeschoss, ex = rg.exFn(Math.max(0, top - rg.ghS), Math.max(0, top - rg.ghH));
+        lv.push({ L, art: 'dg', z0, z1: top, rects: rest({ x0: rg.x0, x1: rg.x1, y0: rg.y0, y1: rg.y1 }, ex) }); }
+    }
+    // Terrassen (R196, Darstellung): freie Deckenfläche = Grundriss der unteren Ebene minus Grundriss der Ebene darüber, auf FOK der oberen Ebene. Nur Lage/Fläche aus den Rechner-Grundrissen; keine Wertung (R169 rechnet im Standard keine Dachterrasse)
+    const terr = [];
+    for (let i = 0; i < lv.length - 1; i++) { const rs = lv[i].rects.flatMap(lr => rest(lr, lv[i + 1].rects)), m2 = rs.reduce((s, q) => s + (q.x1 - q.x0) * (q.y1 - q.y0), 0); if (m2 > EPS) terr.push({ L: lv[i + 1].L, z: lv[i + 1].z0, m2, rects: rs }); }
+    return { name: rg.name, hof: !!rg.f.hof, gv: !!rg.f.gv, ghS: rg.ghS, ghH: rg.ghH, dMax: rg.dMax, eg: rg.eg, nV: rg.nV, dg: rg.tops.length, x0: rg.x0, x1: rg.x1, y0: rg.y0, y1: rg.y1, tiefe: rg.y1 - rg.y0, front: rg.x1 - rg.x0, ebenen: lv, terrassen: terr };
+  });
+  return { wings, P: { geschoss: P.geschoss, dgGeschoss: P.dgGeschoss, dgTop: P.dgTop, kgTiefe: P.kgTiefe }, w: { geschosse: r.w.geschosse, dg: r.w.dg } };
+}
 
 /* ── K12.1 Vorlage (Kennzeichnung nach zuordnung_neu, Entscheidungsbaum E0–E6 als Bausteine). orange = keine Vorlage → keine Rechnung ── */
 export function waehleVorlage(E) {
@@ -203,9 +235,11 @@ export function rechne(E, D, O = {}) {
   if (Math.max(...Rg.map(r => r.tops.length ? r.tops[r.tops.length - 1] : r.decke)) > 35) warn('Oberster Abschluss über 35 m: Hochhaus – wird geprüft', 'R170'); rc('R170', 'nein', 'oberster Abschluss ≤ 35 m');
   // K12.5 Vorbauten (GB-14, R148, R131, R168)
   const V = GB['GB-14'], hofG = (E.hof || {}).g > 0 || (E.hof || {}).gBB > 0, hinten = (E.hof || {}).hintereGrenze;
-  const erkerJe = P.erker === false ? [] : str.map(f => { const aus = f.vorbau === 'verboten' ? 0 : P.erkerAusladung != null ? P.erkerAusladung : f.vorbau === 'max06' ? f.vorbauMax : f.schutzzone ? V.erker_m : V.erker_strasse_754_m, len = Math.min(f.front * V.erker_anteil, f.erkerLaengeMax != null ? f.erkerLaengeMax : Infinity); return { f, m2: len * aus, txt: f.name + ': ' + len.toFixed(2) + ' m × ' + aus.toFixed(2) + ' m' + (f.vorbau === 'verboten' ? ' (im Plan untersagt)' : '') }; });
+  const erkerJe = P.erker === false ? [] : str.map(f => { const aus = f.vorbau === 'verboten' ? 0 : P.erkerAusladung != null ? P.erkerAusladung : f.vorbau === 'max06' ? f.vorbauMax : f.schutzzone ? V.erker_m : V.erker_strasse_754_m, len = Math.min(f.front * V.erker_anteil, f.erkerLaengeMax != null ? f.erkerLaengeMax : Infinity); return { f, m2: len * aus, len, aus, txt: f.name + ': ' + len.toFixed(2) + ' m × ' + aus.toFixed(2) + ' m' + (f.vorbau === 'verboten' ? ' (im Plan untersagt)' : '') }; });
   const balkVerbot = (E.hof || {}).balkonVerbot || (hinten != null && hinten <= V.abstand_nachbar_m), bAnt = P.balkonAnteil || (hofG ? V.balkon_anteil_G : V.balkon_anteil);
-  const balkJe = balkVerbot ? [] : str.map(f => { const fas = f.hofseite != null ? f.hofseite : f.front, len = Math.max(0, Math.min(fas * bAnt, fas - V.abstand_nachbar_m * (eck2 ? 1 : 2))); return { f, m2: len * V.balkon_m, txt: f.name + ': Hoffassade ' + fas.toFixed(2) + ' m → ' + len.toFixed(2) + ' m × ' + V.balkon_m + ' m' }; });
+  const balkJe = balkVerbot ? [] : str.map(f => { const fas = f.hofseite != null ? f.hofseite : f.front, len = Math.max(0, Math.min(fas * bAnt, fas - V.abstand_nachbar_m * (eck2 ? 1 : 2))); return { f, m2: len * V.balkon_m, len, tiefe: V.balkon_m, abstand: V.abstand_nachbar_m, fas, txt: f.name + ': Hoffassade ' + fas.toFixed(2) + ' m → ' + len.toFixed(2) + ' m × ' + V.balkon_m + ' m' }; });
+  // additiv (R196/§83/§84): Vorbauten je Front als Daten für die 3D-Darstellung – exakt die berechneten Werte, keine Zahl verändert
+  w.vorbau = { erker: (P.erker === false ? [] : erkerJe).filter(e => e.m2 > 0).map(e => ({ front: e.f.name, len: +e.len.toFixed(2), aus: +e.aus.toFixed(2), m2: +e.m2.toFixed(2), fassade: +e.f.front.toFixed(2), anteil: V.erker_anteil, schutzzone: !!e.f.schutzzone })), balkon: (balkVerbot ? [] : balkJe).filter(e => e.m2 > 0).map(e => ({ front: e.f.name, len: +e.len.toFixed(2), tiefe: +e.tiefe.toFixed(2), m2: +e.m2.toFixed(2), fassade: +e.fas.toFixed(2), anteil: +bAnt.toFixed(3), ueberG: hofG, abstand: e.abstand })), austritt: P.austritt === false ? 0 : P.austritt, balkonVerbot: balkVerbot, erkerVerbot: str.filter(f => f.vorbau === 'verboten').map(f => f.name) };
   rc('GB-14', 'ja', 'Erker ⅓ Front × ' + V.erker_strasse_754_m + ' m (Schutzzone ' + V.erker_m + '); Balkon ' + (hofG ? '⅔ über G' : '½') + ' × ' + V.balkon_m + ' m, ' + V.abstand_nachbar_m + ' m zur Nachbargrenze'); rc('R148', P.erker === false ? 'nein' : 'ja', P.erker === false ? 'Kurs-Modus ohne Erker' : erkerJe.map(e => e.txt).join(' · '));
   rc('R131', 'ja', 'Balkon-Wertung ' + pz(P.balkonWert) + ' %'); rc('R168', P.austritt === false ? 'nein' : 'ja', P.austritt === false ? 'Kurs-Modus: Balkon in jedem Geschoß' : 'Balkon nur mit Austritt ≥ ' + P.austritt + ' m'); rc('GB-31', 'ja', 'Balkone hofseitig über EG: Durchgang ≥ ' + GB['GB-31'].durchgangshoehe_m + ' m → keine bebaute Fläche'); rc('GB-32', str.some(f => f.erkerLaengeMax != null) ? 'ja' : 'offen', str.some(f => f.erkerLaengeMax != null) ? 'Erker wegen Straßenbaum gekürzt' : 'Baumabstand ' + GB['GB-32'].stamm_m + ' m nicht geprüft (keine Baumdaten)');
   rc('R187', 'nein', 'keine Loggia gerechnet'); if (balkVerbot && hinten != null) z(4, 'Hintere Grenze ≤ ' + V.abstand_nachbar_m + ' m: keine Vorbauten hofseitig', '0', 'GB-14 R148', 'gelb');
