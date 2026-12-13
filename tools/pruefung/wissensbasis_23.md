@@ -232,3 +232,34 @@ Befund: Terrassen waren grün wie der Garten; Türen hingen an Rechteck-Stücken
 Entscheidung: Terrasse = grau (Nutzfläche), Grün nur Garten/Hof am Boden. Lage + Fläche der Terrassen kommen aus `geometrie(r).terrassen` (maske.js, additiv: Grundriss untere Ebene minus Ebene darüber, FOK der oberen Ebene) – nicht frei platziert. Zusammenhängende Flächen = eine Terrasse, je Terrasse eine Tür (1,0 × 2,1 m) in der längsten Wand dahinter auf FOK; ohne Wand ≥ Türbreite keine Terrasse (bleibt Dachfläche).
 Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120, 234/234, Gesetzbuch 46 ↔ 46. 3D: Darwingasse 3 = 2 Terrassen / 2 Türen (132,44 m²), Nr. 7 = 1 / 1 (49,93 m²), Nr. 9 = 4 / 4 (179,38 m²); 0 ohne Tür, 0 im Baukörper.
 Noch nicht automatisch: 3D läuft nur für Adressen im Vektor-Paket PD 8166 (`?adr=`); Terrassen-Wertung (R169/R188 Dach-Schalter) fehlt im Rechner.
+
+## Baumodell – eine Datenquelle je Adresse (13.12.2026, nur lokal, kein Push)
+Befund: 2D-Skizze, 3D und Flächenkontrolle lesen heute je eigene Stücke des Rechner-Ergebnisses. Neu `baumodell.mjs`: `baumodell(r, ort)` baut aus rechne() + geometrie(r) + Kataster-Polygon + Teilen des Vektor-Plans ein Modell (Grundstück, Zonen, Trakte mit Geschoßen, Vorbauten, Garage, Liste „fehlt“); `pruefeBaumodell(m)` prüft ohne Bild. Rechnet keine Rechner-Zahl neu; maske.js unverändert.
+Entscheidung: eigenes Modul statt Einbau in maske.js (Rechnung bleibt unberührt). 3D noch nicht umgebaut.
+Test-Satz (5 Adressen, Vorgarten ohne Adresse): 4 Prüfungen rot – Darwingasse 9 Balkone an der Innenecke (Rechner-Länge passt nicht auf das Rechteck-Modell), Alliiertenstraße 13 Trakt 98,3 % in der Zone (schiefes Grundstück). Offen: Hoftrakt-Lage, abgewickelte Flügel (R126), Fenster.
+Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120, 234/234.
+Noch nicht automatisch: Modell läuft im Test nur für Adressen im Vektor-Paket PD 8166; Platzierung nur gerader Trakt und Eck mit 2 Flügeln; Hoftrakt ohne Lage; Vorgarten fehlt ganz.
+
+## Eck-Balkon: Innenecke + Hoffassade (13.12.2026, nur lokal, kein Push) – R213–R216
+Befund: An Ecken mit 2 Flügeln stießen die Balkone beider Flügel an der Innenecke zusammen; der Rechner nahm als Hoffassade `hofseite` aus dem Paket und zog nur 1 × 3 m ab.
+Entscheidung (Eduard 13.12.): R213 an der Innenecke zusätzlich die Balkontiefe (GB-14, 2,50 m) frei · R214 Hoffassade = Front − Trakttiefe des anderen Flügels · R215 Baumodell „Trakt in Zone“ bleibt 99 %, gerader Rechteck-Trakt mit passender Fläche gelb · R216 Tür 1,0 / Geländer 1,10 / Abschnitt 3,2 m = Darstellungs-ANNAHME.
+Wirkung: 41 Ecken geändert, 193 Bauplätze gleich. Balkon gesamt 7 251,88 → 5 555,12 m²; Baumodell Überschneidungen 28 → 0. Offen bei Eduard: bei 10 Ecken ist „Front − Trakttiefe“ länger als die Hofkante im Plan, 7 Adressen bekommen mehr Balkon (Alliiertenstraße 20: 11,40 → 289,20 m²).
+Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120, 234/234, Gesetzbuch 46 ↔ 46.
+Noch nicht automatisch: Ecken mit mehr als 2 Flügeln (60) ohne Eck-Geometrie → Balkon dort unverändert; Baumodell-Platzierung bei Ecken (8 von 41 ≥ 99 %); Seitenprüfung im Browser nicht gelaufen.
+Nachtrag 13.12. 21:17 (R214-Ergänzung Eduard 21:14, lokal, kein Push): Hoffassade an der Ecke = min(Front − Trakttiefe, `hofseite` aus dem Plan). Wirkung: keine Ecke bekommt mehr Balkon als vor den Entscheidungen (vorher 7); Balkon gesamt 41 Ecken 4 734,72 m² (v439: 7 251,88); 3 Ecken ohne Balkon (Volkertplatz 1, Alliiertenstraße 20, Lampigasse 1). Kurs 120/120, 234/234; Prüfstand 116 / 12 / 62 (nicht neu gelaufen, kein Leser-Code geändert).
+
+## Stiegenhäuser: kleinste stimmige Zahl (13.12.2026 21:25, nur lokal, kein Push) – R217
+Befund: Die Schleife in K12.4 setzte die Stiegenhäuser auf den Bedarf des ersten Durchlaufs und nahm nichts zurück. Gabelsbergergasse 2: weniger Balkon → Regelgeschoß 4,49 statt 4,55 Wohnungen → 1 statt 2 Stiegenhäuser → +200,04 m² Nutzfläche, Grundwert +79.668 € (belegt mit Mitschrift der Schleife).
+Entscheidung (Eduard 13.12. 21:20): Stiegenhäuser fallen weg, wenn die Wohnungen je Geschoß sie nicht mehr brauchen. Gebaut als kleinste in sich stimmige Zahl (Probe mit einem Stiegenhaus weniger; verworfene Probe lässt das frühere Ergebnis unverändert).
+Wirkung: 6 von 234 Bauplätzen je 1 Stiegenhaus weniger (+937,95 m² Nutzfläche). Verworfen (mit Grund): „immer auf den Bedarf des letzten Durchlaufs setzen“ – pendelt bei 9 Bauplätzen endlos zwischen zwei Zahlen.
+Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (nicht neu gelaufen, kein Leser-Code geändert). Kurs 120/120, 234/234, Gesetzbuch 46 ↔ 46.
+Noch nicht automatisch: Soll der Seitenprüfung für 4 Adressen (Alliiertenstraße 12, Darwingasse 17, Darwingasse 35, Lessinggasse 14) noch alt.
+Seitenprüfung lokal 13.12. 21:26: 18 grün · 4 ROT von 22 (nur die 4 erwarteten Soll-Abweichungen), Konsole 0, 0 Stadt-Abfragen.
+
+## PD 8166: Ampel nach R203 in der Paket-Datei, Regelstand (13.12.2026, Commit lokal 988a2d4, kein Push)
+Befund: `daten/vektor/pd8166.json` trug je Teil die Ampel vor R203; die Seite liest dieses Feld nicht (färbt in `planZeilen`), andere Nutzer (Karte) lasen falsche Ampeln.
+Entscheidung: „m² ohne 2. Beleg“ ist Hinweis, kein Ampel-Grund (R203, R110) – gelb 311 → 81 Teile, sonst kein Wert geändert. Kopf `regelstand` + `gebaut`; Leser verweigern Pakete ohne Regelstand oder unter R203 (M36). Alte Kopie gelöscht.
+Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120, 234/234, Seitenprüfung 22/22.
+Noch nicht automatisch: Pipeline R211/R212 existiert noch nicht als Code; Seite und Datei färben 34 Teile verschieden.
+Soll der Seitenprüfung 13.12. 21:31 (Eduard): Alliiertenstraße 12, Darwingasse 17, Darwingasse 35 (R213/R214), Lessinggasse 14 (R217) neu, Herkunft je Wert in `soll_herkunft`; Seitenprüfung lokal 22 von 22 grün, Konsole 0.
+R217 Nachtrag 13.12. 21:57: Zusatz „kleinste stimmige Zahl“ von Eduard bestätigt; Zeile „Erschließung: n Stiegenhäuser“ erscheint immer bei mehr als einem Stiegenhaus (69 von 69, vorher fehlte sie bei 8 Pendel-Fällen), kein Wert geändert. Offen: Wohnungszahl kippt an der Rundung Ø 80 m² (Darwingasse 17). Kurs 120/120, 234/234, Seitenprüfung 22/22.

@@ -1,0 +1,11 @@
+{
+  "hinweis": "TESTDATEI (Auftrag PROMPT_BAUMODELL_1, 13.12.2026): fester Test-Satz für das Baumodell. Adressen aus daten/vektor/pd8166.json. Kein Leser-Code.",
+  "faelle": [
+    { "fall": "gerader Trakt", "adresse": "Darwingasse 7" },
+    { "fall": "Eckgrundstück", "adresse": "Darwingasse 9" },
+    { "fall": "Straßen- + Hoftrakt", "adresse": "Darwingasse 3" },
+    { "fall": "Vorgarten", "adresse": null, "grund": "keine Adresse vorhanden: Vorgarten kommt in den 234 Bauplätzen und den Kurs-Beispielen nicht vor" },
+    { "fall": "voll bebaut ohne Grün", "adresse": "Alliiertenstraße 13" },
+    { "fall": "gemischte Widmung", "adresse": "Darwingasse 1" }
+  ]
+}
