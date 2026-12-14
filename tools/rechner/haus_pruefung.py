@@ -20,11 +20,14 @@ if nur:
     L = [a for a in L if a['adresse'] in nur]
 if '--ohne-liste' in arg:
     L = []
+if opt('--adressen'):   # weitere Adressen aus einer Datei außerhalb des Repos: eine Adresse je Zeile
+    L = L + [{'adresse': z.strip()} for z in open(opt('--adressen'), encoding='utf-8') if z.strip() and not z.startswith('#')]
 
 LIES = '''() => { const q = s => document.querySelector(s), sec = q('#resHaus'), h = window.__haus, x = q('.g-close');
   return { d3: sec ? sec.dataset.d3 || null : null, versteckt: sec ? sec.hidden : null, kopf: (q('#hausH') || {}).textContent, quelle: (q('#resMaske') || { dataset: {} }).dataset.quelle || null,
     leerText: q('#hausLeer') && !q('#hausLeer').hidden ? q('#hausLeer').textContent : null, canvas: !!q('#hausSzene canvas'), kreuz: x ? getComputedStyle(x).display : 'fehlt',
     rechOffen: q('#resRech') ? q('#resRech').open : null, werte: document.querySelectorAll('.qm-top b').length,
+    lage: sec ? sec.dataset.lage || null : null, ms: sec && sec.dataset.ms ? +sec.dataset.ms : null, hinweis: !!(q('#hausVereinf') && !q('#hausVereinf').hidden && getComputedStyle(q('#hausVereinf')).display !== 'none'),
     info: h ? h.info : null, pruef: h ? h.pruef : null, ebenen: h ? h.geschosse : null }; }'''
 ROLL = '''() => { const b = document.querySelector('.g-in'), g = document.querySelector('#gate'); return b.scrollHeight > b.clientHeight + 2 ? b.scrollTop : g.scrollTop; }'''
 ROLL_MAX = '''() => { const b = document.querySelector('.g-in'), g = document.querySelector('#gate'), e = b.scrollHeight > b.clientHeight + 2 ? b : g; return e.scrollHeight - e.clientHeight; }'''
@@ -77,6 +80,7 @@ def oeffnen(ctx, adr, fehler):
 
 _gb = {e['id']: e['werte'] for e in json.load(open(os.path.join(HIER, '../../daten/gesetzbuch.json')))['eintraege']}
 GB_SOLL = (_gb['GB-47']['abstand_oeffnung_brandwand_m'], _gb['GB-48']['wandstreifen_m'])   # R226: Werte aus dem Gesetzbuch, nicht aus dem Skript
+ZEIT_MS = 2000   # Auftrag 3D-ALLE: Modell höchstens 2 s nach dem Rechner-Ergebnis
 rot_n, zeilen, r226, touch_txt = 0, [], [], []
 with sync_playwright() as p:
     br = p.chromium.launch()
@@ -91,13 +95,13 @@ with sync_playwright() as p:
         rot, gelb = [], []
         if F:
             rot.append('Konsole: ' + F[0])
-        if o['kreuz'] != 'none':
+        if o['d3'] is None and not o['werte']:
+            gelb.append('Seite ohne Ergebnis (Adresse nicht gefunden / nicht eindeutig)')
+        elif o['kreuz'] != 'none':
             rot.append('× sichtbar')
-        if o['quelle'] == 'vektor':
+        if o['quelle'] == 'vektor' or o['werte']:   # R227: jede Adresse mit Rechnung (Vektor oder Raster/Stadt-Daten) zeigt das Modell
             i, pr = o['info'], o['pruef']
-            if (o['d3'] or '').startswith('Modell nicht möglich') and o['leerText'] and not o['canvas']:
-                gelb.append('Hinweis statt Modell – ' + o['d3'])     # Lage des Baukörpers am Grundstück nicht bestimmbar: Hinweis, keine Kiste (R222)
-            elif o['d3'] != 'ok' or not o['canvas'] or not i:
+            if o['d3'] != 'ok' or not o['canvas'] or not i:
                 rot.append('kein Modell: ' + str(o['d3']))
             else:
                 soll = max(z['nV'] + z['dg'] for z in i['zonen'])
@@ -105,7 +109,7 @@ with sync_playwright() as p:
                     rot.append(f"Ebenen 3D {o['ebenen']} ≠ Rechner {soll}")
                 if not re.search(rf"\b{i['geschosse']} Gescho", o['kopf'] or '') or (i['dg'] and not re.search(rf"\+ {i['dg']} Dachgescho", o['kopf'] or '')):
                     rot.append('Überschrift ≠ Rechner: ' + str(o['kopf']))
-                if abs(pr['terrassenM2'] + pr['dachOhneZugangM2'] - pr['terrassenRechnerM2']) > 0.05:
+                if abs(pr['terrassenM2'] + pr['dachOhneZugangM2'] + pr['terrassenKleinM2'] - pr['terrassenRechnerM2']) > 0.05:   # Reste bis 1 m² werden nicht als Terrasse gezeichnet, zählen aber mit
                     rot.append(f"Terrassen 3D {pr['terrassenM2']} + ohne Zugang {pr['dachOhneZugangM2']} ≠ Rechner {pr['terrassenRechnerM2']}")
                 if pr['balkonInKoerper'] or pr['terrasseInKoerper']:
                     rot.append('Durchdringung Balkon/Terrasse')
@@ -122,15 +126,20 @@ with sync_playwright() as p:
                 r226.append(f"| {adr} | {pr['fenster']} | {pr['erkerFenster']} | {pr['fensterInErker']} | {pr['fensterInBalkon']} | {pr['fensterFeuermauerMin']} | {pr['fensterWandUebereinanderMin']} | {pr['schwebend']} |")
                 if o['rechOffen']:
                     rot.append('Rechnung nicht eingeklappt')
-        elif o['werte']:
-            if o['d3'] != 'ohne Geometrie' or o['canvas'] or not o['leerText']:
-                rot.append('Raster: Hinweis fehlt / Kiste da: ' + str(o['d3']))
+                if o['lage'] == 'vereinfacht' and not o['hinweis']:
+                    rot.append('vereinfachte Lage ohne Hinweis')
+                if o['lage'] != 'vereinfacht' and o['hinweis']:
+                    rot.append('Hinweis ohne vereinfachte Lage')
+                if o['lage'] == 'vereinfacht':
+                    gelb.append('vereinfacht dargestellt')
+                if o['ms'] is None or o['ms'] > ZEIT_MS:
+                    rot.append(f"Modell nach {o['ms']} ms (Soll ≤ {ZEIT_MS})")
         else:
             if not o['versteckt']:
                 rot.append('ohne Rechnung, Abschnitt sichtbar')
         rot_n += bool(rot)
         i = o['info'] or {}
-        zeilen.append(f"| {adr} | {o['quelle']} | {o['d3']} | {o['kopf'] if o['d3'] == 'ok' else (o['leerText'] or '–')} | {o['ebenen'] or '–'} | {i.get('abwParzelle', '–')} | {len(F)} | {'ROT ' + '; '.join(rot) if rot else 'gelb: ' + '; '.join(gelb) if gelb else 'grün'} |")
+        zeilen.append(f"| {adr} | {o['quelle'] or ('raster' if o['werte'] else 'keine Rechnung')} | {o['d3']} · {o['lage'] or '–'} · {o['ms'] if o['ms'] is not None else '–'} ms | {o['kopf'] if o['d3'] == 'ok' else (o['leerText'] or '–')} | {o['ebenen'] or '–'} | {i.get('abwParzelle', '–')} | {len(F)} | {'ROT ' + '; '.join(rot) if rot else 'gelb: ' + '; '.join(gelb) if gelb else 'grün'} |")
         pg.close(); time.sleep(1)
     bed_txt = []
     if bed and ADR.fullmatch(bed):
@@ -196,7 +205,7 @@ with sync_playwright() as p:
     br.close()
 print(f"Basis {basis} · Stadt-Antworten aus Aufnahme: {n_har if n_har else 'nein'}\n")
 if zeilen:
-    print('| Adresse | Quelle | 3D | Überschrift / Hinweis | Ebenen | Abw. Grundstück % | Konsole | Ergebnis |\n|---|---|---|---|---|---|---|---|'); print('\n'.join(zeilen))
+    print('| Adresse | Weg | 3D · Lage · Zeit | Überschrift / Hinweis | Ebenen | Abw. Grundstück % | Konsole | Ergebnis |\n|---|---|---|---|---|---|---|---|'); print('\n'.join(zeilen))
 if r226:
     print('\n| R226 Fenster | Fenster | davon Erker | in Erker | in Balkon | Feuermauer min. m | Wand übereinander min. m | vor ihrem Geschoß |\n|---|---|---|---|---|---|---|---|'); print('\n'.join(r226))
 if touch_txt:

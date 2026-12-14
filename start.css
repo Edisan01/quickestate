@@ -679,3 +679,7 @@ body:not(.on-sky):has(.g-in.has-res) .topnav{opacity:0;visibility:hidden;pointer
 .d-haus:not(.leer){padding-bottom:64px;box-sizing:border-box}
 @media (max-width:700px){.d-rech{border-radius:16px;padding:0 16px}.d-rh{font-size:18px}.d-hb{border-radius:16px;top:64px;height:calc(100vh - 180px)}.d-hh{font-size:20px}}
 @media (prefers-reduced-motion:reduce){.d-haus{height:auto}.d-hb{position:relative;top:auto}}
+
+/* R227: Hinweis bei vereinfachter Lage des 3D-Modells (gelb) */
+.d-hv{position:absolute;left:24px;bottom:46px;margin:0;padding:6px 12px;border-radius:980px;background:#F2C94C;color:#1B2A44;font-size:13px;font-weight:600;z-index:2;pointer-events:none}
+.d-haus.leer .d-hv{display:none}

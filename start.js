@@ -1162,13 +1162,14 @@ function start() {
   async function hausZeigen(g, r, Mk, quelle, D) { const nr = ++hausNr, sec = $('resHaus'), rech = $('resRech'), ok = !!(r && r.ok && !r.leer); hausWeg(); if (rech) rech.open = !ok; if (!sec) return;
     const leer = grund => { sec.hidden = false; sec.classList.add('leer'); $('hausLeer').hidden = false; $('hausH').textContent = 'Baukörper'; sec.dataset.d3 = grund; };
     if (!ok) { sec.hidden = true; sec.dataset.d3 = 'keine Rechnung'; return; }
-    if (quelle !== 'vektor' || !Mk || !g.polys || !g.polys.length) { leer('ohne Geometrie'); return; }
-    try { const { baue } = await import('./tools/3d/modell.mjs?v=2'); if (nr !== hausNr || M.sel !== g) return;
+    if (!Mk || !g.polys || !g.polys.length) { leer('ohne Geometrie'); return; }   // R227: jede Adresse mit Rechnung (Vektor oder Raster/Stadt-Daten) bekommt das Modell aus genau diesem Ergebnis
+    const t0 = performance.now(); $('hausVereinf').hidden = true;
+    try { const { baue } = await import('./tools/3d/modell.mjs?v=3'); if (nr !== hausNr || M.sel !== g) return;
       sec.hidden = false; sec.classList.remove('leer'); $('hausLeer').hidden = true; const tip = $('hausTip'); tip.classList.remove('weg'); $('hausSzene').textContent = '';
       $('hausH').textContent = 'Baukörper · ' + r.w.geschosse + (r.w.geschosse === 1 ? ' Geschoß' : ' Geschoße') + (r.w.dg ? ' + ' + r.w.dg + (r.w.dg === 1 ? ' Dachgeschoß' : ' Dachgeschoße') : '');
-      hausM = baue($('hausSzene'), { r, geo: Mk.geometrie(r), gPolys: g.polys, gb: D && D.gb, adresse: $('resAddr').textContent.split(',')[0].trim(), grundFl: g.fl, blau: true, eingebettet: true,
+      hausM = baue($('hausSzene'), { r, geo: Mk.geometrie(r), gPolys: g.polys, gb: D && D.gb, strasse: (() => { try { const k = g.kanten && M.pt ? frontKante(g, M.pt) : null; return k ? [k.von, k.bis] : null; } catch (e) { return null; } })(), adresse: $('resAddr').textContent.split(',')[0].trim(), grundFl: g.fl, blau: true, eingebettet: true,
         ui: { stand: (n, von, fertig) => { $('hausStand').textContent = fertig || n >= von ? 'fertig · ' + von + ' Ebenen' : 'Ebene ' + n + ' von ' + von; }, gedreht: () => tip.classList.add('weg') } });
-      sec.dataset.d3 = 'ok'; window.__haus = hausM; hausRollen();
+      sec.dataset.d3 = 'ok'; sec.dataset.lage = hausM.lage; sec.dataset.ms = String(Math.round(performance.now() - t0)); $('hausVereinf').hidden = hausM.lage !== 'vereinfacht'; window.__haus = hausM; hausRollen();
     } catch (e) { hausWeg(); leer('Modell nicht möglich: ' + String(e && e.message || e).slice(0, 120)); } }
   const nachRechnung = (g, r, Mk, quelle, D) => { if (M.sel !== g) return; hausZeigen(g, r, Mk, quelle, D); preisAdr(); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
     if (!r || !r.ok || r.leer) { kachelSetzen('k-wohn', '–', 'keine Rechnung'); kachelSetzen('k-stell', '–', null); return; }
@@ -1244,7 +1245,7 @@ function start() {
         if (off) H.push('Lage der BB im Plan ' + BB.pd.join(' + ') + ' noch offen – im Plan prüfen'); }
       if (BB.status !== 'ok') H.unshift('<b class="rot">Besondere Bestimmungen NICHT geprüft – ' + (BB.status === 'pd_unbekannt' ? 'Plandokument von der Stadt nicht abrufbar' : 'Plandokument ' + BB.pd.join(' + ') + ' noch nicht erfasst') + '. Rechnung kann falsch sein.</b>');
       if (!front) { keine('<p class="g-cx">Rechnung: Straßenfront (Baulinie) im Plan nicht gefunden – ' + (R && R.fehler ? R.fehler : 'bitte Plan prüfen') + '.</p>'); return; }
-      const EIN = Mk.hofAusStadt(Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), hofEigen); g._bspE = { qeE: EIN, qeH2: H, qeGF: grundFl }; bspSend(); Mk.zeige(box, EIN, H, MD.D, { grundFl, oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'raster') });
+      const EIN = Mk.hofAusStadt(Mk.eingangEinfach({ grund: Math.max(g.fl - abtr, 0), front, tiefe: tiefeM, bb: BB, sb: R.strasse && R.strasse.breite || 0, bk: st.bk, umfang, eg_gv: /GV/.test(st.kl), bezirk: bezM ? +bezM : null, zone: spz ? spz[0].zone : null, zonen: spL, zoneOhne: spz ? u.spOhne || 0 : 0, r201, schutzzone: !!u.schutz, ecke: !!(R && R.ecke && R.ecke.length) }), hofEigen); g._bspE = { qeE: EIN, qeH2: H, qeGF: grundFl }; bspSend(); Mk.zeige(box, EIN, H, MD.D, { grundFl, oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'raster', MD.D) });
       requestAnimationFrame(ueberlauf); }); }
   const ladeKg = () => { if (!kgNamen) kgNamen = fetch(mitV('kataster/kg.json')).then(r => r.json()).then(j => (M.kg = j.kg)).catch(() => (M.kg = {})); return kgNamen; };
   const ueberlauf = () => gBox.toggleAttribute('data-lenis-prevent', gateFix && gBox.scrollHeight > gBox.clientHeight + 2);   // nur wenn die Box selbst scrollen muss, sonst scrollt die Seite; FIX16: nur im festen Fenster – im losen Fenster dreht das Rad die Seite weiter

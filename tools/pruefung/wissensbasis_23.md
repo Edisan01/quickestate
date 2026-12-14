@@ -281,3 +281,7 @@ Noch nicht automatisch: 3D-Lage bei Bauplätzen aus mehreren Grundstücken; Trac
 - v443: pd8166.json Regelstand R221, Grund je Front wörtlich aus dem Paket (R225): 10 echte § 75 Abs. 4a statt 164 pauschal. Prüfstand unverändert 116/12/62.
 - v444: 3D-Fenster nach R226 aus GB-47/GB-48, Teile erst mit ihrem Geschoß, Handy-Touch geprüft. Gesetzbuch 49 ↔ 49.
 - Noch nicht automatisch: 3D-Lage bei Bauplatz aus mehreren Grundstücken (Lessinggasse 14).
+
+### 15.12.2026 – v445 3D für jede Adresse (R227)
+- Modell auch im Raster-/Stadt-Daten-Weg; Lage unsicher → vereinfacht + gelber Hinweis. 22 Prüfadressen + 20 Zufallsadressen geprüft (15 mit Modell, 5 ohne Rechnung). Prüfstand unverändert.
+- Noch nicht automatisch: echte Lage bei mehreren Straßenflügeln an verschiedenen Straßen (Lessinggasse 14) und bei mehreren Hoftrakten.
