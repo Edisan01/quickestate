@@ -170,7 +170,7 @@ export function rechne(E, D, O = {}) {
     const bkR = f.bkGegenueber ? Math.min(f.bk, f.bkGegenueber) : f.bk;
     if (f.ghFix != null) { f.gh = Math.min(f.ghFix, f.bkMax); f.grund = (f.sb ? 'Straßenbreite ' + f.sb.toFixed(2) + ' m (Planzahl) → ' : '') + 'Höhe des Flügels ' + f.gh.toFixed(2) + ' m laut Vektor-Paket (R126, § 75(4)/(5) dort gerechnet)'; }
     else if (f.schutzzone) { f.gh = f.bkMax; f.grund = 'Schutzzone § 75(6): Plan/BK-Höhe'; rc('GB-10', 'ja', f.name + ': ' + f.grund); }
-    else if (f.abs4a) { f.gh = f.bkMax; f.grund = '§ 75(4a): Einschränkung entfällt'; }
+    else if (f.abs4a) { f.gh = f.bkMax; f.grund = f.sbGrund || '§ 75(4) gilt nicht – Grund nicht im Paket'; }   // R225 (Eduard 14.12.2026 23:40): § 75 Abs. 4a nur in den zwei Fällen des Gesetzes – der Grund steht je Front im Paket (sbGrund), nie stillschweigend „4a“
     else if (f.hof) { f.gh = f.bkMax; f.grund = 'nicht an der Straße: § 75(4) gilt nicht'; }
     else if (f.sb) { const zu = bkR <= 2 ? ZU.I : bkR === 3 ? ZU.III : bkR === 4 ? (f.sb <= 15 ? ZU.IV_bis15 : ZU.IV_ueber15) : null; f.gh75 = zu == null ? f.sb * 2 : f.sb + zu;
       f.ein = f.gh75 < f.bkMax; f.gh = Math.min(f.bkMax, f.gh75); f.grund = f.sb.toFixed(2) + (zu == null ? ' × 2' : ' + ' + zu) + ' = ' + f.gh75.toFixed(2) + (f.ein ? ' kleiner als ' : ' nicht kleiner als ') + f.bkMax.toFixed(2); }
