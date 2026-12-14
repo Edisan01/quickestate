@@ -647,3 +647,35 @@ body:not(.on-sky):has(.g-in.has-res) .topnav{opacity:0;visibility:hidden;pointer
 .g-in.has-res .d-kacheln .gelb-k .d-kl::before{content:"● ";color:#C58A0B}.g-in.has-res .d-kacheln .rot-k .d-kl::before{content:"● ";color:#C8102E}
 .d-pruef{margin-top:12px}.g-in.has-res .d-pruef .g-card{border-radius:16px;padding:14px 16px 14px 40px}.g-in.has-res .d-pruef .g-card::before{left:16px;top:19px}
 }
+/* R222 (Eduard 14.12.2026): Ergebnis als durchgehender Fluss – Preis → Rechnung (Details aufklappbar) → „Der Plan wird zum Haus“ mit dem 3D-Modell der Adresse. Kein × nötig. */
+.gate.fix:has(.g-in.has-res) .g-close{display:none}
+.d-rech{margin:40px 0 0;background:#fff;border-radius:22px;padding:0 22px}
+.d-rech>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 2px;cursor:pointer;list-style:none}
+.d-rech>summary::-webkit-details-marker{display:none}
+.d-rh{font-size:22px;font-weight:700;line-height:1.2;color:#1D1D1F}
+.d-rs::after{content:"Details anzeigen";font-size:14px;font-weight:500;color:#0B1F3A;border-bottom:1px solid currentColor}
+.d-rech[open] .d-rs::after{content:"Details schließen"}
+.d-rech>summary:focus-visible{outline:2px solid #0B1F3A;outline-offset:4px;border-radius:8px}
+.d-rech[open]{padding-bottom:22px}
+.d-haus{position:relative;margin:40px 0 0;height:calc(240vh - 190px)}
+.d-haus.leer{height:auto}
+.d-hb{position:sticky;top:76px;height:calc(100vh - 200px);min-height:340px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#203E78 0%,#2F529A 100%);color:#EFE6D6}
+.d-haus.leer .d-hb{position:static;height:auto;min-height:0;padding:28px 24px 30px}
+.d-hk{position:absolute;left:24px;top:20px;margin:0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.8;z-index:2;pointer-events:none}
+.d-hh{position:absolute;left:24px;top:42px;margin:0;font-size:26px;font-weight:700;line-height:1.2;color:#EFE6D6;z-index:2;pointer-events:none}
+.d-haus.leer .d-hk,.d-haus.leer .d-hh{position:static}
+.d-haus.leer .d-hh{margin-top:6px}
+.d-hs{position:absolute;inset:0;cursor:grab}
+.d-hs:active{cursor:grabbing}
+.d-hs canvas{display:block;width:100%;height:100%}
+.d-haus.leer .d-hs,.d-haus.leer .d-ht,.d-haus.leer .d-hz{display:none}
+.d-ht{position:absolute;right:20px;bottom:18px;margin:0;padding:8px 14px;border-radius:980px;background:rgba(239,230,214,.16);font-size:13px;z-index:2;pointer-events:none;transition:opacity .4s}
+.d-ht.weg{opacity:0}
+.d-hz{position:absolute;left:24px;bottom:18px;margin:0;font-size:14px;font-variant-numeric:tabular-nums;z-index:2;pointer-events:none}
+.d-hl{margin:10px 0 0;font-size:16px;line-height:1.4}
+.d-hn{position:absolute;left:50%;bottom:0;transform:translateX(-50%);min-height:40px;padding:10px 18px;border:0;border-radius:980px;background:#0B1F3A;color:#fff;font:500 14px/1 inherit;cursor:pointer}
+.d-haus.leer .d-hn{position:static;transform:none;display:block;margin:18px auto 0}
+.d-hn:hover,.d-hn:focus-visible{background:#1d3a66}
+.d-haus:not(.leer){padding-bottom:64px;box-sizing:border-box}
+@media (max-width:700px){.d-rech{border-radius:16px;padding:0 16px}.d-rh{font-size:18px}.d-hb{border-radius:16px;top:64px;height:calc(100vh - 180px)}.d-hh{font-size:20px}}
+@media (prefers-reduced-motion:reduce){.d-haus{height:auto}.d-hb{position:relative;top:auto}}

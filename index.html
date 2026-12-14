@@ -13,7 +13,7 @@
 <meta property="og:description" content="Baurechner, Baue mit Shifty und Objekte in Wien.">
 <meta property="og:image" content="https://quickestate.at/img/skyview-penthouse-dachterrasse-stephansdom.webp">
 <link rel="preload" href="fonts/oswald-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="start.css?v=438">
+<link rel="stylesheet" href="start.css?v=442">
 <link rel="stylesheet" href="maske.css?v=4">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"QuickEstate","url":"https://quickestate.at/","slogan":"See beyond.","founder":{"@id":"#eduard"}},{"@type":"Person","@id":"#eduard","name":"Eduard Beches","alternateName":"Shifty","address":{"@type":"PostalAddress","addressLocality":"Wien","addressCountry":"AT"}}]}
@@ -88,9 +88,20 @@
       <div class="g-cards d-kacheln" id="resFakten"></div>
       <div class="g-cards d-pruef" id="resDeut"></div>
       </div>
-      <h3 class="d-h" id="resRH">So rechnen wir.</h3>
-      <div id="resMaske"></div>
+      <details class="d-rech" id="resRech"><summary><span class="d-rh" id="resRH">So rechnen wir.</span><span class="d-rs" aria-hidden="true"></span></summary>
+      <div id="resMaske"></div></details>
       <p class="g-src">Flächenwidmungsplan &amp; Luftbild: Stadt Wien – data.wien.gv.at · Grundstücke &amp; Einlagezahlen: BEV – kataster.bev.gv.at · CC BY 4.0 · Grenzen nicht vermessungsgenau</p>
+      <section class="d-haus" id="resHaus" aria-labelledby="hausH" hidden>
+        <div class="d-hb">
+          <p class="d-hk">06 / 06 · Der Plan wird zum Haus</p>
+          <h3 class="d-hh" id="hausH">Baukörper</h3>
+          <div class="d-hs" id="hausSzene"></div>
+          <p class="d-ht" id="hausTip">Ziehen zum Drehen</p>
+          <p class="d-hz" id="hausStand"></p>
+          <p class="d-hl" id="hausLeer" hidden>3D folgt für diese Adresse.</p>
+        </div>
+        <button type="button" class="d-hn" id="hausNeu">Andere Adresse</button>
+      </section>
     </div>
     <p class="g-n">Unverbindliche Ersteinschätzung · keine Rechts- oder Bewertungsberatung · Daten: Stadt Wien · nichts wird gespeichert</p>
   </div>
@@ -119,6 +130,6 @@
 <script src="lib/ScrollTrigger.min.js" defer></script>
 <script src="lib/lenis.min.js" defer></script>
 <script src="mvt.js?v=413" defer></script>
-<script type="module" src="start.js?v=441"></script>
+<script type="module" src="start.js?v=442"></script>
 </body>
 </html>

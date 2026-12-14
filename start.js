@@ -190,7 +190,7 @@ function start() {
   for (let f = 1; f <= FL; f++) box.push(...rect(-2.1, -1.4, 2.1, 1.3, H * f / FL));
   const body = lineObj(box, BEIGE);
   const hm = lineObj([2.7, 0, 1.3, 2.7, H, 1.3, 2.55, H, 1.3, 2.85, H, 1.3, 2.55, 0, 1.3, 2.85, 0, 1.3], 0xA9C3DD);
-  const STEPS = ['Grundstück · Beispiel 500 m²', 'Baufluchtlinie', 'Bauklasse II · bis 12 m', 'Baukörper · 4 Geschoße'];
+  const STEPS = ['Grundstück · Beispiel 500 m²', 'Baufluchtlinie', 'Bauklasse II · bis 12 m', 'Beispiel · Baukörper 4 Geschoße'];   // R222: das Modell der eigenen Adresse steht im Ergebnis (Abschnitt „Der Plan wird zum Haus“)
   const planStep = document.getElementById('planStep');
   let lastStep = -1;
   const seg01 = (a, b) => Math.min(1, Math.max(0, (S.plan - a) / (b - a)));
@@ -419,9 +419,9 @@ function start() {
     const box = document.querySelector('.g-in'), el = box.scrollHeight > box.clientHeight + 2 ? box : gateEl; e.preventDefault();
     el.scrollBy({ top: Math.abs(d) < 1 ? d * el.clientHeight : d, behavior: Math.abs(d) < 1 ? 'smooth' : 'auto' }); return true; }
   gClose.addEventListener('click', gateSchliessen);
-  gateEl.addEventListener('click', e => { if (gateFix && e.target === gateEl) gateSchliessen(); });
+  gateEl.addEventListener('click', e => { if (gateFix && e.target === gateEl && !document.querySelector('.g-in.has-res')) gateSchliessen(); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && gateFix) { gateSchliessen(); return; }
+    if (e.key === 'Escape' && gateFix) { if (!document.querySelector('.g-in.has-res')) gateSchliessen(); return; }   // R222: mit Ergebnis bleibt der Fluss offen – zurück über „Andere Adresse“
     if (rollTaste(e, document.activeElement)) return;
     // Tippen auf der Seite (ohne aktives Feld) öffnet das Fenster und übernimmt den Buchstaben
     const a = document.activeElement, feld = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
@@ -527,7 +527,7 @@ function start() {
       if (R.wahl) { gMsg.textContent = R.text; sugZeigen(adrSug(R.wahl.slice(0, 8))); gIn.focus({ preventScroll: true }); return; }
       await waehlen(R.f); if (R.fehlNr && M.marks.length && !gRes.hidden) $('resInfo').textContent = 'Hausnummer ' + R.fehlNr + ' gibt es in dieser Straße laut Stadt Wien nicht – wähle oben eine Hausnummer oder klick im Plan auf ein Grundstück.'; }).catch(() => { gMsg.textContent = 'Die Adresssuche der Stadt Wien ist gerade nicht erreichbar – bitte gleich nochmal versuchen.'; }); });
   $('resBack').addEventListener('click', eingabeZeigen);
-  function eingabeZeigen() { const bb = $('resBsp'); if (bb) { bb.hidden = true; const c = document.querySelector('#gateRes .g-cols'); if (c) c.style.display = ''; } ++wahlN; kartenLeeren(); M.marks = []; M.sel = null; M.akt = null; nummernZeigen(); gBox.classList.remove('has-res'); gRes.hidden = true; gIn.value = ''; gMsg.textContent = ''; gIn.focus({ preventScroll: true }); }
+  function eingabeZeigen() { const bb = $('resBsp'); if (bb) { bb.hidden = true; const c = document.querySelector('#gateRes .g-cols'); if (c) c.style.display = ''; } ++wahlN; kartenLeeren(); M.marks = []; M.sel = null; M.akt = null; nummernZeigen(); gBox.classList.remove('has-res'); gRes.hidden = true; try { hausWeg(); const hs = $('resHaus'); if (hs) hs.hidden = true; } catch (e) {}   /* R222: 3D-Modell der alten Adresse abbauen */ gIn.value = ''; gMsg.textContent = ''; gIn.focus({ preventScroll: true }); }
   // R209 (FIX16) Verlauf je Adresse: jede angenommene Adresse bekommt einen Eintrag ?adresse=… – die Zurück-Taste führt zur vorigen Adresse bzw. zur Eingabe
   const ADR_URL = /^[\p{L}0-9 .,\-\/]{3,80}$/u, adrKanon = f => { const P = f.properties, n = String(P.StreetNumber || ''), b = nrBasis(n), st = (/^\s*((?:\/\s*[\p{L}\d]+)+)/u.exec(n.slice(b.length)) || [0, ''])[1];   // Adresse für die URL: Straße + Hausnummer (+ Stiege), ohne Zusätze wie „(SCHULE)“
     return (P.StreetName && n ? P.StreetName + ' ' + (b + st).replace(/\s+/g, '') : P.Adresse.replace(/\s*\(.*?\)/g, '').trim()) + (P.PostalCode ? ', ' + P.PostalCode : ''); };
@@ -1151,7 +1151,26 @@ function start() {
       if (!n) { kp.className = 'g-card gruen'; t.textContent = 'Keine Auffälligkeiten'; const ul = kp.querySelector('.g-pl'); if (ul) ul.remove(); kp.append(dEl('p', 'g-cx', 'Plan gelesen (Plandokument ' + VE.pd + ').')); } else t.textContent = n === 1 ? 'Ein Punkt zum Prüfen' : n + ' Punkte zum Prüfen'; }
     return Z; };
   /* R210: nach jeder Rechnung die Kacheln Wohnungen · Stellplätze · Straßenbreite füllen und die Skizzen Gebäudehöhe je Teil (R196) unter den Plan legen – mit derselben Kennung wie die Karten. Werte nur aus dem Rechner-Ergebnis. */
-  const nachRechnung = (g, r, Mk, quelle) => { if (M.sel !== g) return; preisAdr(); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
+  /* R222 (Eduard 14.12.2026 22:59): Abschnitt „Der Plan wird zum Haus“ im Ergebnis-Fluss – das 3D-Modell DIESER Adresse aus dem Rechner (rechne + geometrie der Maske, Baustein tools/3d/modell.mjs, R196/M36).
+     Es baut sich beim Blättern Geschoß für Geschoß auf und ist am Ende des Abschnitts fertig. Ohne Vektor-Geometrie: Hinweis statt Platzhalter. Die Rechnung darüber ist aufklappbar (zu, wenn gerechnet wurde). */
+  let hausM = null, hausNr = 0;
+  const hausWeg = () => { if (hausM) { try { hausM.ende(); } catch (e) {} hausM = null; } window.__haus = null; };
+  const hausRollen = () => { const sec = $('resHaus'); if (!hausM || !sec || sec.hidden) return; const sc = gBox.scrollHeight > gBox.clientHeight + 2 ? gBox : gateEl, hb = sec.firstElementChild, a = sec.getBoundingClientRect(), b = sc.getBoundingClientRect(), oben = parseFloat(getComputedStyle(hb).top) || 0, n = a.height - hb.offsetHeight - (parseFloat(getComputedStyle(sec).paddingBottom) || 0);
+    hausM.setBuild(n > 1 ? Math.min(1, Math.max(0, (oben - (a.top - b.top)) / n)) : 1); };   // 0 = Bühne steht ganz im Bild (klebt oben), 1 = Ende des Abschnitts
+  [gBox, gateEl].forEach(x => x.addEventListener('scroll', hausRollen, { passive: true })); addEventListener('resize', hausRollen);
+  $('hausNeu').addEventListener('click', () => { $('resBack').click(); gBox.scrollTop = 0; gateEl.scrollTop = 0; });
+  async function hausZeigen(g, r, Mk, quelle) { const nr = ++hausNr, sec = $('resHaus'), rech = $('resRech'), ok = !!(r && r.ok && !r.leer); hausWeg(); if (rech) rech.open = !ok; if (!sec) return;
+    const leer = grund => { sec.hidden = false; sec.classList.add('leer'); $('hausLeer').hidden = false; $('hausH').textContent = 'Baukörper'; sec.dataset.d3 = grund; };
+    if (!ok) { sec.hidden = true; sec.dataset.d3 = 'keine Rechnung'; return; }
+    if (quelle !== 'vektor' || !Mk || !g.polys || !g.polys.length) { leer('ohne Geometrie'); return; }
+    try { const { baue } = await import('./tools/3d/modell.mjs?v=1'); if (nr !== hausNr || M.sel !== g) return;
+      sec.hidden = false; sec.classList.remove('leer'); $('hausLeer').hidden = true; const tip = $('hausTip'); tip.classList.remove('weg'); $('hausSzene').textContent = '';
+      $('hausH').textContent = 'Baukörper · ' + r.w.geschosse + (r.w.geschosse === 1 ? ' Geschoß' : ' Geschoße') + (r.w.dg ? ' + ' + r.w.dg + (r.w.dg === 1 ? ' Dachgeschoß' : ' Dachgeschoße') : '');
+      hausM = baue($('hausSzene'), { r, geo: Mk.geometrie(r), gPolys: g.polys, adresse: $('resAddr').textContent.split(',')[0].trim(), grundFl: g.fl, blau: true, eingebettet: true,
+        ui: { stand: (n, von, fertig) => { $('hausStand').textContent = fertig || n >= von ? 'fertig · ' + von + ' Ebenen' : 'Ebene ' + n + ' von ' + von; }, gedreht: () => tip.classList.add('weg') } });
+      sec.dataset.d3 = 'ok'; window.__haus = hausM; hausRollen();
+    } catch (e) { hausWeg(); leer('Modell nicht möglich: ' + String(e && e.message || e).slice(0, 120)); } }
+  const nachRechnung = (g, r, Mk, quelle) => { if (M.sel !== g) return; hausZeigen(g, r, Mk, quelle); preisAdr(); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
     if (!r || !r.ok || r.leer) { kachelSetzen('k-wohn', '–', 'keine Rechnung'); kachelSetzen('k-stell', '–', null); return; }
     kachelSetzen('k-wohn', String(r.w.we), de0(r.w.wnf) + ' m² Verkaufsfläche');
     const ks = document.querySelector('#resFakten .k-stell'); if (ks) kachelSetzen('k-stell', r.w.pflicht + ' Pflicht', [ks.dataset.zone ? ks.dataset.zone + (r.w.zonePct != null && /^Zone \d/.test(ks.dataset.zone) ? ' · ' + Math.round(r.w.zonePct * 100) + ' %' : '') : '', r.w.stpl + ' in der Garage', r.w.abloese ? r.w.abloese + ' abgelöst' : ''].filter(Boolean).join(' · '));

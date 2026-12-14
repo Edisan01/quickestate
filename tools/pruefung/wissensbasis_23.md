@@ -270,3 +270,9 @@ Entscheidung (Eduard 13.12. 21:36): Ampel entsteht nur bei der Paket-Erzeugung; 
 Wirkung PD 8166: gelb 81 → 0 Teile, grün 544 (138 399 m²); Datei ↔ Seite ↔ Karte 0 Unterschiede; kein Rechenwert geändert. Pakete vor R219 werden verweigert (M36). Seite lokal v441.
 Prüfstand-Zahl: 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120, 234/234, Seitenprüfung 22/22.
 Noch nicht automatisch: Raster-Weg bleibt gelb (R201); Soll-Version der Seitenprüfung (438) von Hand.
+v441 live 13.12.2026 22:12 (origin/main 0c1abd5): Live-Prüfung GRÜN 22 von 22, Konsole 0.
+
+14.12.2026 LESER-ALLGEMEIN-1 / PLAN-2 PD 8485 / R221 (lokal, kein Push): Leser allgemein (GeoPDF zuerst, Textteil nach Bedeutung, Nummern mit Buchstaben, Struktureinheit als Zeichen, BB-Liste, Querstrich ≠ Hinweislinie, BB aus allen Punkten, BB-Wirkung aus Wortlaut) als Patch tools/abdeckung/leser_allgemein_1.patch. PD 8485 gelesen 14 von 14 Flächen; Rechner rechnet Strukturgebiet nicht (Frage Eduard). R221: Paket-Kopf `bb`, je Flügel `sb`/`sbGrund`, Regelstand R221. Prüfstand 116/12/62 unverändert, Kurs 120/120, Vektor 234 von 234.
+Noch nicht automatisch: Zuordnungs-Stufe (Rechner-Eingabe) für andere PD als 8166; Rückfall R78 ohne GeoPDF; Freigabeliste nicht in tor/lese_alle eingehängt.
+14.12.2026 3D-SCROLL R222 (v442): Ergebnis als Fluss ohne ×, Rechnung aufklappbar, Abschnitt „Der Plan wird zum Haus“ mit 3D-Modell der Adresse (tools/3d/modell.mjs, nur Rechner-Werte). Lokal: Kurs 120/120, Vektor 234 von 234, Seitenprüfung 22 von 22, 3D 15 Modelle + 6 Hinweise (Raster) + 1 gelb (Lessinggasse 14 ohne Lage). Prüfstand unverändert 116/12/62.
+Noch nicht automatisch: 3D-Lage bei Bauplätzen aus mehreren Grundstücken; Trackpad/Vollbild/Handy nur von Hand prüfbar.
