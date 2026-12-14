@@ -805,6 +805,55 @@
     "R134"
    ],
    "reihenfolge": 26
+  },
+  {
+   "id": "GB-47",
+   "schritt": "K12.5 Fassade/Fenster",
+   "gesetz": "OIB-RL 2 (WBTV) Brandabschnitte – Öffnungen in Außenwänden an brandabschnittsbildenden Wänden",
+   "kern": "Türen, Fenster und sonstige Öffnungen in Außenwänden, die an brandabschnittsbildende Wände (z. B. Feuermauer zum Nachbarn) anschließen, müssen von der Mitte dieser Wand mind. 0,50 m Abstand haben, sofern die horizontale Brandübertragung nicht durch gleichwertige Maßnahmen begrenzt wird",
+   "werte": {
+    "abstand_oeffnung_brandwand_m": 0.5
+   },
+   "fundstelle": "OIB-RL 2 Pkt. 3.1.8 (Ausgabe 2019; in 2023 Nummer am Original prüfen)",
+   "stand": "Wortlaut 2023 am OIB-/RIS-Original bestätigen",
+   "regeln": [
+    "R226"
+   ],
+   "reihenfolge": 15
+  },
+  {
+   "id": "GB-48",
+   "schritt": "K12.5 Fassade/Fenster",
+   "gesetz": "OIB-RL 2 (WBTV) Brandüberschlag zwischen übereinanderliegenden Brandabschnitten",
+   "kern": "Begrenzen Decken übereinander liegende Brandabschnitte: deckenübergreifender Außenwandstreifen mind. 1,20 m Höhe in EI 90 ODER Decke mit mind. 0,80 m horizontal auskragendem Bauteil gleicher Feuerwiderstandsklasse verlängern",
+   "werte": {
+    "wandstreifen_m": 1.2,
+    "auskragung_alternativ_m": 0.8
+   },
+   "fundstelle": "OIB-RL 2 Pkt. 3.1.7 (2019) / 3.1.5 (2011)",
+   "stand": "in Kraft (WBTV); welche Decken im Wohnbau Brandabschnitte bilden, je Gebäudeklasse prüfen – 3D wendet es vorsichtig auf alle Geschoße an",
+   "regeln": [
+    "R226"
+   ],
+   "reihenfolge": 15
+  },
+  {
+   "id": "GB-49",
+   "schritt": "K12.5 Fassade/Fenster",
+   "gesetz": "OIB-RL 3 (WBTV) Pkt. 9.1 Belichtung",
+   "kern": "Lichteintrittsfläche (Architekturlichte) je Aufenthaltsraum mind. 12 % der Bodenfläche; bei Auskragung über dem Fenster > 1,50 m bis 3,00 m mind. 15 %, darüber je angefangenem Meter + 2 %; ab Raumtiefe > 5,00 m + 1 % je angefangenem Meter",
+   "werte": {
+    "licht_anteil": 0.12,
+    "licht_anteil_auskragung_15_30": 0.15,
+    "zuschlag_je_m_auskragung_ueber_3m": 0.02,
+    "zuschlag_je_m_tiefe_ueber_5m": 0.01
+   },
+   "fundstelle": "OIB-RL 3 Pkt. 9.1.1–9.1.4; MA 37 Fenstertausch (12 % seit 2015)",
+   "stand": "in Kraft (WBTV)",
+   "regeln": [
+    "R226"
+   ],
+   "reihenfolge": 15
   }
  ]
 }

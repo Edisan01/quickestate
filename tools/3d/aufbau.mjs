@@ -2,7 +2,7 @@
    Setzt auf die BESTEHENDE Rechner-Geometrie auf: rechne() + geometrie() aus maske.js.
    Keine neue Geometrie – nur die Werte, die der Rechner heute liefert (Footprint-Rechtecke je Ebene, FOK-Höhen).
    Three.js lokal (lib/three.module.min.js, CSP self). Orbit-Steuerung selbst, keine Bibliothek. */
-import { baue } from './modell.mjs?v=1';
+import { baue } from './modell.mjs?v=2';
 import { rechne, geometrie, pruefeDaten, paketFehler } from '../../maske.js';
 
 const ADRESSE = new URLSearchParams(location.search).get('adr') || 'Darwingasse 7';
@@ -32,7 +32,7 @@ async function main() {
   const r = rechne({ ...JSON.parse(JSON.stringify(b.E)), masse: 'vektor', bezirk: 2, grundbuch: b.m2 }, D, {});
   const geo = geometrie(r);
   // --- Modell zeichnen (Baustein modell.mjs – derselbe wie im Abschnitt „Der Plan wird zum Haus“ der Startseite, R222) ---
-  baue($('#szene'), { r, geo, gPolys, adresse: ADRESSE, grundFl: b.m2,
+  baue($('#szene'), { r, geo, gPolys, gb: D.gb, adresse: ADRESSE, grundFl: b.m2,
     ui: { stand: (n, von, fertig) => { $('#stand').textContent = fertig ? 'fertig' : `Geschoß ${n} / ${von}`; }, kopf: h => { $('#kopf').innerHTML = h; } } });
   window.__ready = true;
 }

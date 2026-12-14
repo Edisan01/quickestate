@@ -75,7 +75,9 @@ def oeffnen(ctx, adr, fehler):
     return pg, pg.evaluate(LIES)
 
 
-rot_n, zeilen = 0, []
+_gb = {e['id']: e['werte'] for e in json.load(open(os.path.join(HIER, '../../daten/gesetzbuch.json')))['eintraege']}
+GB_SOLL = (_gb['GB-47']['abstand_oeffnung_brandwand_m'], _gb['GB-48']['wandstreifen_m'])   # R226: Werte aus dem Gesetzbuch, nicht aus dem Skript
+rot_n, zeilen, r226, touch_txt = 0, [], [], []
 with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(viewport={'width': 1280, 'height': 800})
@@ -107,6 +109,17 @@ with sync_playwright() as p:
                     rot.append(f"Terrassen 3D {pr['terrassenM2']} + ohne Zugang {pr['dachOhneZugangM2']} ≠ Rechner {pr['terrassenRechnerM2']}")
                 if pr['balkonInKoerper'] or pr['terrasseInKoerper']:
                     rot.append('Durchdringung Balkon/Terrasse')
+                if pr['fensterInErker'] or pr['fensterInBalkon']:       # R226
+                    rot.append(f"Fenster in Erker {pr['fensterInErker']} / Balkon {pr['fensterInBalkon']}")
+                if (pr['feuermauerSoll'], pr['wandSoll']) != GB_SOLL:
+                    rot.append(f"Fensterregeln {pr['feuermauerSoll']}/{pr['wandSoll']} ≠ Gesetzbuch {GB_SOLL}")
+                if pr['fensterFeuermauerUnter05']:
+                    rot.append(f"{pr['fensterFeuermauerUnter05']} Fenster < 0,5 m an der Feuermauer")
+                if pr['fensterWandUebereinanderMin'] is not None and pr['fensterWandUebereinanderMin'] < pr['wandSoll'] - 1e-6:
+                    rot.append(f"Wand zwischen Fenstern übereinander {pr['fensterWandUebereinanderMin']} m < 1,2")
+                if pr['schwebend']:
+                    rot.append(f"{pr['schwebend']} Teile erscheinen vor ihrem Geschoß")
+                r226.append(f"| {adr} | {pr['fenster']} | {pr['erkerFenster']} | {pr['fensterInErker']} | {pr['fensterInBalkon']} | {pr['fensterFeuermauerMin']} | {pr['fensterWandUebereinanderMin']} | {pr['schwebend']} |")
                 if o['rechOffen']:
                     rot.append('Rechnung nicht eingeklappt')
         elif o['werte']:
@@ -142,6 +155,32 @@ with sync_playwright() as p:
         T('Zurück-Taste des Browsers führt zur Eingabe', pg.evaluate("document.querySelector('#gateRes').hidden"))
         T('Konsole ohne Fehler', not F and not F2, '; '.join((F + F2)[:2]))
         rot_n += sum('ROT' in z for z in bed_txt); pg.close()
+    if bed and ADR.fullmatch(bed):   # Handy: ein Finger waagrecht = drehen (Seite steht), senkrecht = blättern; großes Fenster (Vollbild-Größe): Bühne passt sich an
+        tc = br.new_context(viewport={'width': 390, 'height': 780}, has_touch=True, is_mobile=True, device_scale_factor=2); wiedergabe(tc); F = []; pg, o = oeffnen(tc, bed, F)
+        T = lambda name, ok, was='': touch_txt.append(f"| {name} | {'grün' if ok else 'ROT'} | {was} |")
+        if o['d3'] != 'ok':
+            T('Handy: Modell geladen', False, str(o['d3']))
+        else:
+            b = pg.evaluate(BUEHNE); pg.evaluate(SETZ, b['start'] + 30); pg.wait_for_timeout(400); box = pg.locator('#hausSzene').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            cdp = tc.new_cdp_session(pg)
+            def wisch(x0, y0, x1, y1, n=10):
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y0}]})
+                for i in range(1, n + 1):
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x0 + (x1 - x0) * i / n, 'y': y0 + (y1 - y0) * i / n}]}); pg.wait_for_timeout(16)
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg.wait_for_timeout(500)
+            y0, w0 = pg.evaluate(ROLL), pg.evaluate('window.__haus.winkel()'); wisch(cx - 90, cy, cx + 90, cy); y1, w1 = pg.evaluate(ROLL), pg.evaluate('window.__haus.winkel()')
+            T('Handy: ein Finger waagrecht dreht', abs(w1 - w0) > 0.2, f'Winkel {w0:.2f} → {w1:.2f}'); T('Handy: Seite bleibt dabei stehen', abs(y1 - y0) < 2, f'Rollstand {y0:.0f} → {y1:.0f}')
+            wisch(cx, cy + 150, cx, cy - 150); y2, w2 = pg.evaluate(ROLL), pg.evaluate('window.__haus.winkel()')
+            T('Handy: ein Finger senkrecht blättert (baut auf)', y2 > y1 + 50, f'Rollstand {y1:.0f} → {y2:.0f}'); T('Handy: dabei kein Drehen', abs(w2 - w1) < 0.05, f'Winkel {w1:.2f} → {w2:.2f}')
+        T('Handy: Konsole ohne Fehler', not F, '; '.join(F[:2])); pg.close(); tc.close()
+        gc = br.new_context(viewport={'width': 1920, 'height': 1080}); wiedergabe(gc); F = []; pg, o = oeffnen(gc, bed, F)
+        if o['d3'] == 'ok':
+            b = pg.evaluate(BUEHNE); pg.evaluate(SETZ, b['start'] + 30); pg.wait_for_timeout(500); m = pg.evaluate("(() => { const c = document.querySelector('#hausSzene canvas'), s = document.querySelector('#hausSzene'); return [c.clientWidth, s.clientWidth, c.clientHeight, s.clientHeight]; })()")
+            pg.set_viewport_size({'width': 1280, 'height': 720}); pg.wait_for_timeout(700); m2 = pg.evaluate("(() => { const c = document.querySelector('#hausSzene canvas'), s = document.querySelector('#hausSzene'); return [c.clientWidth, s.clientWidth, c.clientHeight, s.clientHeight]; })()")
+            T('Großes Fenster 1920×1080 und Wechsel der Fenstergröße: Bühne passt', m[0] == m[1] and m[2] == m[3] and m2[0] == m2[1] and m2[2] == m2[3] and not F, f'{m} → {m2}')
+        else:
+            T('Großes Fenster: Modell geladen', False, str(o['d3']))
+        pg.close(); gc.close(); rot_n += sum('ROT' in z for z in touch_txt)
     if bilder and bild_adr:
         os.makedirs(bilder, exist_ok=True)
         for adr in bild_adr:
@@ -158,6 +197,10 @@ with sync_playwright() as p:
 print(f"Basis {basis} · Stadt-Antworten aus Aufnahme: {n_har if n_har else 'nein'}\n")
 if zeilen:
     print('| Adresse | Quelle | 3D | Überschrift / Hinweis | Ebenen | Abw. Grundstück % | Konsole | Ergebnis |\n|---|---|---|---|---|---|---|---|'); print('\n'.join(zeilen))
+if r226:
+    print('\n| R226 Fenster | Fenster | davon Erker | in Erker | in Balkon | Feuermauer min. m | Wand übereinander min. m | vor ihrem Geschoß |\n|---|---|---|---|---|---|---|---|'); print('\n'.join(r226))
+if touch_txt:
+    print('\n| Handy / großes Fenster (' + bed + ') | Ergebnis | Messwert |\n|---|---|---|'); print('\n'.join(touch_txt))
 if bed_txt:
     print('\n| Bedienung (' + bed + ') | Ergebnis | Messwert |\n|---|---|---|'); print('\n'.join(bed_txt))
 print(f"\n{'ROT: ' + str(rot_n) if rot_n else 'GRÜN'} · {len(zeilen)} Adressen")

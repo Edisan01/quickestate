@@ -1159,18 +1159,18 @@ function start() {
     hausM.setBuild(n > 1 ? Math.min(1, Math.max(0, (oben - (a.top - b.top)) / n)) : 1); };   // 0 = Bühne steht ganz im Bild (klebt oben), 1 = Ende des Abschnitts
   [gBox, gateEl].forEach(x => x.addEventListener('scroll', hausRollen, { passive: true })); addEventListener('resize', hausRollen);
   $('hausNeu').addEventListener('click', () => { $('resBack').click(); gBox.scrollTop = 0; gateEl.scrollTop = 0; });
-  async function hausZeigen(g, r, Mk, quelle) { const nr = ++hausNr, sec = $('resHaus'), rech = $('resRech'), ok = !!(r && r.ok && !r.leer); hausWeg(); if (rech) rech.open = !ok; if (!sec) return;
+  async function hausZeigen(g, r, Mk, quelle, D) { const nr = ++hausNr, sec = $('resHaus'), rech = $('resRech'), ok = !!(r && r.ok && !r.leer); hausWeg(); if (rech) rech.open = !ok; if (!sec) return;
     const leer = grund => { sec.hidden = false; sec.classList.add('leer'); $('hausLeer').hidden = false; $('hausH').textContent = 'Baukörper'; sec.dataset.d3 = grund; };
     if (!ok) { sec.hidden = true; sec.dataset.d3 = 'keine Rechnung'; return; }
     if (quelle !== 'vektor' || !Mk || !g.polys || !g.polys.length) { leer('ohne Geometrie'); return; }
-    try { const { baue } = await import('./tools/3d/modell.mjs?v=1'); if (nr !== hausNr || M.sel !== g) return;
+    try { const { baue } = await import('./tools/3d/modell.mjs?v=2'); if (nr !== hausNr || M.sel !== g) return;
       sec.hidden = false; sec.classList.remove('leer'); $('hausLeer').hidden = true; const tip = $('hausTip'); tip.classList.remove('weg'); $('hausSzene').textContent = '';
       $('hausH').textContent = 'Baukörper · ' + r.w.geschosse + (r.w.geschosse === 1 ? ' Geschoß' : ' Geschoße') + (r.w.dg ? ' + ' + r.w.dg + (r.w.dg === 1 ? ' Dachgeschoß' : ' Dachgeschoße') : '');
-      hausM = baue($('hausSzene'), { r, geo: Mk.geometrie(r), gPolys: g.polys, adresse: $('resAddr').textContent.split(',')[0].trim(), grundFl: g.fl, blau: true, eingebettet: true,
+      hausM = baue($('hausSzene'), { r, geo: Mk.geometrie(r), gPolys: g.polys, gb: D && D.gb, adresse: $('resAddr').textContent.split(',')[0].trim(), grundFl: g.fl, blau: true, eingebettet: true,
         ui: { stand: (n, von, fertig) => { $('hausStand').textContent = fertig || n >= von ? 'fertig · ' + von + ' Ebenen' : 'Ebene ' + n + ' von ' + von; }, gedreht: () => tip.classList.add('weg') } });
       sec.dataset.d3 = 'ok'; window.__haus = hausM; hausRollen();
     } catch (e) { hausWeg(); leer('Modell nicht möglich: ' + String(e && e.message || e).slice(0, 120)); } }
-  const nachRechnung = (g, r, Mk, quelle) => { if (M.sel !== g) return; hausZeigen(g, r, Mk, quelle); preisAdr(); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
+  const nachRechnung = (g, r, Mk, quelle, D) => { if (M.sel !== g) return; hausZeigen(g, r, Mk, quelle, D); preisAdr(); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
     if (!r || !r.ok || r.leer) { kachelSetzen('k-wohn', '–', 'keine Rechnung'); kachelSetzen('k-stell', '–', null); return; }
     kachelSetzen('k-wohn', String(r.w.we), de0(r.w.wnf) + ' m² Verkaufsfläche');
     const ks = document.querySelector('#resFakten .k-stell'); if (ks) kachelSetzen('k-stell', r.w.pflicht + ' Pflicht', [ks.dataset.zone ? ks.dataset.zone + (r.w.zonePct != null && /^Zone \d/.test(ks.dataset.zone) ? ' · ' + Math.round(r.w.zonePct * 100) + ' %' : '') : '', r.w.stpl + ' in der Garage', r.w.abloese ? r.w.abloese + ' abgelöst' : ''].filter(Boolean).join(' · '));
@@ -1217,7 +1217,7 @@ function start() {
         if (VE.einlage) kopfEinlage(g, VE);   // R197
         kopfFlaeche(g, VE);   // R193
         { const pzl = kopfPlan(VE, Mk, MD.D, EV, BB); if (pzl) box.dataset.plan = JSON.stringify(pzl.map(({ ring, ...z }) => z)); }   // R202 / R203 / R204
-        box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV, qeGF: grundFl }; bspSend(); Mk.zeige(box, EV, HV, MD.D, { grundFl, oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'vektor') }); requestAnimationFrame(ueberlauf); return; }
+        box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV, qeGF: grundFl }; bspSend(); Mk.zeige(box, EV, HV, MD.D, { grundFl, oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'vektor', MD.D) }); requestAnimationFrame(ueberlauf); return; }
       box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);

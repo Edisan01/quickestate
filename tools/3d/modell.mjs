@@ -1,8 +1,8 @@
 /* 3D-Massenmodell aus der Rechner-Geometrie – einbettbarer Baustein (R222, Eduard 14.12.2026).
-   baue(wrap, { r, geo, gPolys, adresse, grundFl, ui, blau, eingebettet }) zeichnet das Modell EINER Adresse in das Element `wrap`.
+   baue(wrap, { r, geo, gPolys, gb, adresse, grundFl, ui, blau, eingebettet }) zeichnet das Modell EINER Adresse in das Element `wrap`.
    Eine Quelle (M36/R196): nur Werte aus rechne() + geometrie() der Maske, die der Aufrufer übergibt – hier wird nichts gerechnet.
    Darstellungs-ANNAHMEN (R216): Türbreite 1,0 m · Geländer 1,10 m · Balkon-Abschnitt ≈ 3,2 m (Lücke 0,9 m) · Fenster nur angedeutet.
-   gPolys = Grundstücks-Polygone [[[lon, lat], …] je Ring] · grundFl = Fläche des Bauplatzes (nur Gegenprüfung der Lage).
+   gb = Gesetzbuch (daten/gesetzbuch.json; Fensterregeln R226 aus GB-47/GB-48) · gPolys = Grundstücks-Polygone [[[lon, lat], …] je Ring] · grundFl = Fläche des Bauplatzes (nur Gegenprüfung der Lage).
    blau = Linien hell auf Blau (Abschnitt „Der Plan wird zum Haus“) · eingebettet = keine Tasten/Scroll-Horcher am Fenster.
    Rückgabe: { setBuild(0…1), geschosse, info, pruef, ende() }. Three.js lokal (CSP self), Orbit-Steuerung selbst. */
 import * as THREE from '../../lib/three.module.min.js';
@@ -12,7 +12,8 @@ const shoe = ring => { let a = 0; for (let i = 0; i < ring.length - 1; i++) { co
 // Farben (wie Skizze Gebäudehöhe): Vollgeschoß weiß, DG/Staffel beige, Dachkörper dunkelbeige, Terrasse GRAU (Nutzfläche), Grün NUR Garten/Hof am Boden
 const C = { voll: 0xf6f3ec, dg: 0xEFE6D6, gv: 0xd9e4ef, terrasse: 0x8d96a0, garten: 0x8fc07a, bebaut: 0xc6cdd6, kante: 0x03203D, kg: 0xd8cdb8, erker: 0xe7dcc6, balkon: 0xb7bfc8, fenster: 0x3a4a5a, glas: 0xbfe3f0, tuer: 0x2e6a86 };
 
-export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, blau = false, eingebettet = false }) {
+export function baue(wrap, { r, geo, gPolys, gb, adresse = '', grundFl, ui = {}, blau = false, eingebettet = false }) {
+  const GBW = id => { const e = gb && Array.isArray(gb.eintraege) ? gb.eintraege.find(x => x.id === id) : null; if (!e || !e.werte) throw new Error('Gesetzbuch: ' + id + ' fehlt'); return e.werte; };   // Werte nur aus dem Gesetzbuch (daten/gesetzbuch.json), keine Zahl im Code
   const horcher = [], horch = (ziel, art, fn, opt) => { ziel.addEventListener(art, fn, opt); horcher.push([ziel, art, fn, opt]); };
   // --- Projektion WGS84 -> metrisch (equirektangular am Schwerpunkt aller Punkte) ---
   const allpts = gPolys.flat().flat();
@@ -28,8 +29,9 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
   const nh = geo.wings.filter(w => !w.hof), isEck = geo.wings.some(w => /mit Ecke/.test(w.name));
   const bX = Math.max(...nh.map(w => w.x1)), bY = Math.max(...nh.map(w => w.y1));   // lokale Baukörper-Grenzen (Eck: beide = Front)
   const front = nh[0].front;
-  const ringP = gPolys[0][0].map(toM), nR = ringP.length - 1;
-  const parcelC = (() => { const f = ringP; return [f.slice(0, -1).reduce((s, p) => s + p[0], 0) / nR, f.slice(0, -1).reduce((s, p) => s + p[1], 0) / nR]; })();
+  let ringP = gPolys[0][0].map(toM), nR = ringP.length - 1;
+  const mitte = f => [f.slice(0, -1).reduce((s, p) => s + p[0], 0) / (f.length - 1), f.slice(0, -1).reduce((s, p) => s + p[1], 0) / (f.length - 1)];
+  let parcelC = (() => { const f = ringP; return [f.slice(0, -1).reduce((s, p) => s + p[0], 0) / nR, f.slice(0, -1).reduce((s, p) => s + p[1], 0) / nR]; })();
   let P0, ux, uy, strasseLen;
   if (isEck) {
     // Außeneck des Grundstücks: Ecke, deren zwei Kanten die beiden Fronten (bX, bY) treffen, mit Innenraum im +,+-Quadranten
@@ -45,6 +47,14 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
     // gerader Trakt: Straßenkante = lange Kante (≈ Front) am weitesten vom Grundstücks-Schwerpunkt; Tiefe senkrecht ins Grundstück
     let edge = null;
     for (let i = 0; i < nR; i++) { const a = ringP[i], bb = ringP[i + 1], len = Math.hypot(bb[0] - a[0], bb[1] - a[1]); if (Math.abs(len - front) > front * 0.25) continue; const mid = [(a[0] + bb[0]) / 2, (a[1] + bb[1]) / 2], d = Math.hypot(mid[0] - parcelC[0], mid[1] - parcelC[1]); if (!edge || d > edge.d) edge = { a, b: bb, len, d }; }
+    if (!edge) {   // Bauplatz aus mehreren Grundstücken oder Front über mehrere Knickpunkte: gerade durchlaufende Kanten (Richtungswechsel < 3°) zusammensetzen und in ALLEN Grundstücken suchen; gewählt wird die Kante, deren Länge der Front am nächsten kommt
+      const alleM = gPolys.map(pg => pg[0].map(toM)), gesamtC = mitte([].concat(...alleM.map(r => r.slice(0, -1)), [alleM[0][0]]));
+      alleM.forEach(R => { const n = R.length - 1, ri = i => { const a = R[i % n], b = R[(i + 1) % n]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }, knick = i => Math.abs(((ri(i) - ri((i + n - 1) % n) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 3 * Math.PI / 180;
+        let st = 0; while (st < n && !knick(st)) st++; if (st === n) return;
+        for (let k = 0; k < n;) { let j = k + 1; while (j < n && !knick((st + j) % n)) j++; const a = R[(st + k) % n], b = R[(st + j) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ab = Math.abs(len - front);
+          if (ab <= front * 0.25) { const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(mid[0] - gesamtC[0], mid[1] - gesamtC[1]); if (!edge || ab < edge.ab - 0.5 || (Math.abs(ab - edge.ab) <= 0.5 && d > edge.d)) edge = { a, b, len, d, ab, R }; } k = j; } });
+      if (!edge) throw new Error('Lage am Grundstück nicht bestimmbar: keine Grundstückskante passt zur Front ' + front.toFixed(1) + ' m (Bauplatz aus ' + gPolys.length + ' Grundstück(en))');
+      ringP = [].concat(...alleM.map(r => r.slice(0, -1)), [alleM[0][0]]); nR = ringP.length - 1; parcelC = gesamtC; }
     P0 = edge.a; ux = [(edge.b[0] - P0[0]) / edge.len, (edge.b[1] - P0[1]) / edge.len]; strasseLen = edge.len;
     uy = [-ux[1], ux[0]]; if ((P0[0] + uy[0] - parcelC[0]) ** 2 + (P0[1] + uy[1] - parcelC[1]) ** 2 > (P0[0] - parcelC[0]) ** 2 + (P0[1] - parcelC[1]) ** 2) uy = [ux[1], -ux[0]];
   }
@@ -79,14 +89,14 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
   const addBox = (rc, z0, z1, color, L, meta) => { const w = rc.x1 - rc.x0, d = rc.y1 - rc.y0, c = loc2world((rc.x0 + rc.x1) / 2, (rc.y0 + rc.y1) / 2);
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, z1 - z0, d), new THREE.MeshStandardMaterial({ color, roughness: 0.85 })); m.position.set(c[0], (z0 + z1) / 2, -c[1]); m.rotation.y = theta; m.castShadow = true; m.receiveShadow = true; world.add(m);
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: C.kante, transparent: true, opacity: 0.55 })); e.position.copy(m.position); e.rotation.y = theta; world.add(e);
-    (levelObjs[L] || (levelObjs[L] = { L, mesh: [] })).mesh.push(m, e); if (meta) allBoxes.push({ ...meta, x0: rc.x0, x1: rc.x1, y0: rc.y0, y1: rc.y1, z0, z1 }); };
+    (levelObjs[L] || (levelObjs[L] = { L, mesh: [] })).mesh.push(m, e); if (meta) allBoxes.push({ ...meta, L, x0: rc.x0, x1: rc.x1, y0: rc.y0, y1: rc.y1, z0, z1 }); };
   // Überschneidungsvolumen zweier lokaler AABB (x/y/z), >0 = Durchdringung
   const overlapVol = (a, b) => { const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0); return ox > 1e-3 && oy > 1e-3 && oz > 1e-3 ? ox * oy * oz : 0; };
 
-  const addTerrasse = (rc, z, L, wing) => { const w = rc.x1 - rc.x0, d = rc.y1 - rc.y0, c = loc2world((rc.x0 + rc.x1) / 2, (rc.y0 + rc.y1) / 2); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, d), new THREE.MeshStandardMaterial({ color: C.terrasse, roughness: 1 })); m.position.set(c[0], z + 0.09, -c[1]); m.rotation.y = theta; m.receiveShadow = true; world.add(m); (levelObjs[L] || (levelObjs[L] = { L, mesh: [] })).mesh.push(m); allBoxes.push({ cat: 'terrasse', wing, x0: rc.x0, x1: rc.x1, y0: rc.y0, y1: rc.y1, z0: z, z1: z + 0.18 }); };
+  const addTerrasse = (rc, z, L, wing) => { const w = rc.x1 - rc.x0, d = rc.y1 - rc.y0, c = loc2world((rc.x0 + rc.x1) / 2, (rc.y0 + rc.y1) / 2); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, d), new THREE.MeshStandardMaterial({ color: C.terrasse, roughness: 1 })); m.position.set(c[0], z + 0.09, -c[1]); m.rotation.y = theta; m.receiveShadow = true; world.add(m); (levelObjs[L] || (levelObjs[L] = { L, mesh: [] })).mesh.push(m); allBoxes.push({ cat: 'terrasse', L, wing, x0: rc.x0, x1: rc.x1, y0: rc.y0, y1: rc.y1, z0: z, z1: z + 0.18 }); };
   // Balkon-/Terrassentür (FOK, ~1,0 m breit, 2,1 m hoch, bündig in der Wand). doorExcl = Tür-Stellen, an denen KEIN Fenster steht.
   const doorExcl = [];
-  const addTuer = (rc, z0, L, isT) => { const ww = rc.x1 - rc.x0, dd = rc.y1 - rc.y0, c = loc2world((rc.x0 + rc.x1) / 2, (rc.y0 + rc.y1) / 2); const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(ww, 0.06), 2.1, Math.max(dd, 0.06)), new THREE.MeshStandardMaterial({ color: C.tuer, roughness: 0.25 })); m.position.set(c[0], z0 + 1.05, -c[1]); m.rotation.y = theta; world.add(m); (levelObjs[L] || (levelObjs[L] = { L, mesh: [] })).mesh.push(m); allBoxes.push({ cat: isT ? 'tuerT' : 'tuerB', x0: rc.x0, x1: rc.x1, y0: rc.y0, y1: rc.y1, z0, z1: z0 + 2.1 }); };
+  const addTuer = (rc, z0, L, isT) => { const ww = rc.x1 - rc.x0, dd = rc.y1 - rc.y0, c = loc2world((rc.x0 + rc.x1) / 2, (rc.y0 + rc.y1) / 2); const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(ww, 0.06), 2.1, Math.max(dd, 0.06)), new THREE.MeshStandardMaterial({ color: C.tuer, roughness: 0.25 })); m.position.set(c[0], z0 + 1.05, -c[1]); m.rotation.y = theta; world.add(m); (levelObjs[L] || (levelObjs[L] = { L, mesh: [] })).mesh.push(m); allBoxes.push({ cat: isT ? 'tuerT' : 'tuerB', L, x0: rc.x0, x1: rc.x1, y0: rc.y0, y1: rc.y1, z0, z1: z0 + 2.1 }); };
   // Terrassentür in die angrenzende DG-Wand (geteilte Kante zwischen Terrassenfläche und Staffel-Baukörper), mittig
   const terraceDoor = (tr, ups) => { const eps = 0.06, dw = 1.0, ov = (a, b, c, d) => Math.min(b, d) - Math.max(a, c); let best = null; const nimm = (wand, d) => { if (wand >= dw && (!best || wand > best.wand)) best = { ...d, wand }; };
     for (const u of ups) { const cx = (Math.max(u.x0, tr.x0) + Math.min(u.x1, tr.x1)) / 2, cy = (Math.max(u.y0, tr.y0) + Math.min(u.y1, tr.y1)) / 2, ox = ov(u.x0, u.x1, tr.x0, tr.x1), oy = ov(u.y0, u.y1, tr.y0, tr.y1);
@@ -128,7 +138,8 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
   });
 
   // ---------- §83 Erker (Straßenfassade) / §84 Balkon (Hoffassade) – Lage/Maße 1:1 aus r.w.vorbau ----------
-  VB.erker.forEach(e => { const w = findW(e.front), c = istEck(e);
+  const erkerExcl = [];   // R226: hinter einem Erker steht kein Fenster (der Erker erweitert den Raum) – der Erker bekommt eigene Fenster vorne
+  VB.erker.forEach(e => { const w = findW(e.front), c = istEck(e); erkerExcl.push(c ? { axis: 'y', lo: bY / 2 - e.len / 2, hi: bY / 2 + e.len / 2, aus: e.aus, w } : { axis: 'x', lo: bX / 2 - e.len / 2, hi: bX / 2 + e.len / 2, aus: e.aus, w });
     for (let L = 1; L < w.nV; L++) { const z0 = w.eg + (L - 1) * geo.P.geschoss, z1 = z0 + geo.P.geschoss;
       const rc = c ? { x0: -e.aus, x1: 0, y0: bY / 2 - e.len / 2, y1: bY / 2 + e.len / 2 } : { x0: bX / 2 - e.len / 2, x1: bX / 2 + e.len / 2, y0: -e.aus, y1: 0 };
       addBox(rc, z0, z1, C.erker, L, { cat: 'erker', wing: e.front, hof: false }); } });
@@ -152,13 +163,18 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
 
   // ---------- Fenster: nur optisch (nicht geprüft), an freien Wohn-Fassaden (Straße, Hof, Hoftrakt); NICHT an Grenz-/Feuermauern, nicht wo BB Straßenfenster verbietet ----------
   const fensterVerbot = new Set(VB.fensterVerbot || []);
-  const win = (axis, fixed, outSign, lo, hi, w) => { const span = hi - lo; if (span < 1.2) return; const n = Math.max(1, Math.round(span / 3.2)), ww = 1.0, wh = 1.35, d = 0.05;
-    for (let L = 0; L < w.nV; L++) { const base = L ? w.eg + (L - 1) * geo.P.geschoss : 0, zc = base + (L ? geo.P.geschoss : w.eg) / 2;
+  /* R226 (Eduard 14.12.2026): Fenster nach Gesetz – keine hinter Erkern (§ 84 Abs. 2 lit. a BO), Erker mit eigenen Fenstern vorne; Abstand zur Feuermauer laut GB-47 und Wandstreifen zwischen Fenstern übereinander laut GB-48 (OIB-RL 2); Belichtung GB-49 nur Hinweis, nicht gerechnet.
+     Fenstergröße 1,0 × 1,35 m und Raster ≈ 3,2 m bleiben Darstellungs-ANNAHME (R216). rand = Abstand der Fassaden-Enden (Feuermauer) zum Fensterfeld; null = kein Feuermauer-Ende (Erker, Innenecke). */
+  const FEUER_M = GBW('GB-47').abstand_oeffnung_brandwand_m, WAND_M = GBW('GB-48').wandstreifen_m, mg = 0.6;   // GB-47 Abstand Öffnung ↔ brandabschnittsbildende Wand · GB-48 deckenübergreifender Wandstreifen (vorsichtig auf alle Geschoße angewendet) · mg = Darstellungs-ANNAHME (R216)
+  if (!(FEUER_M > 0 && WAND_M > 0)) throw new Error('Gesetzbuch: GB-47/GB-48 ohne Wert');
+  const win = (axis, fixed, outSign, lo, hi, w, rand = mg, Lab = 0) => { const span = hi - lo; if (span < 1.2) return; const n = Math.max(1, Math.round(span / 3.2)), ww = 1.0, wh = Math.min(1.35, (Math.min(w.eg, geo.P.geschoss) + geo.P.geschoss) / 2 - WAND_M), d = 0.05; if (wh < 0.5) return;
+    for (let L = Lab; L < w.nV; L++) { const base = L ? w.eg + (L - 1) * geo.P.geschoss : 0, zc = base + (L ? geo.P.geschoss : w.eg) / 2;
       for (let i = 0; i < n; i++) { const tt = lo + (i + 0.5) / n * span, a = outSign > 0 ? fixed : fixed - d, b = outSign > 0 ? fixed + d : fixed;
         if (doorExcl.some(dd => dd.axis === axis && Math.abs(dd.fixed - fixed) < 0.15 && tt > dd.lo && tt < dd.hi)) continue;   // an einer Balkontür kein Fenster
+        if (L >= 1 && Math.abs(fixed) < 0.15 && erkerExcl.some(x => x.axis === axis && tt + ww / 2 > x.lo && tt - ww / 2 < x.hi)) continue;   // R226: hinter dem Erker kein Fenster
+        const feuer = rand == null ? null : rand + Math.min(tt - ww / 2 - lo, hi - tt - ww / 2); if (feuer != null && feuer < FEUER_M) continue;   // R226: ≥ 0,5 m von der Feuermauer
         const rc = axis === 'x' ? { x0: tt - ww / 2, x1: tt + ww / 2, y0: a, y1: b } : { y0: tt - ww / 2, y1: tt + ww / 2, x0: a, x1: b };
-        addBox(rc, zc - wh / 2, zc + wh / 2, C.fenster, L, { cat: 'fenster', wing: w.name, hof: w.hof }); } } };
-  const mg = 0.6;
+        addBox(rc, zc - wh / 2, zc + wh / 2, C.fenster, L, { cat: 'fenster', wing: w.name, hof: w.hof, feuer, spalte: axis + fixed.toFixed(2) + '/' + tt.toFixed(2) }); } } };
   nh.forEach(w => { const sperre = [...fensterVerbot].some(v => w.name.includes(v));
     if (istEck(w) || Hw === w) {   // Eck-Flügel: zwei Straßenfassaden (x=0, y=0), zwei Hoffassaden (x=TH, y=TNg); Enden = Grenzmauer
       if (!sperre) win('y', 0, -1, mg, bY - mg, w);        // Straße (x=0-Kante läuft in y)
@@ -169,6 +185,7 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
       if (!sperre) win('x', 0, -1, mg, w.front - mg, w);
       win('x', w.tiefe, +1, mg, w.front - mg, w);
     } });
+  erkerExcl.forEach(x => win(x.axis, -x.aus, -1, x.lo + 0.3, x.hi - 0.3, x.w, null, 1));   // R226: Erker-Fenster vorne (seitlich erst ab 1,6 m Ausladung möglich – kommt nicht vor)
   // Hoftrakt: Fenster zur Hofseite (Front) + Seiten (offener Garten); Rückseite = Grundgrenze (keine)
   geo.wings.filter(w => w.hof).forEach((w, i) => { const f = hofFoot[i]; if (!f) return;
     win('x', f.y0, -1, f.x0 + mg, f.x1 - mg, w);           // Hofseite
@@ -215,7 +232,14 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
     const nBalk = allBoxes.filter(x => x.cat === 'balkon').length, nBT = allBoxes.filter(x => x.cat === 'tuerB').length, nTT = allBoxes.filter(x => x.cat === 'tuerT').length;
     const terrMit = terrListe.filter(t => t.tuer), terrOhne = terrListe.filter(t => !t.tuer); let terrInKoerper = 0;
     allBoxes.filter(x => x.cat === 'terrasse').forEach(v => bau.forEach(x => { if (overlapVol(v, x) > 0.02) terrInKoerper++; }));
-    window.__pruef = { balkonInKoerper: inKoerper, balkonInHoftrakt: inHoftrakt, maxOverlap_m3: +maxov.toFixed(3), details: det.slice(0, 8),
+    const fen = allBoxes.filter(x => x.cat === 'fenster'), erk = allBoxes.filter(x => x.cat === 'erker'); let fInErker = 0, fInBalkon = 0, wandMin = null; const sp = {};
+    fen.forEach(f => { if (erk.some(x => overlapVol(f, x) > 1e-4)) fInErker++; if (balk.some(x => overlapVol(f, x) > 1e-4)) fInBalkon++; (sp[f.spalte] || (sp[f.spalte] = [])).push(f); });
+    Object.values(sp).forEach(a => { a.sort((p, q) => p.z0 - q.z0); for (let i = 1; i < a.length; i++) { const g = a[i].z0 - a[i - 1].z1; if (wandMin == null || g < wandMin) wandMin = g; } });
+    // a) kein Teil in der Luft: jedes Anbauteil (Balkon, Tür, Terrasse, Erker, Fenster) erscheint frühestens mit dem Baukörper-Geschoß auf seiner Höhe
+    const ebeneBei = z => { const L = bau.filter(x => z >= x.z0 - 0.01 && z < x.z1 - 0.01).map(x => x.L); return L.length ? Math.min(...L) : null; };
+    const schwebend = allBoxes.filter(x => x.cat !== 'bau').filter(x => { const Lb = ebeneBei(x.cat === 'terrasse' ? x.z0 + 0.3 : x.z0 + 0.05); return Lb != null && x.L < Lb; }).length;
+    window.__pruef = { fenster: fen.length, fensterInErker: fInErker, fensterInBalkon: fInBalkon, feuermauerSoll: FEUER_M, wandSoll: WAND_M, fensterFeuermauerUnter05: fen.filter(f => f.feuer != null && f.feuer < FEUER_M - 1e-6).length, fensterFeuermauerMin: fen.filter(f => f.feuer != null).reduce((m, f) => m == null || f.feuer < m ? f.feuer : m, null), fensterWandUebereinanderMin: wandMin == null ? null : +wandMin.toFixed(2), erkerFenster: fen.filter(f => f.feuer == null).length, schwebend,
+      balkonInKoerper: inKoerper, balkonInHoftrakt: inHoftrakt, maxOverlap_m3: +maxov.toFixed(3), details: det.slice(0, 8),
       balkonSegmente: nBalk, balkonTueren: nBT, balkoneOhneTuer: nBalk - nBT, terrassen: terrMit.length, terrassenTueren: nTT, terrassenOhneTuer: terrMit.length - nTT, terrassenM2: +terrMit.reduce((a, t) => a + t.m2, 0).toFixed(2), terrassenRechnerM2: +geo.wings.filter(w => w.hof || w.x0 < 1e4).reduce((a, w) => a + (w.terrassen || []).reduce((b, t) => b + t.m2, 0), 0).toFixed(2), dachOhneZugang: terrOhne.length, dachOhneZugangM2: +terrOhne.reduce((a, t) => a + t.m2, 0).toFixed(2), terrasseInKoerper: terrInKoerper, terrassenFarbe: '#' + C.terrasse.toString(16), gartenFarbe: '#' + C.garten.toString(16), terrListe,
       balkonAnteil: VB.balkon.map(e => ({ front: e.front, len: +e.len.toFixed(2), fassade: +e.fassade.toFixed(2), prozent: +(100 * e.len / e.fassade).toFixed(1) })) }; }
   if (ui.kopf) ui.kopf(`<b>${adresse}</b> · bebaut: ${zonenTxt} · ${r.w.geschosse} G + ${r.w.dg} DG · <span style="color:#3f7d33">Garten/Hof grün ${r.w.hof.toFixed(0)} m²</span> · <span style="color:#5f6973">Terrassen grau, je eine Tür</span> · <span style="color:#5a6e82">${vbTxt} · Glasgeländer 1,10 m</span> · Fenster nur angedeutet · Grundstück ${parcelA.toFixed(0)} m² (Abw ${abw.toFixed(2)} %)`);
@@ -231,6 +255,6 @@ export function baue(wrap, { r, geo, gPolys, adresse = '', grundFl, ui = {}, bla
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(passen) : null; if (ro) ro.observe(wrap);
   const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(E => { sichtbar = E.some(e => e.isIntersecting); }) : null; if (io) io.observe(wrap);
   return { setBuild, geschosse: maxL + 1, info: window.__info, pruef: window.__pruef,
-    ansicht: n => window.__view(n),
+    ansicht: n => window.__view(n), winkel: () => orbit.theta,
     ende() { lebt = false; horcher.forEach(([z, a, f, o]) => z.removeEventListener(a, f, o)); if (ro) ro.disconnect(); if (io) io.disconnect(); rnd.dispose(); rnd.domElement.remove(); } };
 }

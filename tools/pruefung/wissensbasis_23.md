@@ -276,3 +276,8 @@ v441 live 13.12.2026 22:12 (origin/main 0c1abd5): Live-Prüfung GRÜN 22 von 22,
 Noch nicht automatisch: Zuordnungs-Stufe (Rechner-Eingabe) für andere PD als 8166; Rückfall R78 ohne GeoPDF; Freigabeliste nicht in tor/lese_alle eingehängt.
 14.12.2026 3D-SCROLL R222 (v442): Ergebnis als Fluss ohne ×, Rechnung aufklappbar, Abschnitt „Der Plan wird zum Haus“ mit 3D-Modell der Adresse (tools/3d/modell.mjs, nur Rechner-Werte). Lokal: Kurs 120/120, Vektor 234 von 234, Seitenprüfung 22 von 22, 3D 15 Modelle + 6 Hinweise (Raster) + 1 gelb (Lessinggasse 14 ohne Lage). Prüfstand unverändert 116/12/62.
 Noch nicht automatisch: 3D-Lage bei Bauplätzen aus mehreren Grundstücken; Trackpad/Vollbild/Handy nur von Hand prüfbar.
+
+### 15.12.2026 – v443/v444 Nachbesserung 3D + R221
+- v443: pd8166.json Regelstand R221, Grund je Front wörtlich aus dem Paket (R225): 10 echte § 75 Abs. 4a statt 164 pauschal. Prüfstand unverändert 116/12/62.
+- v444: 3D-Fenster nach R226 aus GB-47/GB-48, Teile erst mit ihrem Geschoß, Handy-Touch geprüft. Gesetzbuch 49 ↔ 49.
+- Noch nicht automatisch: 3D-Lage bei Bauplatz aus mehreren Grundstücken (Lessinggasse 14).
