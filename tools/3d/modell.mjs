@@ -229,7 +229,9 @@ export function baue(wrap, { r, geo, gPolys, gb, strasse = null, adresse = '', g
   const target = new THREE.Vector3(...(() => { const c = falt ? gesamtC : lage === 'vereinfacht' ? loc2world0(bX / 2, streetDepth / 2) : loc2world0((minLX + maxLX) / 2, maxLY / 2); return [c[0], 9, -c[1]]; })());
   const R0 = Math.min(360, Math.max(55, Math.max(maxLX - minLX, maxLY) * 2.4, lage === 'vereinfacht' && !falt ? bX * 1.5 : 0));   // vereinfachte Lage: ganzer Baukörper im Bild
   const orbit = { r: R0, phi: 1.05, theta: Math.PI * 0.8 };
-  const applyCam = () => { cam.position.set(target.x + orbit.r * Math.sin(orbit.phi) * Math.cos(orbit.theta), target.y + orbit.r * Math.cos(orbit.phi), target.z + orbit.r * Math.sin(orbit.phi) * Math.sin(orbit.theta)); cam.lookAt(target); };
+  /* R228: im Hochformat (Handy) rückt die Kamera weiter weg, damit der Baukörper ganz im Bild bleibt – nur Darstellung */
+  const hoch = () => { const a = W() && H() ? W() / H() : 1; return a < 0.9 ? 0.9 / a : 1; };
+  const applyCam = () => { const rr = orbit.r * hoch(); cam.position.set(target.x + rr * Math.sin(orbit.phi) * Math.cos(orbit.theta), target.y + rr * Math.cos(orbit.phi), target.z + rr * Math.sin(orbit.phi) * Math.sin(orbit.theta)); cam.lookAt(target); };
   let drag = null; const el = rnd.domElement;
   el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
@@ -249,7 +251,7 @@ export function baue(wrap, { r, geo, gPolys, gb, strasse = null, adresse = '', g
   const onScroll = () => { const h = document.body.scrollHeight - innerHeight; setBuild(h > 0 ? scrollY / h : 1); };
   if (!eingebettet) horch(window, 'scroll', onScroll, { passive: true }); setBuild(reduce ? 1 : 0);
 
-  const passen = () => { if (!W() || !H()) return; cam.aspect = W() / H(); cam.updateProjectionMatrix(); rnd.setSize(W(), H()); }; horch(window, 'resize', passen);
+  const passen = () => { if (!W() || !H()) return; cam.aspect = W() / H(); cam.updateProjectionMatrix(); rnd.setSize(W(), H()); applyCam(); }; horch(window, 'resize', passen);
   applyCam();
   let lebt = true, sichtbar = true; (function loop() { if (!lebt) return; requestAnimationFrame(loop); if (sichtbar) rnd.render(scene, cam); })();
 

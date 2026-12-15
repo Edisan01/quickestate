@@ -54,3 +54,17 @@
 .qd-sd table{font-size:13px}.qd .qd-sd td:nth-child(2){white-space:normal;overflow-wrap:anywhere}.qd .qd-sd td.qm-r{white-space:normal;font-size:10.5px}.qd .qm-ein label{white-space:normal}
 .qd .qm-q{font-size:11px;color:#6E6E73;margin-top:24px}
 }
+
+/* R228 (Eduard 15.12.2026): Rot und Grün NUR als Ampel – Preis-Block und Grundwert-Zeile grün #157A47 „geht sich aus“ / rot #C21F27 „geht sich nicht aus“; der aktive Knopf trägt die Ampelfarbe. Kein Grün als Deko. */
+.qd-preis[data-ampel=gruen],.qd-fuss[data-ampel=gruen]{background:#157A47}
+.qd-preis[data-ampel=rot],.qd-fuss[data-ampel=rot]{background:#C21F27}
+.qd-preis[data-ampel] .qd-pt,.qd-preis[data-ampel] .qd-pu,.qd-preis[data-ampel] .qd-padr,.qd-preis[data-ampel] .qd-wl{color:rgba(255,255,255,.9)}
+.qd-amp{display:inline-flex;align-items:center;gap:2px;margin-top:12px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-size:13px;font-weight:700;color:#fff}
+.qd-preis[data-ampel] .qd-weg{background:rgba(0,0,0,.18)}
+.qd-preis[data-ampel] .qd-weg.an{background:#fff;border-color:#fff}
+.qd-preis[data-ampel=gruen] .qd-weg.an,.qd-preis[data-ampel=gruen] .qd-weg.an .qd-wl{color:#157A47}
+.qd-preis[data-ampel=rot] .qd-weg.an,.qd-preis[data-ampel=rot] .qd-weg.an .qd-wl{color:#C21F27}
+.qd-weg i{color:inherit;opacity:.85}
+.qd-weg:focus-visible{outline-color:#fff}
+.qd-fuss{margin:14px 0 0;border-radius:16px;padding:16px;text-align:center;font-weight:700;font-size:16px;color:#fff}
+@media (max-width:899px){.qd-preis[data-ampel] .qd-wege{background:rgba(0,0,0,.18)}.qd-preis[data-ampel] .qd-weg{background:transparent}.qd-preis[data-ampel] .qd-weg.an{background:#fff}}

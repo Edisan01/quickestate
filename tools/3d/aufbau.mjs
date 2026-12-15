@@ -2,7 +2,7 @@
    Setzt auf die BESTEHENDE Rechner-Geometrie auf: rechne() + geometrie() aus maske.js.
    Keine neue Geometrie – nur die Werte, die der Rechner heute liefert (Footprint-Rechtecke je Ebene, FOK-Höhen).
    Three.js lokal (lib/three.module.min.js, CSP self). Orbit-Steuerung selbst, keine Bibliothek. */
-import { baue } from './modell.mjs?v=3';
+import { baue } from './modell.mjs?v=4';
 import { rechne, geometrie, pruefeDaten, paketFehler } from '../../maske.js';
 
 const ADRESSE = new URLSearchParams(location.search).get('adr') || 'Darwingasse 7';

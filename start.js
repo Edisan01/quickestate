@@ -1159,19 +1159,23 @@ function start() {
     hausM.setBuild(n > 1 ? Math.min(1, Math.max(0, (oben - (a.top - b.top)) / n)) : 1); };   // 0 = Bühne steht ganz im Bild (klebt oben), 1 = Ende des Abschnitts
   [gBox, gateEl].forEach(x => x.addEventListener('scroll', hausRollen, { passive: true })); addEventListener('resize', hausRollen);
   $('hausNeu').addEventListener('click', () => { $('resBack').click(); gBox.scrollTop = 0; gateEl.scrollTop = 0; });
-  async function hausZeigen(g, r, Mk, quelle, D) { const nr = ++hausNr, sec = $('resHaus'), rech = $('resRech'), ok = !!(r && r.ok && !r.leer); hausWeg(); if (rech) rech.open = !ok; if (!sec) return;
+  const HANDY = matchMedia('(max-width:600px)');
+  /* R228 Bildschirm 1: drei Kennzahlen unter dem Preis – Geschoße, Nutzfläche (beide aus der Rechnung), Widmung des ersten Teils (wie in „Das darfst du bauen“) */
+  const kennZeigen = r => { const k = $('resKenn'); if (!k) return; k.textContent = ''; const ok = !!(r && r.ok && !r.leer); k.hidden = !ok; if (!ok) return; const w = document.querySelector('#resTeile .d-teil .d-tw');
+    [[r.w.geschosse + (r.w.dg ? ' + DG' : ''), r.w.geschosse === 1 ? 'Geschoß' : 'Geschoße'], [Math.round(r.w.wnf).toLocaleString('de-DE'), 'm² Nutzfläche'], [w ? w.textContent : '–', 'Widmung']].forEach(([a, b]) => { const d = dEl('div', 'd-kz' + (String(a).length > 7 ? ' lang' : '')); d.append(dEl('b', '', a), dEl('span', '', b)); k.append(d); }); };
+  async function hausZeigen(g, r, Mk, quelle, D) { const nr = ++hausNr, sec = $('resHaus'), rech = $('resRech'), ok = !!(r && r.ok && !r.leer); hausWeg(); if (rech) rech.open = !ok || HANDY.matches; if (!sec) return;   // R228: am Handy stehen die Rechen-Zeilen offen da (Design B, Bildschirm 3)
     const leer = grund => { sec.hidden = false; sec.classList.add('leer'); $('hausLeer').hidden = false; $('hausH').textContent = 'Baukörper'; sec.dataset.d3 = grund; };
     if (!ok) { sec.hidden = true; sec.dataset.d3 = 'keine Rechnung'; return; }
     if (!Mk || !g.polys || !g.polys.length) { leer('ohne Geometrie'); return; }   // R227: jede Adresse mit Rechnung (Vektor oder Raster/Stadt-Daten) bekommt das Modell aus genau diesem Ergebnis
     const t0 = performance.now(); $('hausVereinf').hidden = true;
-    try { const { baue } = await import('./tools/3d/modell.mjs?v=3'); if (nr !== hausNr || M.sel !== g) return;
+    try { const { baue } = await import('./tools/3d/modell.mjs?v=4'); if (nr !== hausNr || M.sel !== g) return;
       sec.hidden = false; sec.classList.remove('leer'); $('hausLeer').hidden = true; const tip = $('hausTip'); tip.classList.remove('weg'); $('hausSzene').textContent = '';
-      $('hausH').textContent = 'Baukörper · ' + r.w.geschosse + (r.w.geschosse === 1 ? ' Geschoß' : ' Geschoße') + (r.w.dg ? ' + ' + r.w.dg + (r.w.dg === 1 ? ' Dachgeschoß' : ' Dachgeschoße') : '');
+      $('hausH').textContent = ''; $('hausH').append(dEl('span', 'nur-l', 'Baukörper · '), r.w.geschosse + (r.w.geschosse === 1 ? ' Geschoß' : ' Geschoße') + (r.w.dg ? ' + ' + r.w.dg + (r.w.dg === 1 ? ' Dachgeschoß' : ' Dachgeschoße') : ''));
       hausM = baue($('hausSzene'), { r, geo: Mk.geometrie(r), gPolys: g.polys, gb: D && D.gb, strasse: (() => { try { const k = g.kanten && M.pt ? frontKante(g, M.pt) : null; return k ? [k.von, k.bis] : null; } catch (e) { return null; } })(), adresse: $('resAddr').textContent.split(',')[0].trim(), grundFl: g.fl, blau: true, eingebettet: true,
-        ui: { stand: (n, von, fertig) => { $('hausStand').textContent = fertig || n >= von ? 'fertig · ' + von + ' Ebenen' : 'Ebene ' + n + ' von ' + von; }, gedreht: () => tip.classList.add('weg') } });
+        ui: { stand: (n, von, fertig) => { $('hausStand').textContent = fertig || n >= von ? 'fertig · ' + von + ' Ebenen' : 'Ebene ' + n + ' von ' + von; const bk = $('hausBalken'); if (bk) bk.firstElementChild.style.transform = 'scaleX(' + (fertig ? 1 : Math.min(1, n / von)) + ')'; }, gedreht: () => tip.classList.add('weg') } });
       sec.dataset.d3 = 'ok'; sec.dataset.lage = hausM.lage; sec.dataset.ms = String(Math.round(performance.now() - t0)); $('hausVereinf').hidden = hausM.lage !== 'vereinfacht'; window.__haus = hausM; hausRollen();
     } catch (e) { hausWeg(); leer('Modell nicht möglich: ' + String(e && e.message || e).slice(0, 120)); } }
-  const nachRechnung = (g, r, Mk, quelle, D) => { if (M.sel !== g) return; hausZeigen(g, r, Mk, quelle, D); preisAdr(); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
+  const nachRechnung = (g, r, Mk, quelle, D) => { if (M.sel !== g) return; hausZeigen(g, r, Mk, quelle, D); preisAdr(); kennZeigen(r); const de0 = v => Math.round(v).toLocaleString('de-DE'), z2 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = $('resSkiz'); S.querySelectorAll('.d-gh').forEach(x => x.remove());
     if (!r || !r.ok || r.leer) { kachelSetzen('k-wohn', '–', 'keine Rechnung'); kachelSetzen('k-stell', '–', null); return; }
     kachelSetzen('k-wohn', String(r.w.we), de0(r.w.wnf) + ' m² Verkaufsfläche');
     const ks = document.querySelector('#resFakten .k-stell'); if (ks) kachelSetzen('k-stell', r.w.pflicht + ' Pflicht', [ks.dataset.zone ? ks.dataset.zone + (r.w.zonePct != null && /^Zone \d/.test(ks.dataset.zone) ? ' · ' + Math.round(r.w.zonePct * 100) + ' %' : '') : '', r.w.stpl + ' in der Garage', r.w.abloese ? r.w.abloese + ' abgelöst' : ''].filter(Boolean).join(' · '));
@@ -1186,7 +1190,7 @@ function start() {
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1; preisInfo('…', 'Grundwert wird gerechnet …');
     const keine = h => { box.innerHTML = h; preisInfo('–', 'Keine Rechnung für dieses Grundstück – der Grund steht unten.'); nachRechnung(g, null); };   // R210: Preisblock und Kacheln sagen es auch, wenn nicht gerechnet wird   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; preisInfo('…', 'Stadt-Daten werden geladen …'); return; }
-    const vekP = Promise.all([import('./maske.js?v=25'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=26'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(e => e && e.paket ? { paketFehler: e.message } : null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;
@@ -1205,7 +1209,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=25').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=26').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(async ([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
       /* „€ je m² Grund“ (Eduard 04.12.2026): geteilt wird durch die Grundstücksfläche laut Grundbuch (BEV-Grundstücksverzeichnis) aller Grundstücke des gerechneten Bauplatzes – nie durch die Planfläche. Fehlt eine Fläche → keine Zahl (A1). */
       let grundFl = null; if (VE) { const FL = await mitTimeout(flAmt((g.teile || [g])[0].kg), 3000, {}), F = VE.e.gnr.map(n => FL && FL[n]); if (M.sel !== g || lauf_nr !== box._nr) return; grundFl = F.length && F.every(v => v > 0) ? F.reduce((a, v) => a + v, 0) : null; }

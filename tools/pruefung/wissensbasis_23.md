@@ -285,3 +285,6 @@ Noch nicht automatisch: 3D-Lage bei Bauplätzen aus mehreren Grundstücken; Trac
 ### 15.12.2026 – v445 3D für jede Adresse (R227)
 - Modell auch im Raster-/Stadt-Daten-Weg; Lage unsicher → vereinfacht + gelber Hinweis. 22 Prüfadressen + 20 Zufallsadressen geprüft (15 mit Modell, 5 ohne Rechnung). Prüfstand unverändert.
 - Noch nicht automatisch: echte Lage bei mehreren Straßenflügeln an verschiedenen Straßen (Lessinggasse 14) und bei mehreren Hoftrakten.
+
+### 15.12.2026 – v446 Handy-Design B + Ampel (R228)
+- Handy ≤ 600 px dunkel (Design B), Ampel grün/rot nur am Preis-Block, an der Grundwert-Zeile und am aktiven Knopf. Prüfskript tools/rechner/handy_pruefung.py. Prüfstand unverändert.
