@@ -295,3 +295,8 @@ Noch nicht automatisch: 3D-Lage bei Bauplätzen aus mehreren Grundstücken; Trac
 - **Prüfstand-Zahl:** 116 grün / 12 rot / 62 offen (unverändert). Kurs 120/120 · Vektor 234/234 · Live-Lauf 8166 234/234 · Zuordnung 8166 234/234 gleiche Klassen · 8166-Kette 233/234 (wie vorher) · 8311: Selbstprüfung bestanden, 130 Bauplätze (117/7/6), Rechner 124/124 Ergebnisblock.
 - **Verworfen:** Ecken-Knoten-Fang auf freie Linienenden (8166 Castellezgasse 36-38: zwei Höfe verschmolzen) → nur auf Knoten mit ≥ 2 Linien.
 - **Noch nicht automatisch:** BB4 „Wohnungen erst ab 12 m“, BB5 „nur Bildung“, BB8 „keine Wohnungen“ (Bauplatz nicht gerechnet, Frage an Eduard) · Bauplätze in 2 Plandokumenten (16 Adressen) · öDg-Knick zwischen verschiedenen Widmungen (3 rot).
+
+## 17.12.2026 – v451: R231 Geschoß-Höchstzahl, R232 (1)–(3), PD 8379 live, PD 8349 neu
+- R231: allgemeine Bestimmung „dürfen bei einer zulässigen Gebäudehöhe von … höchstens n Hauptgeschoße und m Dachgeschoße, in Summe … k“ → Zuordnung `geschMax` je Teil (Schutzzone aus Stadt-Daten, GH = Planzahl oder GB-06), Rechner kürzt zuerst oberstes DG. 8379: 72 Trakte 5+2 → 5+1.
+- R232 (1) unterirdisch x v. H. → (100 − x) % nicht unterbaubar (war gebaut, jetzt mit Regel-Nr.). (2) Nutzungs-BB je Teil (`nutzung`): Rechner rechnet nur, wenn der Teil keine Wohnungen hat (GV-EG eingeschoßig, DG entfallen, A16). 8349: 20 Bauplätze jetzt gerechnet, 4 bleiben (Hoftrakt 2 Geschoße). (3) Flügelbau-BB → nicht gerechnet mit Grund.
+- Prüfstand 116/12/62 unverändert · Kurs 120/120 · 234/234.
