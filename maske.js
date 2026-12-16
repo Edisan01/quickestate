@@ -136,6 +136,7 @@ export function rechne(E, D, O = {}) {
   vor.bausteine.forEach(b => z(1, 'Baustein', b, 'R127')); vor.gelb.forEach(t => warn(t, 'R127'));
   const rot = [], leerErg = grund => { warn('ohne Kursbeispiel – ' + grund + ': keine Baumasse, Grundwert nicht gerechnet (wird geprüft)', 'R195'); rc('R195', 'offen', grund); return { ok: true, leer: grund, vorlage: vor, modus: 'geltend', Rg: [], Ebn: [], G: [], Vn: [], Z, RC, gelb, rot, w: { ...w, wnf: 0, we: 0, stpl: 0, pflicht: 0, bgf: 0, trakt: 0, liftHof: [], fakBk: [] }, P, fluegel: [] }; };
   if (vor.leer) return leerErg(vor.ohneKurs);
+  if (E.rechnetNicht) return leerErg(E.rechnetNicht);   // PLAN-3: Nutzung laut BB des Plandokuments (z. B. keine Wohnungen) – bildet der Rechner nicht ab
   if (vor.ohneKurs) { warn('ohne Kursbeispiel – nach Gesetz gerechnet (' + vor.ohneKurs + ')', 'R195'); rc('R195', 'ja', vor.ohneKurs + ': Gesetz-Bausteine in Reihenfolge, Maximum (R116)'); if ((E.hof || {}).unklar) warn('Hof-Bauland ohne Bauklasse: Höhe im Plan nicht bestimmt → Hof-Teil nicht bebaut gerechnet (Feld leer)', 'R195'); } else rc('R195', 'nein', 'Kursbeispiel vorhanden');
   w.ohneKurs = vor.ohneKurs;
   if (E.masse === 'vektor') { z(1, 'Maße (Straßenbreite, Trakttiefe, Fronten, Dachvorgabe)', 'Plandokument (Vektor)', 'R191'); rc('R191', 'ja', 'Planzahlen aus dem Vektor-Plandokument'); }
@@ -188,11 +189,11 @@ export function rechne(E, D, O = {}) {
   if (!dachOk) warn('Flachdach-Pflicht + Staffelverbot: kein Dachgeschoß (R118)', 'R118');
   rc('R113', 'ja', 'Dachwert ' + dach.wert + ' m · ' + (dach.quelle || '') + (dachPD ? '' : ' (gelb)')); rc('GB-11', dach.wert != null ? 'ja' : 'offen', 'Umriss ' + GB['GB-11'].winkel + '° ab GH, Dachwert ' + (dach.wert != null ? dach.wert : '?') + ' m (höchstens ' + GB['GB-11'].dach_max_m + ')');
   rc('R118', dach.flachdach ? 'ja' : 'nein', dach.flachdach ? (dach.staffelverbot ? 'Flachdach + Staffelverbot → kein DG' : 'Flachdach allein → DG zurückgesetzt zählt') : 'keine Flachdach-Pflicht');
-  const stapel = (gh, gv) => { const eg = gv ? GB['GB-15'].fussboden_m : (P.egHoehe || P.geschoss); const nV = Math.max(1, gh >= eg ? 1 + Math.floor((gh - eg + 1e-9) / P.geschoss) : 1); return { nV, decke: eg + (nV - 1) * P.geschoss, eg }; };
+  const stapel = (gh, gv, egMin) => { const eg = Math.max(gv ? GB['GB-15'].fussboden_m : (P.egHoehe || P.geschoss), egMin || 0); const nV = Math.max(1, gh >= eg ? 1 + Math.floor((gh - eg + 1e-9) / P.geschoss) : 1); return { nV, decke: eg + (nV - 1) * P.geschoss, eg }; };
   const dgTops = (decke, dMax) => { let n = 0; while (dachOk && n < 4 && decke + n * P.dgGeschoss + P.dgTop <= dMax + 1e-9) n++; return Array.from({ length: n }, (_, k) => decke + (k + 1 < n ? (k + 1) * P.dgGeschoss : k * P.dgGeschoss + P.dgTop)); };
   // Regionen (Flügel je Front, Eck-Abschnitt) – K12.2 R126, R157
   const Rg = []; let eckZeile = null;
-  const reg = (f, name, x0, x1, y0, y1, exFn, ghS) => { const s = stapel(ghS, f.gv), dMax = Math.min(ghS, f.ghHof) + (dach.wert || 0); Rg.push({ f, name, x0, x1, y0, y1, exFn, ghS, ghH: f.ghHof, ...s, dMax, tops: dgTops(s.decke, dMax) }); };
+  const reg = (f, name, x0, x1, y0, y1, exFn, ghS) => { const s = stapel(ghS, f.gv, f.egMin), dMax = Math.min(ghS, f.ghHof) + (f.dachM != null ? f.dachM : (dach.wert || 0)); Rg.push({ f, name, x0, x1, y0, y1, exFn, ghS, ghH: f.ghHof, ...s, dMax, tops: dgTops(s.decke, dMax) }); };   // PLAN-3: egMin (EG-Raumhöhe laut PD) · dachM (BB: Dach nicht über der Gebäudehöhe)
   const str = F.filter(f => !f.hof), eck2 = E.lage === 'Ecke' && str.length === 2 && F.length === 2;
   if (eck2) {
     const [a, b] = str, H = a.gh > b.gh || (a.gh === b.gh && a.front >= b.front) ? a : b, N = H === a ? b : a, TH = H.tiefe, TN = N.tiefe;
@@ -266,7 +267,7 @@ export function rechne(E, D, O = {}) {
       const erk = erkerL(L), balk = balkL(L, e), log = L >= 1 && P.loggiaAbzug ? P.loggiaAbzug : 0;
       return { L, name, bgf: e.bgf, u: e.u, net, abz, fak: e.bgf ? net / e.bgf : 0, erk, balk, balkW: balk * P.balkonWert, log, dg: e.dg, bgfHof: e.bgfHof || 0 }; });
     // EG: Allgemeinflächen (R132), Zufahrt (R153/R185)
-    const eg = G[0]; eg.allg = P.egAbzuege ? P.egAbzuege.slice() : [['Müllraum', P.egMuell, 'R132'], ['Kinderwagen / Fahrrad', P.egKiwa, 'R132'], rampe ? ['Rampe ' + P.rampeB + ' m × ' + rampeL.toFixed(2) + ' m (volle Länge, Kopfhöhe offen)', P.rampeB * rampeL, 'R153 R185'] : ['Kfz-Lift inkl. Warten', P.kfzLiftEG, 'R153']];
+    const eg = G[0]; eg.allg = P.egAbzuege ? P.egAbzuege.slice() : [['Müllraum', P.egMuell, 'R132'], ['Kinderwagen / Fahrrad', P.egKiwa, 'R132'], rampe ? ['Rampe ' + P.rampeB + ' m × ' + rampeL.toFixed(2) + ' m (volle Länge, Kopfhöhe offen)', P.rampeB * rampeL, 'R153 R185'] : ['Kfz-Lift inkl. Warten', P.kfzLiftEG, 'R153']]; if (E.oedgEG > 0) eg.allg.push(['Öffentlicher Durchgang (öDg, Plan)', E.oedgEG, 'R229']);   // R229 (1): im EG keine Nutzfläche
     eg.rest = Math.max(eg.net - eg.allg.reduce((a, x) => a + x[1], 0), 0); eg.nutzung = egGeschaeft ? (P.egNutzung === 'buero' ? 'Büro' : 'Geschäft') : egOhne ? 'straßenseitig ohne Wohnung' : gvAnteil > 0 ? 'Wohnen + Geschäft (GV-Teil ' + Math.round(gvAnteil * 100) + ' %)' : 'Wohnen'; eg.wohn = egOhne ? 0 : eg.rest * (1 - gvAnteil); eg.gesch = eg.rest * gvAnteil;
     G.forEach(g => { g.wohn = g.L === 0 ? eg.wohn : g.net - g.log + g.erk; g.m2 = g.wohn + g.balkW; g.we = g.L === 0 ? (eg.wohn >= GB['GB-23'].min_m2 ? Math.max(1, Math.round(eg.wohn / weg)) : 0) : g.m2 < GB['GB-23'].min_m2 ? 0 : Math.max(1, Math.round(g.m2 / weg)); });
     if (P.fak || P.nStiegen) break; const weRG = Math.max(...G.filter(g => g.L >= 1 && !g.dg).map(g => g.we * (g.bgf ? (g.bgf - g.bgfHof) / g.bgf : 1)), G[0].we * (G[0].bgf ? (G[0].bgf - G[0].bgfHof) / G[0].bgf : 1), 1), n2 = Math.max(1, Math.ceil(weRG / P.weJeStiege));

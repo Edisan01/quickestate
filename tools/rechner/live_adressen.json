@@ -1,6 +1,6 @@
 {
  "stand": "Live v435 grün, 30.11.2026 (20 Adressen); ab v436: R203 Vektor-Plan grün, Hof-Bauteil nur aus Stadt-Daten mitgerechnet (Darwingasse 6, 8), Darwingasse 35 und Lessinggasse 14 (R207) neu; 13.12.2026 (lokal, nicht live): Alliiertenstraße 12, Darwingasse 17, Darwingasse 35 nach R213/R214, Lessinggasse 14 nach R217 – Herkunft je Wert in soll_herkunft",
- "version": 446,
+ "version": 447,
  "hinweis_wahrheit": "„wahrheit“ / „anzeige“ = Eduards Prüfwerte (wahrheit_darwingasse: pruefwerte.jsonl bestaetigt, anzeige_pruefung_3011.jsonl) – Testwerte nur zum Vergleich im Live-Skript, nie Quelle für Leser oder Rechner",
  "adressen": [
   {"adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²"},
@@ -24,6 +24,11 @@
   {"adresse": "Darwingasse 23", "soll": [1587025, 0, 841115], "quelle": "vektor", "anzeige": [{"teil": "Trakt", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
   {"adresse": "Darwingasse 25", "soll": [2884312, 300517, 1327581], "quelle": "vektor", "anzeige": [{"teil": "Trakt (Eck, beide Fronten)", "plantext": "W IV g", "trakttiefe_m": 14.0}, {"teil": "Hof", "plantext": "W I 6,5 m g [40 %]", "hoehe_m": 6.5, "prozent": 40}]},
   {"adresse": "Darwingasse 35", "soll": [2977805, 326572, 1387823], "soll_herkunft": ["R213/R214 (Eduard 13.12.2026 21:31)", "unverändert", "unverändert"], "quelle": "vektor", "anzeige": [{"teil": "Trakt Fugbachgasse", "plantext": "W IV 18 m g", "hoehe_m": 18, "bauweise": "g"}, {"teil": "Trakt Darwingasse", "plantext": "W IV 18 m g", "trakttiefe_m": 14.0, "hoehe_m": 18, "bauweise": "g"}, {"teil": "Hof", "plantext": "G"}]},
-  {"adresse": "Lessinggasse 14", "soll": [41248908, 7302583, 17396107], "soll_herkunft": ["R217 (Eduard 13.12.2026 21:31)", "R217 (Eduard 13.12.2026 21:31)", "R217 (Eduard 13.12.2026 21:31)"], "quelle": "vektor", "hinweis": ["Plan-Bauplatz umfasst weitere Grundstücke"], "anzeige": [{"teil": "Trakt Volkertstraße", "plantext": "W IV g", "trakttiefe_m": 14.0, "bauweise": "g"}, {"teil": "Trakt Lessinggasse", "plantext": "W IV g", "bauweise": "g"}, {"teil": "Trakt Vereinsgasse", "plantext": "W IV g", "bauweise": "g"}, {"teil": "Hof", "plantext": "W III g", "bauweise": "g"}]}
+  {"adresse": "Lessinggasse 14", "soll": [41248908, 7302583, 17396107], "soll_herkunft": ["R217 (Eduard 13.12.2026 21:31)", "R217 (Eduard 13.12.2026 21:31)", "R217 (Eduard 13.12.2026 21:31)"], "quelle": "vektor", "hinweis": ["Plan-Bauplatz umfasst weitere Grundstücke"], "anzeige": [{"teil": "Trakt Volkertstraße", "plantext": "W IV g", "trakttiefe_m": 14.0, "bauweise": "g"}, {"teil": "Trakt Lessinggasse", "plantext": "W IV g", "bauweise": "g"}, {"teil": "Trakt Vereinsgasse", "plantext": "W IV g", "bauweise": "g"}, {"teil": "Hof", "plantext": "W III g", "bauweise": "g"}]},
+  {"adresse": "Ullmannstraße 40", "soll": [184762, 0, 41829], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
+  {"adresse": "Kürnbergergasse 8", "soll": [707610, 0, 199492], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
+  {"adresse": "Sechshauser Straße 51", "soll": [0, 0, 0], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
+  {"adresse": "Kellinggasse 6", "soll": [14310, 0, 140080], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
+  {"adresse": "Sechshauser Straße 13", "soll": [0, 0, 0], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"}
  ]
 }
