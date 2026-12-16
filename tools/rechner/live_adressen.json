@@ -1,6 +1,6 @@
 {
  "stand": "Live v435 grün, 30.11.2026 (20 Adressen); ab v436: R203 Vektor-Plan grün, Hof-Bauteil nur aus Stadt-Daten mitgerechnet (Darwingasse 6, 8), Darwingasse 35 und Lessinggasse 14 (R207) neu; 13.12.2026 (lokal, nicht live): Alliiertenstraße 12, Darwingasse 17, Darwingasse 35 nach R213/R214, Lessinggasse 14 nach R217 – Herkunft je Wert in soll_herkunft",
- "version": 447,
+ "version": 448,
  "hinweis_wahrheit": "„wahrheit“ / „anzeige“ = Eduards Prüfwerte (wahrheit_darwingasse: pruefwerte.jsonl bestaetigt, anzeige_pruefung_3011.jsonl) – Testwerte nur zum Vergleich im Live-Skript, nie Quelle für Leser oder Rechner",
  "adressen": [
   {"adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²"},
@@ -29,6 +29,11 @@
   {"adresse": "Kürnbergergasse 8", "soll": [707610, 0, 199492], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
   {"adresse": "Sechshauser Straße 51", "soll": [0, 0, 0], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
   {"adresse": "Kellinggasse 6", "soll": [14310, 0, 140080], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
-  {"adresse": "Sechshauser Straße 13", "soll": [0, 0, 0], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"}
+  {"adresse": "Sechshauser Straße 13", "soll": [0, 0, 0], "soll_herkunft": "PLAN-3 PD 8311 lokal 16.12.2026 = pd_lauf (R229)", "quelle": "vektor", "pd": "8311"},
+  {"adresse": "Trubelgasse 9", "soll": [1491309, 10489, 840464], "soll_herkunft": "TAG 16.12. PD 8254 lokal = pd_lauf (R230)", "quelle": "vektor", "pd": "8254"},
+  {"adresse": "Hohlweggasse 35", "soll": [4674958, 601012, 2045774], "soll_herkunft": "TAG 16.12. PD 8254 lokal = pd_lauf (R230)", "quelle": "vektor", "pd": "8254"},
+  {"adresse": "Mohsgasse 22", "soll": [1635463, 31809, 818170], "soll_herkunft": "TAG 16.12. PD 8254 lokal = pd_lauf (R230)", "quelle": "vektor", "pd": "8254"},
+  {"adresse": "Hegergasse 11", "soll": [3146536, 0, 1235548], "soll_herkunft": "TAG 16.12. PD 8254 lokal = pd_lauf (R230)", "quelle": "vektor", "pd": "8254"},
+  {"adresse": "Kleistgasse 33", "soll": [3284567, 557399, 1829440], "soll_herkunft": "TAG 16.12. PD 8254 lokal = pd_lauf (R230)", "quelle": "vektor", "pd": "8254"}
  ]
 }
