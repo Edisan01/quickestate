@@ -1190,7 +1190,7 @@ function start() {
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1; preisInfo('…', 'Grundwert wird gerechnet …');
     const keine = h => { box.innerHTML = h; preisInfo('–', 'Keine Rechnung für dieses Grundstück – der Grund steht unten.'); nachRechnung(g, null); };   // R210: Preisblock und Kacheln sagen es auch, wenn nicht gerechnet wird   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; preisInfo('…', 'Stadt-Daten werden geladen …'); return; }
-    const vekP = Promise.all([import('./maske.js?v=28'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
+    const vekP = Promise.all([import('./maske.js?v=29'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(e => e && e.paket ? { paketFehler: e.message } : null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;
@@ -1209,7 +1209,7 @@ function start() {
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=28').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=29').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(async ([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
       /* „€ je m² Grund“ (Eduard 04.12.2026): geteilt wird durch die Grundstücksfläche laut Grundbuch (BEV-Grundstücksverzeichnis) aller Grundstücke des gerechneten Bauplatzes – nie durch die Planfläche. Fehlt eine Fläche → keine Zahl (A1). */
       let grundFl = null; if (VE) { const FL = await mitTimeout(flAmt((g.teile || [g])[0].kg), 3000, {}), F = VE.e.gnr.map(n => FL && FL[n]); if (M.sel !== g || lauf_nr !== box._nr) return; grundFl = F.length && F.every(v => v > 0) ? F.reduce((a, v) => a + v, 0) : null; }

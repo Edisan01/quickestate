@@ -300,3 +300,9 @@ Noch nicht automatisch: 3D-Lage bei Bauplätzen aus mehreren Grundstücken; Trac
 - R231: allgemeine Bestimmung „dürfen bei einer zulässigen Gebäudehöhe von … höchstens n Hauptgeschoße und m Dachgeschoße, in Summe … k“ → Zuordnung `geschMax` je Teil (Schutzzone aus Stadt-Daten, GH = Planzahl oder GB-06), Rechner kürzt zuerst oberstes DG. 8379: 72 Trakte 5+2 → 5+1.
 - R232 (1) unterirdisch x v. H. → (100 − x) % nicht unterbaubar (war gebaut, jetzt mit Regel-Nr.). (2) Nutzungs-BB je Teil (`nutzung`): Rechner rechnet nur, wenn der Teil keine Wohnungen hat (GV-EG eingeschoßig, DG entfallen, A16). 8349: 20 Bauplätze jetzt gerechnet, 4 bleiben (Hoftrakt 2 Geschoße). (3) Flügelbau-BB → nicht gerechnet mit Grund.
 - Prüfstand 116/12/62 unverändert · Kurs 120/120 · 234/234.
+
+## 17.12.2026 – v452: R233 Einspeisen vor Feinschliff (8425, 8370, 8375, 8139, 8361, 8343, 8346)
+- Zuordnung: Bauweise ≠ g, GF-Teil, Flügelbau-BB, nicht abbildbare BB-Wirkung (Höhe/bebaute Fläche/Höhenkote/oberirdisch frei/Brücke) und nicht gelesener BB-Wortlaut → Bauplatz eingespeist, „nicht gerechnet mit Grund“ (vorher Stadt-Daten). Liste: ~/qe_planbilder/WOCHENENDE_PRUEFLISTE.md.
+- A16 im Rechner: BB/allgemeine Bestimmung „vorspringende Gebäudeteile / Erker und Balkone untersagt“ → keine Erker/Balkone; „Staffelung unzulässig“ + Flachdach → kein DG (R118); oberster Dachabschluss laut BB → dachM. 8379 Pkt. 3.1 jetzt angewendet (143 Bauplätze, Grundwerte niedriger).
+- Leser: BB-Text je Nennung getrennt („4.3 Für die mit BB3 …“), weitere Wendungen; GNR außerhalb Kataster-Ausschnitt in kontext/lauf übersprungen (8361, 8346 lesbar). 8329 bleibt technisch geparkt (kein Kataster im Plangebiet).
+- Verworfen: keine. Prüfstand 116/12/62 unverändert · Kurs 120/120 · 234/234.
