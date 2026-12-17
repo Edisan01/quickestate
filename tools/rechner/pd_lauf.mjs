@@ -13,6 +13,7 @@ const out = [], c = { gerechnet: 0, nachGesetz: 0, nichtGerechnet: 0, kaputt: 0 
 for (const b of V.bauplaetze) {
   let r, h, fehler = null;
   try { r = rechne({ ...JSON.parse(JSON.stringify(b.E)), masse: 'vektor', bezirk: +bezirk, grundbuch: b.m2 }, D, {}); h = html(r, P); } catch (e) { fehler = String(e && e.message || e); }
+  if (!fehler && r && !r.ok && r.orange) { c.nichtGerechnet++; out.push({ bauplatz: b.adressen.join(' = '), m2: b.m2, leer: r.orange, trakte: [], grundwert: [] }); continue; }   // 17.12.: „Keine Rechnung“ mit Grund (z. B. Bausperre § 8 BO) = Ergebnisblock
   if (fehler || !r.ok || /NaN|undefined/.test(h) || r.Vn.some(v => !(v.grundwert >= 0) || !(v.gik >= 0))) { c.kaputt++; out.push({ bauplatz: b.adressen.join(' = '), kaputt: fehler || 'NaN/undefined oder Grundwert < 0' }); continue; }
   if (r.leer) c.nichtGerechnet++; else if (r.w.ohneKurs) c.nachGesetz++; else c.gerechnet++;
   out.push({ bauplatz: b.adressen.join(' = '), m2: b.m2, vorlage: r.w.vorlage, untertyp: r.w.untertyp, leer: r.leer || null, ohneKurs: r.w.ohneKurs || null,

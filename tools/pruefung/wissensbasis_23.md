@@ -306,3 +306,8 @@ Noch nicht automatisch: 3D-Lage bei Bauplätzen aus mehreren Grundstücken; Trac
 - A16 im Rechner: BB/allgemeine Bestimmung „vorspringende Gebäudeteile / Erker und Balkone untersagt“ → keine Erker/Balkone; „Staffelung unzulässig“ + Flachdach → kein DG (R118); oberster Dachabschluss laut BB → dachM. 8379 Pkt. 3.1 jetzt angewendet (143 Bauplätze, Grundwerte niedriger).
 - Leser: BB-Text je Nennung getrennt („4.3 Für die mit BB3 …“), weitere Wendungen; GNR außerhalb Kataster-Ausschnitt in kontext/lauf übersprungen (8361, 8346 lesbar). 8329 bleibt technisch geparkt (kein Kataster im Plangebiet).
 - Verworfen: keine. Prüfstand 116/12/62 unverändert · Kurs 120/120 · 234/234.
+
+## 17.12.2026 – v453: neue Pläne 8257, 8344, 8342, 8186 (R233)
+- Eingespeist mit „nicht gerechnet mit Grund“ für Bauweise ≠ g, Flügelbau, nicht gelesene BB. 8257: Bausperre (§ 8 BO) → „Keine Rechnung“ zählt im pd_lauf als Ergebnis mit Grund.
+- 8386 zurückgestellt (Strukturgebiet § 77, Auswahlregel des Tagesauftrags).
+- Prüfstand 116/12/62 · Kurs 120/120 · 234/234 unverändert.

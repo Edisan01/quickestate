@@ -1,6 +1,6 @@
 {
  "stand": "Live v435 grün, 30.11.2026 (20 Adressen); ab v436: R203 Vektor-Plan grün, Hof-Bauteil nur aus Stadt-Daten mitgerechnet (Darwingasse 6, 8), Darwingasse 35 und Lessinggasse 14 (R207) neu; 13.12.2026 (lokal, nicht live): Alliiertenstraße 12, Darwingasse 17, Darwingasse 35 nach R213/R214, Lessinggasse 14 nach R217 – Herkunft je Wert in soll_herkunft",
- "version": 452,
+ "version": 453,
  "hinweis_wahrheit": "„wahrheit“ / „anzeige“ = Eduards Prüfwerte (wahrheit_darwingasse: pruefwerte.jsonl bestaetigt, anzeige_pruefung_3011.jsonl) – Testwerte nur zum Vergleich im Live-Skript, nie Quelle für Leser oder Rechner",
  "adressen": [
   {"adresse": "Hochstettergasse 4", "soll": [1112143, 0, 468524], "quelle": "vektor", "kopf": "Grundstück 651/12 · 333 m²"},
@@ -79,6 +79,26 @@
   {"adresse": "Unter-Laaer Straße 20", "soll": [0, 0, 90722], "soll_herkunft": "17.12. PD 8346 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8346"},
   {"adresse": "Unter-Laaer Straße 14", "soll": [0, 0, 5920], "soll_herkunft": "17.12. PD 8346 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8346"},
   {"adresse": "Unter-Laaer Straße 26", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8346 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8346"},
-  {"adresse": "Unter-Laaer Straße 28", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8346 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8346"}
+  {"adresse": "Unter-Laaer Straße 28", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8346 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8346"},
+  {"adresse": "Lechthalergasse 41", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8257 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8257"},
+  {"adresse": "Lechthalergasse 31", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8257 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8257"},
+  {"adresse": "Lechthalergasse 9", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8257 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8257"},
+  {"adresse": "Lechthalergasse 13-15", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8257 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8257"},
+  {"adresse": "Breitenfurter Straße 422A", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8257 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8257"},
+  {"adresse": "Scheunenstraße 90", "soll": [0, 0, 0], "soll_herkunft": "17.12. PD 8344 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8344"},
+  {"adresse": "Johann-Friedl-Gasse 1", "soll": [0, 0, 0], "soll_herkunft": "17.12. PD 8344 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8344"},
+  {"adresse": "Untere Kaistraße 38", "soll": [0, 0, 161274], "soll_herkunft": "17.12. PD 8344 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8344"},
+  {"adresse": "Scheunenstraße 120", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8344 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8344"},
+  {"adresse": "Laaer-Berg-Straße 333", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8344 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8344"},
+  {"adresse": "Ranzonigasse 5", "soll": [0, 0, 0], "soll_herkunft": "17.12. PD 8342 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8342"},
+  {"adresse": "Hasenöhrlstraße 65", "soll": [0, 0, 74562], "soll_herkunft": "17.12. PD 8342 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8342"},
+  {"adresse": "Ampferergasse 23", "soll": [0, 0, 0], "soll_herkunft": "17.12. PD 8342 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8342"},
+  {"adresse": "Hasenöhrlstraße 88", "soll": [0, 0, 217757], "soll_herkunft": "17.12. PD 8342 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8342"},
+  {"adresse": "Radnitzkygasse 37", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8342 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8342"},
+  {"adresse": "Bahnfeldweg 43", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8186 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8186"},
+  {"adresse": "Bahnfeldweg 37", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8186 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8186"},
+  {"adresse": "Bahnfeldweg 41", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8186 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8186"},
+  {"adresse": "Christine-Lavant-Gasse 12", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8186 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8186"},
+  {"adresse": "An den alten Schanzen 13", "soll": [null, null, null], "soll_herkunft": "17.12. PD 8186 lokal = pd_lauf (R233)", "quelle": "vektor", "pd": "8186"}
  ]
 }
