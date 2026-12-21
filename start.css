@@ -732,6 +732,10 @@ body:not(.on-sky):has(.g-in.has-res) .topnav{opacity:0;visibility:hidden;pointer
 .d-s1 .qd-padr{font-size:13px;opacity:.85}
 .d-s1 .qd-pz{font-family:"QE Osw",sans-serif;font-size:52px;line-height:1.05;font-weight:700;letter-spacing:0;margin-top:10px}
 .d-s1 .qd-pu{font-size:14px;margin-top:6px}
+.qd-pr{white-space:nowrap}
+.d-s1 .qd-pr{font-size:13px;margin-top:4px;white-space:nowrap;opacity:.85;font-variant-numeric:tabular-nums}
+@media (max-width:420px){.d-s1 .qd-pr{font-size:12px}}
+@media (max-width:350px){.d-s1 .qd-pr{font-size:11px}}
 .d-s1 .qd-wege{border-radius:14px;padding:4px;gap:4px;margin-top:18px}
 .d-s1 .qd-weg{min-height:44px;border-radius:11px;font-size:14px;font-weight:600}.d-s1 .qd-weg.an{font-weight:700}.d-s1 .qd-weg .qd-wl{font-size:14px}
 .d-kenn{order:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.d-kenn[hidden]{display:none}
