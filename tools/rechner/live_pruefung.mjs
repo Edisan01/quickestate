@@ -28,30 +28,31 @@ const LIMIT_S = 60; let wache = null; const wacheStellen = adr => { clearTimeout
 const nur = String(process.env.QE_NUR || '').split(',').map(x => x.trim()).filter(x => ADR.test(x)); if (nur.length) L.adressen = L.adressen.filter(a => nur.includes(a.adresse));   // QE_NUR="Adresse 1,Adresse 2": nur diese Adressen der Liste
 for (const A of L.adressen) {
   if (!ADR.test(A.adresse)) { zeilen.push({ A, rot: ['Adresse ungültig'] }); rotN++; continue; }
-  wacheStellen(A.adresse); const pg = await ctx.newPage(), fehler = [], abruf = [];
-  pg.on('console', m => { if (m.type() === 'error') fehler.push(m.text().slice(0, 120)); });
-  pg.on('pageerror', e => fehler.push(String(e).slice(0, 120)));
-  pg.on('requestfailed', r => abruf.push(r.url().slice(0, 100)));
-  pg.on('response', r => { if (r.status() >= 400) abruf.push(r.status() + ' ' + r.url().slice(0, 100)); });
+  wacheStellen(A.adresse); const pg = await ctx.newPage(), fehler = [], abruf = [], spaeterOk = new Set(), stadt = u => { try { return /(^|\.)wien\.gv\.at$/.test(new URL(u).hostname); } catch (e) { return false; } };   // Stadt-Abruf, der beim Wiederholen klappt, ist kein Fehler (Liste 5 Punkt 0)
+  pg.on('console', m => { if (m.type() === 'error') fehler.push({ t: m.text().slice(0, 120), u: (m.text().match(/fetch at '([^']+)'/) || [])[1] || (/^Failed to load resource/.test(m.text()) ? (m.location() || {}).url : '') || '' }); });
+  pg.on('pageerror', e => fehler.push({ t: String(e).slice(0, 120), u: '' }));
+  pg.on('requestfailed', r => abruf.push({ t: r.url().slice(0, 100), u: r.url() }));
+  pg.on('response', r => { if (r.status() >= 400) abruf.push({ t: r.status() + ' ' + r.url().slice(0, 100), u: r.url() }); else spaeterOk.add(r.url()); });
   const lies = async () => { const o = { werte: [], hinweise: [], kopf: null, quelle: null, version: null, felder: null, plan: null };
     for (const f of pg.frames()) { if (!f.url().startsWith(basis)) continue;
       const x = await f.evaluate(() => { const t = e => (e ? e.textContent : '').replace(/\s+/g, ' ').trim(), q = s => [...document.querySelectorAll(s)];
         return { werte: q('.qm-top > div, .qm-top > button').map(d => ({ name: d.dataset.n || t(d.querySelector('span')), wert: t(d.querySelector('b')) })),   // ab v438 (R210): Verwertungen sind Knöpfe mit data-n; bis v437 Kästen
           hinweise: [...q('.qm-rotbox').map(e => 'ROT ' + t(e)), ...q('.qm-rothin').map(e => 'Warnung: ' + t(e)),   /* qm-rotbox = Rechnung meldet „Prüfen“ (zählt als ROT); qm-rothin = roter Vorläufig-Hinweis der Seite (z. B. BB nicht geprüft), ab v438 oben statt in der gelben Zeile */ ...q('p.qm-gelb').filter(e => /^Unsicher/.test(t(e))).map(() => 'gelb: Unsicher – Plan prüfen (R201)'), ...q('.qm-emp').filter(e => /^Hinweis:/.test(t(e))).map(t), ...q('.qm-or').map(t), ...q('#resFakten .qe-flh .g-ct').map(e => 'Kopf gelb: ' + t(e)), ...q('.qm-gelb').map(e => /ohne Kursbeispiel/.test(t(e)) ? 'gelb: ohne Kursbeispiel – nach Gesetz' : '').filter(Boolean)],
-          kopf: (document.querySelector('#resFakten .k-grund') || { dataset: {} }).dataset.kopf || t(document.querySelector('#resFakten .g-card .g-ct')), quelle: (document.getElementById('resMaske') || { dataset: {} }).dataset.quelle || null, felder: (document.getElementById('resMaske') || { dataset: {} }).dataset.felder || null, plan: (document.getElementById('resMaske') || { dataset: {} }).dataset.plan || null,
+          kopf: (document.querySelector('#resFakten .k-grund') || { dataset: {} }).dataset.kopf || t(document.querySelector('#resFakten .g-card .g-ct')), quelle: (document.getElementById('resMaske') || { dataset: {} }).dataset.quelle || null, stadt: (document.getElementById('resMaske') || { dataset: {} }).dataset.stadt || null, felder: (document.getElementById('resMaske') || { dataset: {} }).dataset.felder || null, plan: (document.getElementById('resMaske') || { dataset: {} }).dataset.plan || null,
           version: (q('script[src*="start.js"]')[0] || { getAttribute: () => null }).getAttribute('src') }; }).catch(() => null);
-      if (!x) continue; if (x.werte.length) o.werte = x.werte; x.hinweise.forEach(h => { if (!o.hinweise.includes(h)) o.hinweise.push(h); }); o.kopf = o.kopf || x.kopf || null; o.quelle = o.quelle || x.quelle; if (x.felder && !o.felder) { try { o.felder = JSON.parse(x.felder); } catch (e) { o.felder = null; } } if (x.plan && !o.plan) { try { o.plan = JSON.parse(x.plan); } catch (e) { o.plan = null; } } o.version = o.version || x.version; }
+      if (!x) continue; if (x.werte.length) o.werte = x.werte; x.hinweise.forEach(h => { if (!o.hinweise.includes(h)) o.hinweise.push(h); }); o.kopf = o.kopf || x.kopf || null; o.quelle = o.quelle || x.quelle; o.stadt = o.stadt || x.stadt; if (x.felder && !o.felder) { try { o.felder = JSON.parse(x.felder); } catch (e) { o.felder = null; } } if (x.plan && !o.plan) { try { o.plan = JSON.parse(x.plan); } catch (e) { o.plan = null; } } o.version = o.version || x.version; }
     return o; };
   let o = { werte: [] };
   try { await pg.goto(basis + '/?adresse=' + encodeURIComponent(A.adresse), { waitUntil: 'load', timeout: 60000 });
-    for (let i = 0; i < 20 && !(o.werte.length || (o.hinweise || []).some(h => /^Keine Rechnung/.test(h))); i++) { await pg.waitForTimeout(2000); o = await lies(); }
-    await pg.waitForTimeout(2000); o = await lies(); } catch (e) { fehler.push('Aufruf: ' + String(e).slice(0, 100)); }
-  await pg.close();
+    for (let i = 0; i < 20 && !(o.werte.length || o.stadt || (o.hinweise || []).some(h => /^Keine Rechnung/.test(h))); i++) { await pg.waitForTimeout(2000); o = await lies(); }
+    await pg.waitForTimeout(2000); o = await lies(); } catch (e) { fehler.push({ t: 'Aufruf: ' + String(e).slice(0, 100), u: '' }); }
+  await pg.close(); for (const L_ of [fehler, abruf]) { const b = L_.filter(x => !(x.u && stadt(x.u) && spaeterOk.has(x.u))).map(x => x.t); L_.length = 0; L_.push(...b); }
   const ist = ['Endkunden', 'Investor', 'Halten'].map(n => { const w = (o.werte || []).find(v => v.name.includes(n)); return w ? eur(w.wert) : null; }), rot = [];
-  if (A.soll) A.soll.forEach((s, i) => { if (ist[i] !== s) rot.push(['Endkunde', 'Investor', 'Halten'][i] + ' ' + ist[i] + ' ≠ Soll ' + s); }); else rot.push('kein Soll');
-  if (A.quelle && o.quelle !== A.quelle) rot.push('Quelle ' + o.quelle + ' ≠ ' + A.quelle);
+  const ohneZahl = !!o.stadt && !(o.werte || []).length && ist.every(v => v == null);   // R252: Seite sagt „Stadt-Daten nicht erreichbar“ und zeigt keine Zahl → live_nach wertet gelb, aber nur mit gescheitertem Stadt-Abruf
+  if (ohneZahl) rot.push('Stadt-Daten nicht erreichbar, keine Zahl (R252)'); else if (A.soll) A.soll.forEach((s, i) => { if (ist[i] !== s) rot.push(['Endkunde', 'Investor', 'Halten'][i] + ' ' + ist[i] + ' ≠ Soll ' + s); }); else rot.push('kein Soll');
+  if (!ohneZahl && A.quelle && o.quelle !== A.quelle) rot.push('Quelle ' + o.quelle + ' ≠ ' + A.quelle);
   if (A.kopf && !(o.kopf || '').startsWith(A.kopf)) rot.push('Kopf „' + o.kopf + '“ ≠ „' + A.kopf + '“');
-  (A.hinweis || []).forEach(h => { if (!(o.hinweise || []).some(x => x.includes(h))) rot.push('Hinweis fehlt: ' + h); });
+  if (!ohneZahl) (A.hinweis || []).forEach(h => { if (!(o.hinweise || []).some(x => x.includes(h))) rot.push('Hinweis fehlt: ' + h); });
   if ((o.hinweise || []).some(h => h.startsWith('ROT')) && !A.rotErlaubt) rot.push('roter Hinweis');
   if (fehler.length) rot.push(fehler.length + ' Konsole-Fehler'); if (abruf.length) rot.push(abruf.length + ' Abrufe fehlgeschlagen');
   // R201 Feldvergleich gegen Eduards Wahrheit (nur Vergleich, nie Quelle; ändert das Ergebnis GRÜN/ROT nicht): je Feld grün / gelb / rot

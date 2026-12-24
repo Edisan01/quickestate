@@ -64,14 +64,14 @@ if (process.argv[2] === 'eck') {
   const f = Z.filter(x => x.pflicht && Math.abs(x.dA) > 1).length; console.log(f ? 'FEHLER ' + f : 'ECK_OK Geometrie ± 1 %'); process.exit(f ? 1 : 0);
 }
 if (process.argv[2] === 'vektor') {   // 234-Lauf über daten/vektor/pd….json = gleiche Werte wie aus den Paketen
-  const V = VJ(R + '/daten/vektor/' + process.argv[3]), L = ZU(), ab = []; let gleich = 0, mehrDG = 0;
+  const V = VJ(R + '/daten/vektor/' + process.argv[3]), L = ZU(), ab = []; let gleich = 0, mehrDG = 0, ohneZahl = 0;   // R249: bewusst zurückgenommene Zahlen – verglichen werden die Eingabewerte
   for (const z of L) { const p = J(HOME + z.ordner + '/paket.json'), e = V.bauplaetze.find(b => b.kg === String(p.kg).replace(/^0+/, '') && p.gnr.every(g => b.gnr.includes(g)));
     if (!e) { ab.push(z.bauplatz + ': kein Eintrag'); continue; }
-    const a = rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, {}), b = rechne({ ...JSON.parse(JSON.stringify(e.E)), bezirk: 2 }, D, {}), alt = a.ok ? rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, { P: { dgGeschoss: 3.0, dgTop: 3.2 } }) : null;
-    if (a.ok && alt.Rg.reduce((s, r) => s + r.tops.length, 0) < a.Rg.reduce((s, r) => s + r.tops.length, 0)) mehrDG++;
+    const a = rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, {}), zur = /R244, R249/.test(e.E.rechnetNicht || ''), b = rechne({ ...JSON.parse(JSON.stringify(e.E)), ...(zur ? { rechnetNicht: null } : {}), bezirk: 2 }, D, {}), alt = a.ok ? rechne(ausPaket(p, klassen(z), { bezirk: 2 }, BKMAX), D, { P: { dgGeschoss: 3.0, dgTop: 3.2 } }) : null;
+    if (a.ok && alt.Rg.reduce((s, r) => s + r.tops.length, 0) < a.Rg.reduce((s, r) => s + r.tops.length, 0)) mehrDG++; if (zur) ohneZahl++;
     const ks = ['wnf', 'we', 'stpl', 'pflicht', 'bgf', 'garNetto', 'trakt'], d = a.ok !== b.ok || a.w.vorlage !== b.w.vorlage || (a.ok && (ks.some(k => Math.abs(a.w[k] - b.w[k]) > 0.005 * Math.max(1, Math.abs(a.w[k]))) || a.Vn.some((v, i) => Math.abs(v.grundwert - b.Vn[i].grundwert) > 0.005 * Math.max(1000, v.grundwert))));
     if (d) ab.push(z.bauplatz + ': ' + (a.ok ? ks.map(k => k + ' ' + a.w[k].toFixed(1) + '/' + b.w[k].toFixed(1)).join(' ') : 'ok ' + a.ok + '/' + b.ok)); else gleich++; }
-  console.log('Vektor-Datei = Pakete:', gleich, 'von', L.length, '· mehr DG als mit R182 alt (3,00/3,20):', mehrDG); ab.slice(0, 10).forEach(x => console.log('   ' + x)); process.exit(ab.length ? 1 : 0);
+  console.log('Vektor-Datei = Pakete:', gleich, 'von', L.length, '· mehr DG als mit R182 alt (3,00/3,20):', mehrDG, '· davon Zahl zurückgenommen (R249):', ohneZahl); ab.slice(0, 10).forEach(x => console.log('   ' + x)); process.exit(ab.length ? 1 : 0);
 }
 if (process.argv[2] === 'live') {   // alle Bauplätze wie live: Zuordnung R193 (Grundstücke des Pakets, Fläche laut Grundstücksverzeichnis) → Rechner; Ergebnisblock bei allen?
   const V = [VJ(R + '/daten/vektor/' + process.argv[3])], L = ZU(), c = { vorlage: 0, nachGesetz: 0, ohneBaumasse: 0, ueber5: 0, gelb2: 0, keinBlock: 0 }, liste = [], kaputt = [];

@@ -445,7 +445,10 @@ function start() {
      Plan: WMTS-Kacheln flwbplmzk/rot der Stadt Wien. Nichts wird gespeichert. */
   const gIn = $('gateAddr'), gMsg = $('gateMsg'), gSug = $('gateSug'), gRes = $('gateRes'), gBox = document.querySelector('.g-in');
   const ADR = q => 'https://data.wien.gv.at/daten/OGDAddressService.svc/GetAddressInfo?Address=' + encodeURIComponent(q) + '&crs=EPSG:4326';
-  const hol = u => fetch(u, AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : {});   // nie ewig „Suche …“
+  // nie ewig „Suche …“ (8 s je Versuch). Der Stadt-Server antwortet zeitweise bei jedem zweiten Abruf mit 500 → denselben Abruf höchstens 3-mal, nicht nach Zeitablauf
+  const hol = async (u, n = 1) => { let r = null, f = null; try { r = await fetch(u, AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : {}); } catch (e) { f = e; }
+    if (n < 3 && (r ? r.status >= 500 : f.name !== 'TimeoutError' && f.name !== 'AbortError')) { await new Promise(ok => setTimeout(ok, n === 1 ? 500 : 1000)); return hol(u, n + 1); }
+    if (f) throw f; return r; };
   let wahlN = 0;                                                            // jede neue Suche macht ältere Antworten ungültig
   // „Sommerschuhgasse 3, 1230 Wien“: Stadt-Suche findet mit PLZ/Wien nur die Straße → PLZ und „Wien“ abtrennen, PLZ zum Sortieren nutzen (Eduard 18.11.)
   const adrCache = new Map(), adrSuche = q => { if (!adrCache.has(q)) { if (adrCache.size > 40) adrCache.clear(); const pr = adrSuche0(q); adrCache.set(q, pr); pr.catch(() => adrCache.delete(q)); } return adrCache.get(q); };   // FIX15: Vorschlag und Absenden fragten dieselbe Adresse doppelt ab
@@ -463,16 +466,28 @@ function start() {
   const nrStufe = (roh, t) => { const cn = nrNorm(roh), b = nrNorm(nrBasis(roh)), voll = t.nr + t.stg; if (cn === voll) return 3; if (b === t.nr) return 2;
     const r = /^(\d+)[a-z]?-(\d+)/.exec(b), n = parseInt(t.nr, 10), tr = /^(\d+)[a-z]?-(\d+)/.exec(t.nr), bn = parseInt(b, 10);
     return (r && n >= +r[1] && n <= +r[2]) || (tr && !r && bn >= +tr[1] && bn <= +tr[2]) ? 1 : 0; };
-  async function adrFinden(q) {   // → { f } annehmen · { f, fehlNr } Straße ohne diese Nummer · { wahl, text } Auswahl · { leer } nichts
+  /* R247: eigene kleine Adressliste (nur Adressen mit fertigem Plan-Paket; Quelle Stadt Wien ADRESSENOGD, CC BY 4.0). Zuerst hier suchen, die Stadt nur, wenn die Adresse fehlt → läuft auch, wenn der Stadt-Server ausfällt. */
+  let adrListe = null; const adrLokal = () => adrListe || (adrListe = hol(mitV('daten/adressen.json')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(J => { const [bx, by] = J.basis, L = [];
+    J.s.forEach(([str, plz, bez, N]) => { const sn = strNorm(str); N.forEach(([nr, x, y, dx, dy]) => { const lon = bx + x / 1e6, lat = by + y / 1e6, ein = [lon + dx / 10 / (111320 * Math.cos(lat * Math.PI / 180)), lat + dy / 10 / 110540];
+      L.push({ sn, lokal: { geb: [lon, lat], ein }, geometry: { coordinates: [lon, lat] }, properties: { Adresse: str + ' ' + nr, StreetName: str, StreetNumber: nr, PostalCode: plz, Bezirk: String(bez) } }); }); }); L.mehrfach = new Set(J.mehrfach || []); return L; }).catch(() => { adrListe = null; return []; }));
+  const lokalPunkt = f => adrLokal().then(L => { const P = f.properties, x = L.find(y => y.properties.Adresse === P.Adresse && (!P.PostalCode || y.properties.PostalCode === P.PostalCode)); return x ? x.lokal : null; });
+  // Vorschläge beim Tippen: Straße + Anfang der Hausnummer
+  const lokalVorschlag = (L, q) => { const { kern, plz } = adrTeile(q), n = strNorm(strAus(kern)); return n.length < 3 ? [] : L.filter(f => !/[\/(]/.test(f.properties.StreetNumber) && strNorm(f.properties.Adresse).startsWith(n) && (!plz || f.properties.PostalCode === plz)); };
+  const nrTreffer = (L, sn, t, plz) => { const P = L.filter(f => hatNr(f) && strNorm(f.properties.StreetName) === sn).map(f => ({ f, s: nrStufe(f.properties.StreetNumber, t) })).filter(x => x.s); if (!P.length) return null;
+    const top = Math.max(...P.map(x => x.s)); let B = P.filter(x => x.s === top).map(x => x.f); if (plz && B.some(f => f.properties.PostalCode === plz)) B = B.filter(f => f.properties.PostalCode === plz);
+    const H = B.filter(f => !/\//.test(f.properties.StreetNumber)); if (H.length === 1) B = H;   // Hausadresse vor ihren Stiegen („22“ → „22-24“, nicht Auswahl aus „22-24/1“, „22-24/2“)
+    return { top, R: B.length === 1 ? { f: B[0] } : { wahl: B, text: 'Mehrere Treffer – welche Adresse meinst du?' } }; };
+  async function adrFinden(q) { const { kern, plz } = adrTeile(q), t = nrTeile(kern), L = await adrLokal();
+    const sn = strNorm(t ? t.str : kern), S = L.filter(f => f.sn === sn), N = t && nrTreffer(S, sn, t, plz), eins = N && (N.R.f || N.R.wahl[0]).properties;
+    if (N && N.top >= 2 && (!plz || eins.PostalCode === plz) && (plz || !L.mehrfach.has(sn + '|' + nrNorm(nrBasis(eins.StreetNumber))))) return N.R;   // Hausnummer steht in der Liste (nicht nur ein Bereich) und gibt es nicht auch in einem anderen Bezirk
+    try { return await adrFindenStadt(q); } catch (e) { if (N && (!plz || eins.PostalCode === plz)) return N.R; if (!t && S.length) return { f: { ...S[0], lokal: null, properties: { Adresse: S[0].properties.StreetName, StreetName: S[0].properties.StreetName, Bezirk: [...new Set(S.map(f => f.properties.Bezirk))].join(', ') } } }; $('resMaske').dataset.stadt = 'Adresssuche'; throw e; } }   // R252: Suche gescheitert ist nicht „nicht gefunden“
+  async function adrFindenStadt(q) {   // → { f } annehmen · { f, fehlNr } Straße ohne diese Nummer · { wahl, text } Auswahl · { leer } nichts
     const { kern, plz } = adrTeile(q), t = nrTeile(kern), eins = L => { const s = new Set(); return L.filter(f => { const k = adrText(f) + (hatNr(f) ? '' : '|'); return !s.has(k) && s.add(k); }); };
     if (!t) { const L = eins(await adrSuche(kern + (plz ? ', ' + plz : ''))), sn = strNorm(kern), S = L.filter(f => !hatNr(f) && strNorm(f.properties.StreetName || f.properties.Adresse) === sn);
       return !L.length ? { leer: true } : S.length ? { f: S[0] } : L.length === 1 ? { f: L[0] } : { wahl: L, text: 'Welche Adresse meinst du?' }; }
     const sn = strNorm(t.str), zu = plz ? ', ' + plz : '', V = [...new Set([kern + zu, t.str + ' ' + t.nr + t.stg + zu, strAus(t.str) + ' ' + t.nr + t.stg + zu, t.str + ' ' + t.nr + zu, strAus(t.str) + ' ' + t.nr + zu])]; let erst = null;
     for (const v of V) { const L = eins(await adrSuche(v)); if (!erst && L.length) erst = L;
-      const P = L.filter(f => hatNr(f) && strNorm(f.properties.StreetName) === sn).map(f => ({ f, s: nrStufe(f.properties.StreetNumber, t) })).filter(x => x.s); if (!P.length) continue;
-      const top = Math.max(...P.map(x => x.s)); let B = P.filter(x => x.s === top).map(x => x.f); if (plz && B.some(f => f.properties.PostalCode === plz)) B = B.filter(f => f.properties.PostalCode === plz);
-      const H = B.filter(f => !/\//.test(f.properties.StreetNumber)); if (H.length === 1) B = H;   // Hausadresse vor ihren Stiegen („22“ → „22-24“, nicht Auswahl aus „22-24/1“, „22-24/2“)
-      return B.length === 1 ? { f: B[0] } : { wahl: B, text: 'Mehrere Treffer – welche Adresse meinst du?' }; }
+      const N = nrTreffer(L, sn, t, plz); if (N) return N.R; }
     if (!erst) return { leer: true };
     const S = erst.filter(f => strNorm(f.properties.StreetName || f.properties.Adresse) === sn), st = S.find(f => !hatNr(f));
     if (st) return { f: st, fehlNr: t.nr + t.stg };
@@ -509,11 +524,13 @@ function start() {
     document.querySelectorAll('.g-tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', x === t)); gIn.value = ''; gMsg.textContent = ''; sugZeigen([]);
     gIn.placeholder = MODI[m].ph; document.querySelector('label[for=gateAddr]').textContent = MODI[m].lab; gIn.setAttribute('inputmode', 'text');
     const f = $('gateForm'); f.classList.remove('swap'); void f.offsetWidth; f.classList.add('swap'); gIn.focus({ preventScroll: true }); if (m === 'gst') ladeKg(); }));
+  gIn.addEventListener('focus', () => { if (modus === 'adr') adrLokal(); });   // Adressliste (rund 75 KB) erst laden, wenn jemand suchen will
   gIn.addEventListener('input', () => { gMsg.textContent = ''; clearTimeout(sugT); const q = gIn.value.trim();
     if (modus === 'gst') { const { kg, nr } = gstTeile(q); if (nr || kg.length < 2) { sugZeigen([]); return; }
       ladeKg().then(() => { const K = M.kg || {}; sugZeigen(kgTreffer(kg).slice(0, 6).map(c => ({ t: 'KG ' + K[c] + ' (' + c + ')', w: () => { gIn.value = K[c] + ' '; sugZeigen([]); gIn.focus(); } }))); }); return; }
     if (q.length < 3) { sugZeigen([]); return; }
-    const n = ++sugN; sugT = setTimeout(() => adrSuche(q).then(L => { if (n === sugN && document.activeElement === gIn) sugZeigen(adrSug(L.slice(0, 6))); }).catch(() => {}), 280); });
+    const n = ++sugN; const zeig = L => { if (L.length && n === sugN && document.activeElement === gIn) sugZeigen(adrSug(L.slice(0, 6))); };   // sofort die eigene Liste, dann die Antwort der Stadt
+    sugT = setTimeout(() => { let da = false; adrLokal().then(L => { if (!da) zeig(lokalVorschlag(L, q)); }); adrSuche(q).then(L => { da = true; if (L.length) zeig(L); else if (n === sugN) adrLokal().then(A => { if (!lokalVorschlag(A, q).length && n === sugN) sugZeigen([]); }); }).catch(() => {}); }, 280); });
   gIn.addEventListener('keydown', e => { const it = [...gSug.children]; if (gSug.hidden || !it.length) return; let i = it.indexOf(gSug.querySelector('.on'));
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); i = e.key === 'ArrowDown' ? Math.min(it.length - 1, i + 1) : Math.max(-1, i - 1); it.forEach((li, k) => li.classList.toggle('on', k === i)); }
     else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); sugList[i].w(); } else if (e.key === 'Escape') sugZeigen([]); });
@@ -521,7 +538,7 @@ function start() {
   $('gateForm').addEventListener('submit', e => { e.preventDefault(); if (!gateFix) gateOeffnen(); const q = gIn.value.trim(); if (q) wBoost = 140; clearTimeout(sugT); ++sugN; sugZeigen([]);
     if (!q) { gMsg.textContent = modus === 'gst' ? 'Bitte Katastralgemeinde und Grundstücksnummer eingeben, z. B. „Jedlesee 675“.' : 'Bitte eine Adresse in Wien eingeben.'; gIn.focus(); return; }
     if (modus === 'gst') { gstSuche(q); return; }
-    gMsg.textContent = 'Suche …'; const tok = ++wahlN;
+    gMsg.textContent = 'Suche …'; const tok = ++wahlN; delete $('resMaske').dataset.stadt;
     adrFinden(q).then(async R => { if (tok !== wahlN) return;   // R209 (FIX16): vorher „erster Treffer mit Hausnummer“ – auch wenn es eine andere Straße war
       if (R.leer) { gMsg.textContent = 'Diese Adresse habe ich in Wien nicht gefunden – Schreibweise prüfen (z. B. „Gerstlgasse 18“).'; return; }
       if (R.wahl) { gMsg.textContent = R.text; sugZeigen(adrSug(R.wahl.slice(0, 8))); gIn.focus({ preventScroll: true }); return; }
@@ -671,6 +688,13 @@ function start() {
      Hochwasser HQ30/100/300 (LFRZ, Bund). Einmal je Bauplatz geladen und gemerkt. Fehlt eine Quelle → „nicht abrufbar“, nie „nein“. */
   const WFSB = (l, B, m, max) => hol('https://data.wien.gv.at/daten/geo?service=WFS&request=GetFeature&version=1.0.0&typeName=ogdwien:' + l + '&srsName=EPSG:4326&outputFormat=json&maxFeatures=' + (max || 300) + '&bbox='
     + [B[0] - m, B[1] - m * 0.67, B[2] + m, B[3] + m * 0.67].map(v => v.toFixed(6)).join(',') + ',EPSG:4326').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => (j.features || []).filter(f => f.geometry && f.properties));
+  /* R253: Stellplatz- und Schutzzonen aus dem eigenen vollständigen Abzug (daten/zonen, Stadt Wien, CC BY 4.0, Stand im index.json) – Stadt-Server nur Reserve, falls die eigene Datei fehlt */
+  let zonIdx = null; const zonK = new Map(); const eigeneDatei = p => hol(mitV(p)).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  const zonenEigen = async (name, B, m) => { const I = await (zonIdx || (zonIdx = eigeneDatei('daten/zonen/index.json').catch(e => { zonIdx = null; throw e; }))), [bx, by] = I.basis, [dx, dy] = I.zelle, da = new Set(I.ebenen[name].kacheln), L = [], gesehen = new Set();
+    for (let ix = Math.floor((B[0] - m - bx) / dx); ix <= Math.floor((B[2] + m - bx) / dx); ix++) for (let iy = Math.floor((B[1] - m - by) / dy); iy <= Math.floor((B[3] + m - by) / dy); iy++) { const k = ix + '_' + iy; if (!da.has(k)) continue;   // Abzug vollständig: keine Kachel = dort keine Zone
+      const dn = name + '_' + k; if (!zonK.has(dn)) zonK.set(dn, eigeneDatei('daten/zonen/' + dn + '.json').catch(e => { zonK.delete(dn); throw e; })); const x0 = Math.round((bx + ix * dx) * 1e7), y0 = Math.round((by + iy * dy) * 1e7);
+      (await zonK.get(dn)).forEach(([wert, id, teile]) => { if (gesehen.has(id)) return; gesehen.add(id); L.push({ id, properties: { [I.ebenen[name].feld]: wert }, geometry: { type: 'MultiPolygon', coordinates: teile.map(rs => rs.map(r => { let x = x0, y = y0; const P = []; for (let i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; P.push([x / 1e7, y / 1e7]); } return P; })) } }); }); }
+    return L.sort((a, b) => a.id - b.id); };
   const fPolys = gm => gm.type === 'Polygon' ? [gm.coordinates] : gm.type === 'MultiPolygon' ? gm.coordinates : [];
   const HQ = ['HQ30', 'HQ100', 'HQ300'], HQL = HQ.map(h => 'Hochwasserueberflutungsflaechen ' + h).join(',');
   const hochwasser = ([lon, lat]) => hol('https://inspire.lfrz.gv.at/000801/ows?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=' + encodeURIComponent(HQL) + '&QUERY_LAYERS=' + encodeURIComponent(HQL)
@@ -683,9 +707,10 @@ function start() {
   function umfeld(g) { const key = g.teile.map(t => t.kg + '|' + t.gnr).join(','); if (umfC.has(key)) return umfC.get(key);
     const B = bbox(g.polys.flatMap(pg => pg[0])), P = proben(g), p0 = P[0], drin = (f, p) => kInPoly(p, fPolys(f.geometry));
     const W = q => q.then(v => ({ ok: true, v }), () => ({ ok: false }));
-    const pr = Promise.all([W(WFSB('GENFLWIDMUNGOGD', B, 0.0002)), W(WFSB('SCHUTZZONEOGD', B, 0.0001)), W(WFSB('GRPZONENOGD', B, 0.0001)), W(WFSB('BAUSPERRE82OGD', B, 0.0001)), W(WFSB('BAUSPERRE86OGD', B, 0.0001)),
-      W(WFSB('GEBAEUDEINFOOGD', B, 0.00005)), W(WFSB('BAUMKATOGD', B, 0.00015, 400)), W(hochwasser(p0)), W(WFSB('STELLPLATZVERPFLOGD', B, 0.0002))]).then(([wi, sz, gz, b82, b86, geb, baum, hq, spz]) => {
-      const u = {};
+    const pr = Promise.all([W(WFSB('GENFLWIDMUNGOGD', B, 0.0002)), W(zonenEigen('schutz', B, 0.0001).catch(() => WFSB('SCHUTZZONEOGD', B, 0.0001))), W(WFSB('GRPZONENOGD', B, 0.0001)), W(WFSB('BAUSPERRE82OGD', B, 0.0001)), W(WFSB('BAUSPERRE86OGD', B, 0.0001)),
+      W(WFSB('GEBAEUDEINFOOGD', B, 0.00005)), W(WFSB('BAUMKATOGD', B, 0.00015, 400)), W(hochwasser(p0)), W(zonenEigen('stellplatz', B, 0.0002).catch(() => WFSB('STELLPLATZVERPFLOGD', B, 0.0002)))]).then(([wi, sz, gz, b82, b86, geb, baum, hq, spz]) => {
+      const u = { fehlt: { wid: !wi.ok, schutz: !sz.ok, spz: !spz.ok } };   // R252: Abrufe, die den Grundwert ändern
+      if (Object.values(u.fehlt).some(Boolean)) umfC.delete(key);   // beim nächsten Mal neu fragen
       if (wi.ok) { const an = p => wi.v.find(f => drin(f, p)); const f0 = an(p0) || wi.v.slice().sort((a, b) => Math.min(...fPolys(a.geometry).map(pg => pg[0].reduce((m, c, i, R) => Math.min(m, kSegAbst(p0, c, R[(i + 1) % R.length])), 1e9)))
           - Math.min(...fPolys(b.geometry).map(pg => pg[0].reduce((m, c, i, R) => Math.min(m, kSegAbst(p0, c, R[(i + 1) % R.length])), 1e9))))[0];
         const alle = [...new Set(P.map(an).filter(Boolean).map(f => f.properties.WIDMUNG))]; u.wid = f0 ? f0.properties : null; u.widAlle = alle; u.widRand = !an(p0); u.widGeo = f0 ? f0.geometry : null; u.widPts = f0 ? P.filter(p => an(p) === f0) : [];
@@ -719,7 +744,7 @@ function start() {
   const planPx = (lon, lat) => { const n = 256 * 2 ** PLAN_Z, r = lat * Math.PI / 180; return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; };
   function planKachel(x, y) { const k = x + '/' + y; if (PLAN_K.has(k)) return PLAN_K.get(k);
     const p = new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); ok(cx.getImageData(0, 0, 256, 256).data); } catch (e) { no(e); } };
-      im.onerror = () => no(new Error('Kachel')); im.src = 'https://maps.wien.gv.at/wmts/flwbplmzk/rot/google3857/' + PLAN_Z + '/' + y + '/' + x + '.jpeg'; });
+      let n = 1; const url = 'https://maps.wien.gv.at/wmts/flwbplmzk/rot/google3857/' + PLAN_Z + '/' + y + '/' + x + '.jpeg'; im.onerror = () => { if (n++ < 3) setTimeout(() => { im.src = url + '?v=' + n; }, n === 2 ? 500 : 1000); else no(new Error('Kachel')); }; im.src = url; });   // höchstens 3 Versuche wie hol()
     PLAN_K.set(k, p); p.catch(() => PLAN_K.delete(k)); return p; }
   const PLAN_D = new Map();   // geladene Kacheldaten (synchron lesbar)
   async function planLaden(bp) { const P = bp.polys.flatMap(pg => pg[0]), B = bbox(P), m = 0.0009, [x0, y0] = planPx(B[0] - m, B[3] + m * 0.67), [x1, y1] = planPx(B[2] + m, B[1] - m * 0.67), L = [];   // Bauplatz ± ~65 m
@@ -1033,7 +1058,7 @@ function start() {
     const pd = kachel('meta k-pd', 'Plandokument', 'wird abgefragt …', 'Festsetzung der Stadt Wien', 'Das Plandokument enthält den Plan und die textlichen Bestimmungen (Besondere Bestimmungen). Die Nummer kommt direkt von der Stadt Wien.'); L.append(pd);
     const pt = M.pt || (g.polys && g.polys[0] && g.polys[0][0][0]); if (!pt) { pd.remove(); return; }
     const [lon, lat] = pt, url = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [lon - 0.0005, lat - 0.0002, lon + 0.0005, lat + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
-    fetch(url).then(r => r.text()).then(t => { const L_ = [...t.matchAll(/<FIELDS\b([^>]*)>/g)].map(m => { const a = k => (m[1].match(new RegExp('\\b' + k + '="([^"]*)"')) || [])[1] || ''; return { nr: a('PLANNUMMER').trim(), art: a('PLANTYP_TXT'), dat: a('KUNDMACHUNG') }; }).filter(x => /^\d{3,5}[A-Z]?$/.test(x.nr));
+    hol(url).then(r => r.text()).then(t => { const L_ = [...t.matchAll(/<FIELDS\b([^>]*)>/g)].map(m => { const a = k => (m[1].match(new RegExp('\\b' + k + '="([^"]*)"')) || [])[1] || ''; return { nr: a('PLANNUMMER').trim(), art: a('PLANTYP_TXT'), dat: a('KUNDMACHUNG') }; }).filter(x => /^\d{3,5}[A-Z]?$/.test(x.nr));
       const v = pd.querySelector('.g-ct'), bb = pd.querySelector('.g-cx'); if (!L_.length) { pd.remove(); return; } v.textContent = L_.map(x => x.nr).join(' + '); bb.textContent = L_.map(x => (x.art || 'Festsetzung') + (x.dat ? ' vom ' + x.dat : '')).join(' · '); planNr(L_.map(x => x.nr).join(' + ')); })
       .catch(() => pd.remove()); }
   const planNr = nr => { const k = document.querySelector('#resFakten .k-grund'); if (!k || !nr) return; const c = k.querySelector('.g-cx'); if (c) c.textContent = (k.dataset.sub || '') + ' · Plan ' + nr; };   // Kachel „Grundstück“: GNR · Plan
@@ -1188,15 +1213,23 @@ function start() {
   /* Maske Typ L50 für jedes Grundstück (Eduard 29.11.): Rechnung 1–10 automatisch; Eingänge aus Kataster, Stadt-Daten und Planleser, alles nicht Geprüfte „vorläufig“ */
   async function maskeZeigen(g, u) { let box = $('resMaske'); const cols = document.querySelector('#gateRes .g-cols');
     if (!box && cols) { box = document.createElement('div'); box.id = 'resMaske'; cols.after(box); } if (!box) return; box.textContent = ''; const lauf_nr = box._nr = (box._nr || 0) + 1; preisInfo('…', 'Grundwert wird gerechnet …');
-    const keine = h => { box.innerHTML = h; preisInfo('–', 'Keine Rechnung für dieses Grundstück – der Grund steht unten.'); nachRechnung(g, null); };   // R210: Preisblock und Kacheln sagen es auch, wenn nicht gerechnet wird   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
+    const keine = h => { box.innerHTML = h; preisInfo('–', 'Keine Rechnung für dieses Grundstück – der Grund steht unten.'); nachRechnung(g, null); }; delete box.dataset.stadt;
+    /* R252: Stadt-Abruf, der den Grundwert ändert, nach allen Versuchen gescheitert → keine Zahl, nie ein Ersatzwert. Wohnzone, Bausperre, Bestand, Bäume, Hochwasser ändern ihn nicht und dürfen fehlen. */
+    const stadtFehlt = was => { ['quelle', 'felder', 'plan'].forEach(k => delete box.dataset[k]); keine(''); preisInfo('–', 'Die Stadt-Daten sind gerade nicht erreichbar – bitte gleich nochmal versuchen.'); box.dataset.stadt = was;
+      const p = dEl('p', 'g-cx', 'Die Stadt-Daten sind gerade nicht erreichbar – bitte gleich nochmal versuchen. Ohne sie zeigen wir keinen Grundwert.'), b = dEl('button', 'btn', 'Nochmal versuchen'); b.type = 'button';
+      b.addEventListener('click', () => { g.umf = null; g._bbP = g._mkL = g._st = g._stZ = null; if (M.sel === g) zeigeInfo(g, g.infoO); }); box.append(p, b); };
+    // R210: Preisblock und Kacheln sagen es auch, wenn nicht gerechnet wird   // FIX15: nur der letzte Aufruf zeichnet (vorher bei Einlagen 2× gerechnet und aufgebaut)
     if (!u) { box.textContent = 'Rechnung: Stadt-Daten werden geladen …'; preisInfo('…', 'Stadt-Daten werden geladen …'); return; }
     const vekP = Promise.all([import('./maske.js?v=30'), M._vek || (M._vek = fetch(mitV('daten/vektor/index.json')).then(r => r.json()).then(I => Promise.all((I.dateien || []).filter(d => /^[a-z0-9]+\.json$/.test(d)).map(d => fetch(mitV('daten/vektor/' + d)).then(r => r.json())))).catch(() => []))]).then(([Mk, V]) => {   // R191 Vektor vor Raster
       const T = g.teile || [g]; box.dataset.bp = T[0].kg + ' · ' + T.map(t => t.gnr).join(', ') + ' · ' + Math.round(g.fl) + ' m²';
       return Mk.vektorTreffer(V, T[0].kg, T.map(t => t.gnr), g.fl, $('resAddr').textContent.split(',')[0].trim()); }).catch(e => e && e.paket ? { paketFehler: e.message } : null);   // R193 Zuordnung in maske.js
     const VE0 = await vekP; if (M.sel !== g) return;
     if (VE0 && VE0.paketFehler) { console.error(VE0.paketFehler); keine('<p class="q-t rot">' + VE0.paketFehler + '.</p>'); return; }   // M36: veraltetes Vektor-Paket → Fehlermeldung statt Anzeige   // mit Vektor-Eintrag zählt der Plan, nicht die Stadt-Widmung (R191)
+    const fe = u.fehlt || { wid: true, schutz: true, spz: true }; if (!VE0 && fe.wid) { stadtFehlt('Widmung'); return; }   // R252
+    if (VE0 && fe.spz) { stadtFehlt('Stellplatz-Zone'); return; }   // mit Paket nur nötig für gemischte Zonen (§ 50a); eigene Datei UND Stadt müssten fehlen (R253)
     const st = g._st; if (!VE0 && (!st || !st.kl)) { keine('<p class="g-cx">Rechnung: keine Bauland-Widmung gefunden – hier wird nicht gerechnet.</p>'); return; }
     if (!VE0 && (!['W', 'WGV', 'GB', 'GBGV'].includes(st.kl) || !BKH[st.bk])) { keine('<p class="g-cx">Rechnung nur für Wohn- und gemischtes Baugebiet mit Bauklasse I–V. Hier: ' + (KLN[st.kl] || st.kl) + ' ' + (ROEM[st.bk] || '') + ' – keine Rechnung.</p>'); return; }
+    if (!VE0 && (fe.schutz || fe.spz)) { stadtFehlt(fe.spz ? 'Stellplatz-Zone' : 'Schutzzone'); return; }
     box.textContent = 'Rechnung wird erstellt – der Planleser liest Straßenbreite und Trakttiefe …';
     const p0 = proben(g)[0], pdUrl = 'https://data.wien.gv.at/daten/wms?service=WMS&request=GetFeatureInfo&version=1.1.1&layers=SCHNITTMUSTEROGD&query_layers=SCHNITTMUSTEROGD&styles=&srs=EPSG:4326&bbox=' + [p0[0] - 0.0005, p0[1] - 0.0002, p0[0] + 0.0005, p0[1] + 0.0002].map(v => v.toFixed(6)).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/xml&feature_count=10';
     // BB-Schritt (Eduard 29.11.): Plandokument bekannt + bei uns erfasst → BB abrufen; sonst rot „nicht geprüft“
@@ -1204,12 +1237,13 @@ function start() {
     const bbP = g._bbP || (g._bbP = Promise.all([fetch(mitV('plandokumente/bb_flaechen.json')).then(r => r.json()).catch(() => null), fetch(mitV('plandokumente/bb_texte.json')).then(r => r.json()).catch(() => null)]).then(async ([F, T]) => {
       const PP = proben(g), ring = rs => rs.map(r => [r]);
       let pd = F ? Object.keys(F).filter(n => F[n].plangebiet && F[n].plangebiet.length && PP.some(p => kInPoly(p, ring(F[n].plangebiet)))) : [], quelle = 'plangebiet';
-      if (!pd.length) { quelle = 'stadt'; pd = await fetch(pdUrl).then(r => r.text()).then(t => [...new Set([...t.matchAll(/PLANNUMMER="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean))]).catch(() => []); }
+      if (!pd.length) { quelle = 'stadt'; pd = await hol(pdUrl).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => [...new Set([...t.matchAll(/PLANNUMMER="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean))]).catch(() => null); }
+      if (!pd) return { status: 'stadt_fehlt' };   // R252: gescheitert ≠ kein Plandokument gefunden
       if (!pd.length) return { status: 'pd_unbekannt' }; const D = (T && T.dokumente) || {}, hit = pd.filter(n => D[n]);
       if (!hit.length) return { status: 'kein_register', pd };
       return { status: 'ok', pd, quelle, liste: hit.flatMap(n => (D[n].bb || []).map(b => { const f = F && F[n] && F[n].bb && F[n].bb[b.nr], hat = !!(f && f.polys && f.polys.length);
         return { pd: n, nr: b.nr, text: b.text, anteil: hat ? PP.filter(p => kInPoly(p, ring(f.polys))).length / PP.length : null, st: f ? f.status : null, wk: f ? f.wirkung || [] : [] }; })) }; }));
-    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar' })), import('./maske.js?v=30').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
+    const lauf = g._mkL || (g._mkL = Promise.all([leserLauf(g, M.pt).catch(() => ({ fehler: 'Planleser nicht erreichbar', stadtFehlt: true })), import('./maske.js?v=30').then(Mk => Mk.ladeDaten('', QV).then(D => ({ Mk, D }), e => ({ Mk, fehler: e.message }))), bbP, vekP]));
     lauf.then(async ([R, MD, BB, VE]) => { if (M.sel !== g || !document.body.contains(box) || lauf_nr !== box._nr) return; const Mk = MD.Mk;
       /* „€ je m² Grundstück“ (R237; Eduard 04.12.2026): geteilt wird durch die Grundstücksfläche laut Grundbuch (BEV-Grundstücksverzeichnis) aller Grundstücke des gerechneten Bauplatzes – nie durch die Planfläche. Fehlt eine Fläche → keine Zahl (A1). */
       let grundFl = null; if (VE) { const FL = await mitTimeout(flAmt((g.teile || [g])[0].kg), 3000, {}), F = VE.e.gnr.map(n => FL && FL[n]); if (M.sel !== g || lauf_nr !== box._nr) return; grundFl = F.length && F.every(v => v > 0) ? F.reduce((a, v) => a + v, 0) : null; }
@@ -1223,6 +1257,7 @@ function start() {
         kopfFlaeche(g, VE);   // R193
         { const pzl = kopfPlan(VE, Mk, MD.D, EV, BB); if (pzl) box.dataset.plan = JSON.stringify(pzl.map(({ ring, ...z }) => z)); }   // R202 / R203 / R204
         box.dataset.quelle = 'vektor'; g._bspE = { qeE: EV, qeH2: HV, qeGF: grundFl }; bspSend(); Mk.zeige(box, EV, HV, MD.D, { grundFl, oben: $('resPreis'), ohneSkizze: true, nach: r => nachRechnung(g, r, Mk, 'vektor', MD.D) }); requestAnimationFrame(ueberlauf); return; }
+      if ((R && R.stadtFehlt) || BB.status === 'stadt_fehlt') { stadtFehlt(R && R.stadtFehlt ? 'Planbild' : 'Plannummer'); return; }   // R252
       box.dataset.quelle = 'raster';
       const P = g.polys.flatMap(pg => [pg[0]]), mx = 111320 * Math.cos(P[0][0][1] * Math.PI / 180);
       const umfang = P.reduce((a, R_) => a + R_.reduce((s, p, i) => { const q = R_[(i + 1) % R_.length]; return s + Math.hypot((q[0] - p[0]) * mx, (q[1] - p[1]) * 110574); }, 0), 0);
@@ -1271,8 +1306,8 @@ function start() {
   async function adressenAuf(g) {
     const B = bbox(g.polys.flatMap(pg => pg[0])), m = 0.00008;
     let fc = null; try { fc = await hol('https://data.wien.gv.at/daten/geo?service=WFS&request=GetFeature&version=1.0.0&typeName=ogdwien:ADRESSENOGD&srsName=EPSG:4326&outputFormat=json&maxFeatures=300&bbox='
-      + [B[0] - m, B[1] - m, B[2] + m, B[3] + m].map(v => v.toFixed(6)).join(',') + ',EPSG:4326').then(r => r.json()); } catch { return []; }
-    const L = ((fc && fc.features) || []).map(x => { const c = x.geometry && x.geometry.coordinates, p = x.properties || {}; if (!c || !p.NAME_ONR) return null; const ein = zugang(c[0], c[1], p);
+      + [B[0] - m, B[1] - m, B[2] + m, B[3] + m].map(v => v.toFixed(6)).join(',') + ',EPSG:4326').then(r => r.json()); } catch { const A = (await adrLokal()).filter(f => kInPoly(f.lokal.geb, g.polys) || kInPoly(f.lokal.ein, g.polys)); fc = { lokal: A.map(f => ({ name: f.properties.Adresse, str: f.properties.StreetName, nr: f.properties.StreetNumber, plz: f.properties.PostalCode, haupt: !/[\/(]/.test(f.properties.StreetNumber), ein: f.lokal.ein, geb: f.lokal.geb })) }; }
+    const L = (fc && fc.lokal) || ((fc && fc.features) || []).map(x => { const c = x.geometry && x.geometry.coordinates, p = x.properties || {}; if (!c || !p.NAME_ONR) return null; const ein = zugang(c[0], c[1], p);
       return (kInPoly(c, g.polys) || kInPoly(ein, g.polys)) ? { name: p.NAME, str: p.NAME_STR, nr: p.NAME_ONR, plz: p.PLZ, haupt: p.HAUPT_IDENT_PSEUDO === 'H', ein, geb: c } : null; }).filter(Boolean);
     const nk = n => parseInt(n, 10) || 1e6; L.sort((a, b) => (b.haupt - a.haupt) || a.str.localeCompare(b.str, 'de') || nk(a.nr) - nk(b.nr));
     const seen = new Set(); return L.filter(a => !seen.has(a.name) && seen.add(a.name)); }
@@ -1299,7 +1334,7 @@ function start() {
     if (!isFinite(dx) || !isFinite(dy) || Math.hypot(dx, dy) > 80) return [lon, lat];
     return [lon + dx / (111320 * Math.cos(lat * Math.PI / 180)), lat + dy / 110540]; };
   const WFSADR = cql => 'https://data.wien.gv.at/daten/geo?service=WFS&request=GetFeature&version=1.0.0&typeName=ogdwien:ADRESSENOGD&srsName=EPSG:4326&outputFormat=json&maxFeatures=1500&cql_filter=' + encodeURIComponent(cql);
-  const adrPunkte = f => hol(WFSADR("NAME='" + f.properties.Adresse.replace(/'/g, "''") + "'" + (f.properties.PostalCode ? " AND PLZ='" + f.properties.PostalCode + "'" : '')))
+  const adrPunkte = async f => (await lokalPunkt(f)) || hol(WFSADR("NAME='" + f.properties.Adresse.replace(/'/g, "''") + "'" + (f.properties.PostalCode ? " AND PLZ='" + f.properties.PostalCode + "'" : '')))
     .then(r => r.json()).then(fc => { const x = (fc.features || [])[0]; return x ? { geb: x.geometry.coordinates, ein: zugang(x.geometry.coordinates[0], x.geometry.coordinates[1], x.properties) } : null; }).catch(() => null);
   // ganze Straße (ohne Hausnummer): alle Adressen der Straße holen und als Hausnummern zeigen
   const STR = (name, bez) => 'https://data.wien.gv.at/daten/geo?service=WFS&request=GetFeature&version=1.0.0&typeName=ogdwien:ADRESSENOGD&srsName=EPSG:4326&outputFormat=json&maxFeatures=1500&cql_filter='
@@ -1307,7 +1342,9 @@ function start() {
   async function strasseZeigen(f) { const tok = wahlN;
     const name = f.properties.StreetName || f.properties.Adresse, bez = f.properties.Bezirk; gMsg.textContent = 'Straße wird geladen …';
     let fc; try { fc = await hol(STR(name, bez)).then(r => r.json()); } catch { fc = null; }
-    const L = ((fc && fc.features) || []).filter(x => x.geometry && x.properties && x.properties.NAME_ONR).map(x => { const [elon, elat] = zugang(x.geometry.coordinates[0], x.geometry.coordinates[1], x.properties); return { lon: elon, lat: elat, nr: x.properties.NAME_ONR, ein: [elon, elat],
+    let nurLokal = false; if (!fc) { const sn = strNorm(name), A = (await adrLokal()).filter(f => f.sn === sn && !/[\/(]/.test(f.properties.StreetNumber)); nurLokal = A.length > 0;   // Stadt nicht erreichbar → Hausnummern aus der eigenen Liste
+      fc = { features: A.map(f => ({ geometry: { coordinates: f.lokal.geb }, ein: f.lokal.ein, properties: { NAME: f.properties.Adresse, NAME_ONR: f.properties.StreetNumber, NAME_STR: f.properties.StreetName, PLZ: f.properties.PostalCode } })) }; }
+    const L = ((fc && fc.features) || []).filter(x => x.geometry && x.properties && x.properties.NAME_ONR).map(x => { const [elon, elat] = x.ein || zugang(x.geometry.coordinates[0], x.geometry.coordinates[1], x.properties); return { lon: elon, lat: elat, nr: x.properties.NAME_ONR, ein: [elon, elat],
       f: { geometry: { coordinates: x.geometry.coordinates }, properties: { Adresse: x.properties.NAME, PostalCode: x.properties.PLZ, StreetNumber: x.properties.NAME_ONR, StreetName: x.properties.NAME_STR } } }; });
     await ladeKg(); if (tok !== wahlN) return; gMsg.textContent = ''; kartenLeeren(); M.marks = L; M.sel = null; M.pt = null; M.akt = null;
     if (!L.length) { nummernZeigen();                                                      // Flurname/Platz ohne Hausnummern (z. B. Wiese, Park): nur Ausschnitt zeigen, nichts vorwählen
@@ -1318,7 +1355,7 @@ function start() {
     L.sort((a, b) => { const A = nrKey(a.nr), B = nrKey(b.nr); return A[0] - B[0] || A[1].localeCompare(B[1], 'de'); });
     const seen = new Set(), anz = {}; M.marks = L.filter(m => { const k = m.nr + '|' + m.f.properties.PostalCode; return !seen.has(k) && seen.add(k); });
     M.marks.forEach(m => anz[m.nr] = (anz[m.nr] || 0) + 1); M.marks.forEach(m => { m.lab = anz[m.nr] > 1 ? m.nr + ' (' + m.f.properties.PostalCode + ')' : m.nr; });   // gleiche Nummer in 2 Bezirken
-    $('resAddr').textContent = name + (bez ? ', ' + String(bez).split(/\s*,\s*/).join('./') + '. Bezirk' : ', Wien'); $('resInfo').textContent = 'Wähle oben deine Hausnummer – oder klick im Plan direkt auf ein Grundstück.';
+    $('resAddr').textContent = name + (bez ? ', ' + String(bez).split(/\s*,\s*/).join('./') + '. Bezirk' : ', Wien'); $('resInfo').textContent = (nurLokal ? 'Der Adress-Server der Stadt Wien ist gerade nicht erreichbar – hier nur Hausnummern mit fertigem Plan. ' : '') + 'Wähle oben deine Hausnummer – oder klick im Plan direkt auf ein Grundstück.';
     $('resHint').textContent = ''; nummernZeigen(); zeigeBox(); histSetzen(name, f);
     requestAnimationFrame(() => { const m0 = M.marks[0]; [M.cx, M.cy] = kMerc(m0.lon, m0.lat); M.k = 2 ** 18.3; mapRender(); }); }
   function nummernZeigen() {
