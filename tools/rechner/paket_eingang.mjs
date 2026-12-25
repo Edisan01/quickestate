@@ -44,9 +44,10 @@ export function teileAnzeige(p) {
        R218 (Eduard 13.12.2026 21:36): die Ampel entsteht NUR hier. Ebenfalls grün mit Hinweis: Straßengrund/Abtretung, Hof ohne Zeichen = G geerbt (R18/R24), Widmung ohne Bauklasse, Trakttiefe Planzahl ↔ Koordinaten abweichend.
        R219 (Eduard 13.12.2026 21:36): Trakttiefe ohne Planzahl, aus der Vektor-Linie gemessen = amtlich → grün mit Hinweis „aus Planlinie gemessen“ (ersetzt R191-Gelb für den Vektor-Weg).
        Bleibt kein anderer Grund, ist der Teil grün. Jeder andere Grund bleibt gelb. */
-    if (o.grund) { const HIN = [/^m² ohne 2\. Beleg/, /^Straßengrund: nur gemessen/, /^G geerbt/, /^Widmung ohne Bauklasse/, /^Trakttiefe .*Planzahl ↔ Koordinaten/, /^Trakttiefe .* nur gemessen/], istHin = g => HIN.some(r => r.test(g));
-      const teil = String(o.grund).split(/;\s*/).filter(Boolean), hin = teil.filter(istHin).map(g => g.replace(/^(Trakttiefe .*) nur gemessen/, '$1 aus Planlinie gemessen')), rest = teil.filter(g => !istHin(g));
-      if (hin.length) { o.hinweis = hin.join('; '); if (rest.length) o.grund = rest.join('; '); else { delete o.grund; if (o.ampel === 'gelb') o.ampel = 'gruen'; } } }
+    if (o.grund) { const HIN = [/^m² ohne 2\. Beleg/, /^Straßengrund: nur gemessen/, /^G geerbt/, /^Widmung ohne Bauklasse/, /^Trakttiefe .*Planzahl ↔ Koordinaten/, /^Trakttiefe .* nur gemessen/, /^Trakttiefe .*an der Maßzahl bestätigt/, /^Hinweis: Σ Teile .*Kataster -/], istHin = g => HIN.some(r => r.test(g));
+      const teil = String(o.grund).split(/;\s*/).filter(g => g && !/^Kataster ↔ Grundbuch/.test(g)),   // R111: kein Grundbuch-Vergleich (R75 erledigt) · R60: Σ Teile unter Kataster = Hinweis; darüber = Überlappung (R55) bleibt gelb
+        hin = teil.filter(istHin).map(g => g.replace(/^(Trakttiefe .*) nur gemessen/, '$1 aus Planlinie gemessen')), rest = teil.filter(g => !istHin(g));
+      if (hin.length || !rest.length) { if (hin.length) o.hinweis = hin.join('; '); if (rest.length) o.grund = rest.join('; '); else { delete o.grund; if (o.ampel === 'gelb') o.ampel = 'gruen'; } } }
     if (W(t.stadt_code_unter_teil) || W(t.m2_stadt) != null) o.stadt = { code: W(t.stadt_code_unter_teil) || null, m2: W(t.m2_stadt) != null ? W(t.m2_stadt) : null };   // R203: Stadt-Daten nur Kontrolle
     if (Array.isArray(t.allg_bestimmungen) && t.allg_bestimmungen.length) o._ab = t.allg_bestimmungen.map(a => ({ nr: a.nr, gilt: !!a.gilt, grund: a.grund || '' }));   // R206: allgemeine Bestimmungen des Textteils je Teil
     if (Array.isArray(t._ringe) && t._ringe.length) o._ringe31256 = t._ringe;   // Umriss des Teils im Plan (EPSG:31256) – vektor_bauen rechnet in Länge/Breite um
