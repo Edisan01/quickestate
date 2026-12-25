@@ -181,6 +181,13 @@
   {"adresse": "Stiegergasse 2", "soll": [null, null, null], "soll_herkunft": "R256 Auslesen 25.12.2026 = pd_lauf", "quelle": "vektor", "pd": "8311"},
   {"adresse": "Max-Reinhardt-Gasse 12", "soll": [null, null, null], "soll_herkunft": "R256 Auslesen 25.12.2026 = pd_lauf", "quelle": "vektor", "pd": "8331"},
   {"adresse": "Ketzergasse 421", "soll": [null, null, null], "soll_herkunft": "R256 Auslesen 25.12.2026 = pd_lauf", "quelle": "vektor", "pd": "8257"},
-  {"adresse": "Landstraßer Gürtel 27", "soll": [4001133, 1301161, 2410052], "soll_herkunft": "R257 25.12.2026 = pd_lauf", "quelle": "vektor", "pd": "8254"}
+  {"adresse": "Landstraßer Gürtel 27", "soll": [4001133, 1301161, 2410052], "soll_herkunft": "R257 25.12.2026 = pd_lauf", "quelle": "vektor", "pd": "8254"},
+  {"adresse": "Kolingasse 10", "soll": [4998592, 1700329, 2885744], "soll_herkunft": "R256 25.12.2026: Beschriftung über Feldgrenze (Blindprobe 2) neu zugeteilt", "quelle": "vektor", "pd": "8372"},
+  {"adresse": "Kolingasse 12", "soll": [10817097, 4298269, 6068189], "soll_herkunft": "R256 25.12.2026: Beschriftung über Feldgrenze (Blindprobe 2) neu zugeteilt", "quelle": "vektor", "pd": "8372"},
+  {"adresse": "Alliiertenstraße 18", "soll": [3155807, 1064611, 2034778], "soll_herkunft": "R256 25.12.2026: Beschriftung über Feldgrenze (Blindprobe 2) neu zugeteilt", "quelle": "vektor", "pd": "8166"},
+  {"adresse": "Eberlgasse 9", "soll": [4217156, 1292152, 2464441], "soll_herkunft": "R256 25.12.2026: Beschriftung über Feldgrenze (Blindprobe 2) neu zugeteilt", "quelle": "vektor", "pd": "8166"},
+  {"adresse": "Leitengasse 44", "soll": [null, null, null], "soll_herkunft": "R256 25.12.2026: Beschriftung über Feldgrenze (Blindprobe 2) neu zugeteilt", "quelle": "vektor", "pd": "8299"},
+  {"adresse": "Schottenring 20", "soll": [null, null, null], "soll_herkunft": "R256 25.12.2026: Beschriftung über Feldgrenze (Blindprobe 2) neu zugeteilt", "quelle": "vektor", "pd": "8375"},
+  {"adresse": "Schweizertalstraße 13", "soll": [null, null, null], "soll_herkunft": "R256 25.12.2026: Beschriftung über Feldgrenze (Blindprobe 2) neu zugeteilt", "quelle": "vektor", "pd": "8292"}
  ]
 }
