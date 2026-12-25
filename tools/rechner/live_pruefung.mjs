@@ -53,7 +53,7 @@ for (const A of L.adressen) {
   if (!ohneZahl && A.quelle && o.quelle !== A.quelle) rot.push('Quelle ' + o.quelle + ' ≠ ' + A.quelle);
   if (A.kopf && !(o.kopf || '').startsWith(A.kopf)) rot.push('Kopf „' + o.kopf + '“ ≠ „' + A.kopf + '“');
   if (!ohneZahl) (A.hinweis || []).forEach(h => { if (!(o.hinweise || []).some(x => x.includes(h))) rot.push('Hinweis fehlt: ' + h); });
-  if ((o.hinweise || []).some(h => h.startsWith('ROT')) && !A.rotErlaubt) rot.push('roter Hinweis');
+  if ((o.hinweise || []).some(h => h.startsWith('ROT') && !(A.rotHinweis && h.startsWith(A.rotHinweis))) && !A.rotErlaubt) rot.push('roter Hinweis');
   if (fehler.length) rot.push(fehler.length + ' Konsole-Fehler'); if (abruf.length) rot.push(abruf.length + ' Abrufe fehlgeschlagen');
   // R201 Feldvergleich gegen Eduards Wahrheit (nur Vergleich, nie Quelle; ändert das Ergebnis GRÜN/ROT nicht): je Feld grün / gelb / rot
   let feld = null; if (A.wahrheit) { const W = A.wahrheit, F = o.felder || {}, wt = F.widmungTrakt || {}, tt = F.trakttiefe || {}, hs = (F.hofStadt || []).map(h => h.code + (h.m2 != null ? ' ' + Math.round(h.m2) + ' m²' : '')).join(' + ') || 'keine'; feld = [];

@@ -59,3 +59,28 @@ export function teileAnzeige(p) {
     if (o.rolle === 'Trakt') o.tiefe = fl.map(f => { const z = f.planzahl_m, plan = z && W(z) && z.ampel === 'gruen'; return { strasse: W(f.strasse) || null, m: plan ? W(z) : W(f.tiefe_senkrecht_m), plan: !!plan }; }).filter(x => x.m != null);
     return o; });
 }
+/* R258: Straßenbreite je Front aus dem Paket (fronten75, tools/paket/breite75.py). Schreibt je Teil `front` (Anzeige) und berichtigt E.fluegel (Rechnung).
+   front: { s Straße, b Breite, q P Planzahl | S schwarze Planzahl | F Fluchtlinie | K Kataster | U mindestens, ab Abstand § 75 Abs. 4b, h Höhe, ein 1/0, og Grund wenn offen, frei Grund wenn § 75 Abs. 4 nicht gilt } */
+const kurz = g => /Schutzzone/.test(g) ? 'Schutzzone' : /4a/.test(g) ? 'gegenüber nicht bebaubar' : g;
+export function strasse75(E, teile, F75) {
+  if (!Array.isArray(F75) || !F75.length) return { offen: false, geaendert: [] };
+  const je = new Map(), schl = e => e.teil + '|' + (e.strasse || '');
+  for (const e of F75) { const a = je.get(schl(e)), rang = x => x.gilt == null ? -1 : x.h == null ? 1e9 : x.h; if (!a || rang(e) < rang(a) || (rang(e) === rang(a) && (e.laenge || 0) > (a.laenge || 0))) je.set(schl(e), e); }   // mehrere Stücke derselben Straße: das strengste zählt
+  for (const t of teile) { const L = [...je.values()].filter(e => e.teil === t.name); if (!L.length) continue;
+    t.front = L.map(e => { const o = { s: e.strasse || null }; if (e.m != null) o.b = e.m; if (e.q) o.q = e.q; if (e.ab) o.ab = e.ab; if (e.h != null) o.h = e.h; if (e.gilt === true) o.ein = e.ein ? 1 : 0; else if (e.gilt === false) o.frei = kurz(e.grund); else o.og = e.grund; return o; }); }
+  const geaendert = [], offen = [...je.values()].filter(e => e.gilt == null);
+  const setz = (f, k, v) => { const a = f[k] == null ? null : f[k]; if (v == null ? a != null : a !== v) { geaendert.push([f.name, k, a, v]); if (v == null) delete f[k]; else f[k] = v; } };
+  const trakte = teile.filter(t => t.rolle === 'Trakt').map(t => t.name), strn = n => (/Höhe von (.+?)\)/.exec(n) || [])[1] || n.replace(/^Flügel /, '');
+  for (const f of (E.fluegel || [])) { if (f.hof) { const e = [...je.values()].find(x => x.teil === f.name && x.ein); if (e && !E.rechnetNicht) E.rechnetNicht = 'Höhe an der Straße eingeschränkt (§ 75 Abs. 4) – für diesen Teil noch nicht gerechnet'; continue; }
+    const n = strn(f.name), L = [...je.values()].filter(e => trakte.includes(e.teil)), e = L.find(x => x.strasse === n) || (trakte.includes(f.name) ? L.filter(x => x.teil === f.name).sort((a, b) => f.sb ? Math.abs((a.m || 0) - f.sb) - Math.abs((b.m || 0) - f.sb) || (b.laenge || 0) - (a.laenge || 0) : (b.laenge || 0) - (a.laenge || 0))[0] : null);   // Trakt mit einem Flügel: dieselbe Front wie bisher (nächste Breite), sonst die längste
+    if (!e || e.gilt == null) continue; const eck = /^Eck-Abschnitt/.test(f.name);
+    const ohne75 = g => { setz(f, 'sbGrund', g); setz(f, 'sb', null); ['sbQ', 'sbAb', 'bkGegenueber'].forEach(k => delete f[k]); f.abs4a = true; if (f.ghFix != null) setz(f, 'ghFix', e.h); };   // § 75 Abs. 4 schränkt hier nicht ein
+    if (e.gilt === false) { if (!eck && !f.schutzzone && /Abs\. 4a/.test(e.grund || '')) ohne75(e.grund); continue; }
+    if (e.q === 'U') { if (!eck) ohne75('Straße breiter als ' + String(Math.floor(e.m)).replace('.', ',') + ' m → keine Einschränkung nach § 75 Abs. 4'); continue; }
+    if (f.ghFix != null) setz(f, 'ghFix', e.h);
+    if (eck) continue;
+    delete f.sbGrund; delete f.abs4a; setz(f, 'sb', e.m); ['sbQ', 'sbAb', 'bkGegenueber'].forEach(k => delete f[k]);
+    const g = RZ[e.bkR]; if (g && g !== f.bk) f.bkGegenueber = g; if (e.q !== 'P') f.sbQ = e.q; if (e.ab) f.sbAb = e.ab; }
+  if (offen.length && !E.rechnetNicht) E.rechnetNicht = 'Straßenbreite nicht sicher (' + [...new Set(offen.map(e => e.strasse || 'Straße ohne Namen'))].join(', ') + ') → erlaubte Höhe nach § 75 Abs. 4 offen';
+  return { offen: offen.length > 0, geaendert };
+}
