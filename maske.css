@@ -68,3 +68,9 @@
 .qd-weg:focus-visible{outline-color:#fff}
 .qd-fuss{margin:14px 0 0;border-radius:16px;padding:16px;text-align:center;font-weight:700;font-size:16px;color:#fff}
 @media (max-width:899px){.qd-preis[data-ampel] .qd-wege{background:rgba(0,0,0,.18)}.qd-preis[data-ampel] .qd-weg{background:transparent}.qd-preis[data-ampel] .qd-weg.an{background:#fff}}
+/* R257 Finanzierung */
+#resMaske .qm-fin input,.qd .qm-fin input{width:132px}
+.qd .qm-knopf{display:block;width:100%;min-height:44px;margin:6px 0;padding:8px 12px;font:600 14px/1.3 inherit;font-family:inherit;border:0;border-radius:10px;background:#EFE6D6;color:#03203D;cursor:pointer}
+#resMaske .qd p.qm-ekhin{color:#1D1D1F}
+#resMaske .qm-fin label,.qd .qm-fin label{display:grid;grid-template-columns:auto minmax(0,1fr) 56px;align-items:center;gap:8px;width:100%;min-height:44px}
+#resMaske .qm-fin input,.qd .qm-fin input{justify-self:end;width:100%;max-width:132px}
