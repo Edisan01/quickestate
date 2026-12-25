@@ -25,7 +25,7 @@ if (hars.length) { const A = new Map(); for (const f of hars) { for (const e of 
   await ctx.route(/^https:\/\//, route => { const q = route.request(), a = q.method() === 'GET' ? A.get(q.url()) : null; return a ? route.fulfill({ status: a.status, headers: a.headers, body: a.b64 ? Buffer.from(a.text, 'base64') : a.text }) : route.abort(); }); }
 /* Hartes Zeitlimit je Adresse (FIX17B): hängt eine Seite, beendet sich das Skript samt Browser – nichts läuft weiter. */
 const LIMIT_S = 60; let wache = null; const wacheStellen = adr => { clearTimeout(wache); wache = setTimeout(() => { console.log('ZEITLIMIT ' + LIMIT_S + ' s bei „' + adr + '“ – abgebrochen, Browser beendet'); try { br.process() && br.process().kill('SIGKILL'); } catch (e) {} process.exit(3); }, LIMIT_S * 1000); };
-const nur = String(process.env.QE_NUR || '').split(',').map(x => x.trim()).filter(x => ADR.test(x)); if (nur.length) L.adressen = L.adressen.filter(a => nur.includes(a.adresse));   // QE_NUR="Adresse 1,Adresse 2": nur diese Adressen der Liste
+const nur = String(process.env.QE_NUR || '').split(/,(?! )/).map(x => x.trim()).filter(x => ADR.test(x)); if (nur.length) L.adressen = L.adressen.filter(a => nur.includes(a.adresse));   // QE_NUR="Adresse 1,Adresse 2": nur diese Adressen der Liste
 for (const A of L.adressen) {
   if (!ADR.test(A.adresse)) { zeilen.push({ A, rot: ['Adresse ungültig'] }); rotN++; continue; }
   wacheStellen(A.adresse); const pg = await ctx.newPage(), fehler = [], abruf = [], spaeterOk = new Set(), stadt = u => { try { return /(^|\.)wien\.gv\.at$/.test(new URL(u).hostname); } catch (e) { return false; } };   // Stadt-Abruf, der beim Wiederholen klappt, ist kein Fehler (Liste 5 Punkt 0)
