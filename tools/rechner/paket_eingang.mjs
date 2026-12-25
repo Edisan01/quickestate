@@ -53,7 +53,7 @@ export function teileAnzeige(p) {
       if (hin.length || !rest.length) { if (hin.length) o.hinweis = hin.join('; '); if (rest.length) o.grund = rest.join('; '); else { delete o.grund; if (o.ampel === 'gelb') o.ampel = 'gruen'; } } }
     if (W(t.stadt_code_unter_teil) || W(t.m2_stadt) != null) o.stadt = { code: W(t.stadt_code_unter_teil) || null, m2: W(t.m2_stadt) != null ? W(t.m2_stadt) : null };   // R203: Stadt-Daten nur Kontrolle
     if (Array.isArray(t.allg_bestimmungen) && t.allg_bestimmungen.length) o._ab = t.allg_bestimmungen.map(a => ({ nr: a.nr, gilt: !!a.gilt, grund: a.grund || '' }));   // R206: allgemeine Bestimmungen des Textteils je Teil
-    if (Array.isArray(t._ringe) && t._ringe.length) o._ringe31256 = t._ringe;   // Umriss des Teils im Plan (EPSG:31256) – vektor_bauen rechnet in Länge/Breite um
+    if (Array.isArray(t._ringe) && t._ringe.length) { o._ringe31256 = t._ringe; if (Array.isArray(t._loecher)) o._loecher31256 = t._loecher; }   // Umriss des Teils im Plan (EPSG:31256) – vektor_bauen rechnet in Länge/Breite um
     if (pz) { o.proz = pz.replace(/\s+/g, ' ').trim(); if (t.bebaubar_max_m2 != null) o.bebMax = W(t.bebaubar_max_m2); }
     if (Array.isArray(bb) && bb.length) o.bb = bb.map(b => b.nr).filter(Boolean);
     if (o.rolle === 'Trakt') o.tiefe = fl.map(f => { const z = f.planzahl_m, plan = z && W(z) && z.ampel === 'gruen'; return { strasse: W(f.strasse) || null, m: plan ? W(z) : W(f.tiefe_senkrecht_m), plan: !!plan }; }).filter(x => x.m != null);
